@@ -242,6 +242,9 @@ public:
     // Netplay::kResetTraining and kResetVersus)
     bool trainingOffered = false, trainingAsked = false, versusAsked = false;
     bool leaveAsked = false; // (its Leave the match, or Stop watching)
+    bool setupAsked = false; // (its Set up buttons: port/main.cpp opens the panel over the menu, which stays open)
+    // (that panel drawn in place of the menu while it is open: port/main.cpp's)
+    std::function<bool(uint32_t *pixels, int w, int h)> setupPanel = [](uint32_t *, int, int) { return false; };
 
     bool MenuOpen() const {
         return menu.IsOpen();
@@ -289,6 +292,10 @@ public:
             command(Command::Reset, "Reset game",
                     "The game starts again from the board's reset, for both players at once, as F3 does in Fightcade: for a game "
                     "that got stuck. The other player is told who reset it.");
+            command(Command::ButtonSetup, "Set up buttons",
+                    "A picture of the control panel: press the button on your own stick or pad you want for each one as it "
+                    "lights up. Then try them; Start keeps them, as the launcher's Controllers page does. Yours alone: the "
+                    "game stands still for both players meanwhile.");
             if (trainingOffered) {
                 // (the training session's tab, as cps2recomp's Training page online: the host's Start and its options for
                 // both; the other player sees them as the host has them)
@@ -364,6 +371,7 @@ public:
         case Command::Reset: resetAsked = true; break;
         case Command::Training: trainingAsked = true; break;
         case Command::Versus: versusAsked = true; break;
+        case Command::ButtonSetup: setupAsked = true; return; // (over the menu: back to it after)
         case Command::Rematch:
             if (net.Set().Winner() >= 0) {
                 rematch = true; // (sent with this side's controls until the set starts again: port/main.cpp)
@@ -702,12 +710,16 @@ public:
         }, false);
         if (menu.IsOpen()) {
             // (the match's menu, over the game, which goes on: drawn again every frame, as it is)
-            hud.Layer("menu " + std::to_string(tick), [this](uint32_t *px, int w, int h, float) { menu.Draw(px, w, h); }, true);
+            hud.Layer("menu " + std::to_string(tick), [this](uint32_t *px, int w, int h, float) {
+                if (!setupPanel(px, w, h)) {
+                    menu.Draw(px, w, h);
+                }
+            }, true);
         }
     }
 
 private:
-    enum class Command { None, Leave, Reset, Training, Versus, Rematch };
+    enum class Command { None, Leave, Reset, Training, Versus, Rematch, ButtonSetup };
     std::vector<Command> m_commands; // (the menu's commands, in their order)
     std::vector<OwnRow> m_own;
     struct ChatLine {
