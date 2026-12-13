@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Launcher: messages from the developer**: news about the port (online play being down, say) in a strip like the new
+  version's, with Dismiss until the launcher is next opened, or for good with "Do not show again". Read from GitHub when
+  the launcher opens, with the update check, and switched off with it.
 - **The training dummy's recordings**, in every fighting game: a recording is exactly what was pressed (with run-ahead or
   the input lag readout on, a few frames of Right were written into it every few seconds, which broke its moves); Start
   over, rewind, a loaded state and Start training again no longer lose the recordings, and a recording with nothing
