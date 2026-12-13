@@ -23,6 +23,9 @@
 //   +0 whom it can hit (0 both players and the Slug, 1 P1, 2 P2, 3 and 4 the two lists; 0xFF the end), +5 4 for a box
 //   and 0 for a point, +0xA its x0, x1, y0, y1. The hurt lists (028576) are 0x50 bytes each too, a long of -1 the end,
 //   their box at +0xA as well
+// What is tested of a player besides: touch boxes (+0x60: 0x80, then the box at +6), each solid thing's for itself against
+//   the soldiers' and the Slug's (028998); and whether the spot a soldier stands on is in a thing's zone: to take an item
+//   or get into the Slug (03EF5C), or to set something off, an enemy's attack or the knife for the gun (05E260)
 // Each mission runs a script of its scenery and its camera's limits (0x10815C where it is; 04380C reads it, an opcode and
 //   its operands): opcode 6 waits for a test, of the camera's place or of a fight being over (0x10E39A, 0x106E88), 2 for
 //   the next frame. The enemies' waves are a script too, by how far the mission has gone (0x106F5C), read by the object
@@ -59,6 +62,10 @@ namespace {
     constexpr uint32_t kTestAttacksPc = 0x0283D8;
     // 028618: an attack (A6) has landed on something (A1); 0286D4: the end of it for one that cannot be hurt just now
     constexpr uint32_t kLandedPc = 0x028618, kNotHurtPc = 0x0286D4;
+
+    // 028998: something solid (A6) tests its touch box; 03EF5C: something (A6) tests whether a soldier (A0) is there to take
+    // it (A1: how far left of it, how wide, how far below, how high); 05E260: whether one (A0) is in its zone (A1: a box)
+    constexpr uint32_t kTestTouchPc = 0x028998, kTestPickupPc = 0x03EF5C, kTestZonePc = 0x05E260;
 
     // 032AA0: a soldier (A6) has been given what a life begins with (the pistol, ten grenades)
     constexpr uint32_t kNewLifePc = 0x032AA0;
@@ -358,6 +365,15 @@ namespace {
     }
 
     // ---- Hit boxes ----
+    // The box x0 to x1, y0 to y1 (y upwards) from where the object is
+    void PushAt(const Board &b, uint32_t object, int x0, int x1, int y0, int y1, HitBox::Kind kind, std::vector<HitBox> &out) {
+        const int x = SWord(b, object + 0x22), y = 0x1F0 - SWord(b, object + 0x24);
+        const HitBox made{static_cast<float>(x + x0), static_cast<float>(y - y1), static_cast<float>(x + x1 + 1),
+                          static_cast<float>(y - y0 + 1), kind, 2};
+        if (made.x1 > 0 && made.x0 < 320 && made.y1 > 0 && made.y0 < 224 && made.x1 > made.x0 && made.y1 > made.y0) {
+            out.push_back(made);
+        }
+    }
     // The box at `box` (x0, x1, y0, y1) of the object, as 02876E places it; a point (028886) shown as 3 dots square
     void PushBox(const Board &b, uint32_t object, uint32_t box, bool point, HitBox::Kind kind, std::vector<HitBox> &out) {
         int x0 = RomWord(b, box), x1 = RomWord(b, box + 2), y0 = RomWord(b, box + 4), y1 = RomWord(b, box + 6);
@@ -374,11 +390,12 @@ namespace {
                 y0 = -y0, y1 = -y1;
             }
         }
-        const int x = SWord(b, object + 0x22), y = 0x1F0 - SWord(b, object + 0x24);
-        const HitBox made{static_cast<float>(x + x0), static_cast<float>(y - y1), static_cast<float>(x + x1 + 1),
-                          static_cast<float>(y - y0 + 1), kind, 2};
-        if (made.x1 > 0 && made.x0 < 320 && made.y1 > 0 && made.y0 < 224 && made.x1 > made.x0 && made.y1 > made.y0) {
-            out.push_back(made);
+        PushAt(b, object, x0, x1, y0, y1, kind, out);
+    }
+    void PushTouch(const Board &b, uint32_t object, std::vector<HitBox> &out) {
+        const uint32_t at = Long(b, object + 0x60);
+        if (IsRom(at) && Rom(b, at) == 0x80) {
+            PushBox(b, object, at + 6, false, HitBox::Touch, out);
         }
     }
     void PushHurt(const Board &b, uint32_t object, HitBox::Kind kind, std::vector<HitBox> &out) {
@@ -407,20 +424,66 @@ namespace {
         }
     }
 
-    // The attacks tested in each of the last frames, where they were then (a shot that has landed is gone when the
-    // frame ends), by the frame's number as the board counts it after it
+    // The attacks, touch boxes and zones tested in each of the last frames, where they were then (a shot that has landed
+    // is gone when the frame ends), by the frame's number as the board counts it after it
     struct Tested {
         uint64_t frame = 0;
-        std::vector<HitBox> boxes;
+        std::vector<HitBox> boxes; // (the attacks)
+        struct Near {
+            uint32_t object;
+            HitBox box;
+        };
+        std::vector<Near> near; // (the touch boxes and zones)
     } g_tested[4];
-    bool TestAttacks(M68K &c) {
-        Board &b = static_cast<Board &>(c.bus);
+    // (before each frame: one run again, by run-ahead or online, is tested anew)
+    void NothingTested(const Board &b) {
         Tested &t = g_tested[(b.frame + 1) % std::size(g_tested)];
-        if (t.frame != b.frame + 1) {
-            t.frame = b.frame + 1;
-            t.boxes.clear();
+        t.frame = b.frame + 1;
+        t.boxes.clear();
+        t.near.clear();
+    }
+    Tested &TestedNow(const Board &b) {
+        return g_tested[(b.frame + 1) % std::size(g_tested)];
+    }
+    bool TestAttacks(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        PushAttacks(b, c.a[6], TestedNow(b).boxes);
+        return false;
+    }
+    // (what was pushed, if anything, kept once: a thing tests for each soldier)
+    void KeepNear(const Board &b, uint32_t object, const std::vector<HitBox> &pushed) {
+        std::vector<Tested::Near> &near = TestedNow(b).near;
+        for (const HitBox &made : pushed) {
+            if (std::none_of(near.begin(), near.end(), [&](const Tested::Near &n) {
+                    return n.object == object && n.box.kind == made.kind && n.box.x0 == made.x0 && n.box.y0 == made.y0 &&
+                           n.box.x1 == made.x1 && n.box.y1 == made.y1;
+                })) {
+                near.push_back({object, made});
+            }
         }
-        PushAttacks(b, c.a[6], t.boxes);
+    }
+    bool TestTouch(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        std::vector<HitBox> pushed;
+        PushTouch(b, c.a[6], pushed);
+        KeepNear(b, c.a[6], pushed);
+        return false;
+    }
+    bool TestPickup(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        std::vector<HitBox> pushed;
+        const int left = RomWord(b, c.a[1]), wide = RomWord(b, c.a[1] + 2), below = RomWord(b, c.a[1] + 4), high = RomWord(b, c.a[1] + 6);
+        PushAt(b, c.a[6], -left, wide - left - 1, -below, high - below - 1, HitBox::Pickup, pushed);
+        KeepNear(b, c.a[6], pushed);
+        return false;
+    }
+    bool TestZone(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        std::vector<HitBox> pushed;
+        if (IsRom(c.a[1])) {
+            PushBox(b, c.a[6], c.a[1], false, HitBox::Zone, pushed);
+        }
+        KeepNear(b, c.a[6], pushed);
         return false;
     }
     void ReadBoxes(const Board &b, std::vector<HitBox> &out) {
@@ -433,11 +496,34 @@ namespace {
             if (Playing(b, side) && Byte(b, kSoldier[side] + 0x45) == 0) {
                 PushHurt(b, kSoldier[side], HitBox::Ship, out);
             }
+            if (Playing(b, side)) {
+                PushTouch(b, kSoldier[side], out);
+            }
         }
         PushHurt(b, kSlug, HitBox::Ship, out);
+        PushTouch(b, kSlug, out);
         const Tested &t = g_tested[b.frame % std::size(g_tested)];
         if (t.frame == b.frame) {
             out.insert(out.end(), t.boxes.begin(), t.boxes.end());
+            for (const Tested::Near &n : t.near) {
+                out.push_back(n.box);
+            }
+            // (items and the Slug's hatch are tested every other frame: what the last frame tested and this one did not
+            // stays, not to blink)
+            const Tested &last = g_tested[(b.frame - 1) % std::size(g_tested)];
+            for (const Tested::Near &n : last.near) {
+                if (last.frame + 1 == b.frame && std::none_of(t.near.begin(), t.near.end(), [&](const Tested::Near &now) {
+                        return now.object == n.object && now.box.kind == n.box.kind;
+                    })) {
+                    out.push_back(n.box);
+                }
+            }
+        }
+        // (the spot the zones are tested with, over them)
+        for (int side = 0; side < 2; side++) {
+            if (Playing(b, side)) {
+                PushAt(b, kSoldier[side], -1, 1, -1, 1, HitBox::Pickup, out);
+            }
         }
     }
 
@@ -475,6 +561,9 @@ namespace {
                 added = true;
                 AddHook(kFirstMissionPc, "first mission", FirstMission);
                 AddHook(kTestAttacksPc, "attacks tested", TestAttacks);
+                AddHook(kTestTouchPc, "touch tested", TestTouch);
+                AddHook(kTestPickupPc, "pickup tested", TestPickup);
+                AddHook(kTestZonePc, "zone tested", TestZone);
                 AddHook(kLandedPc, "attack landed", Landed);
                 AddHook(kMoveCameraPc, "camera moves", MoveCamera);
                 AddHook(kSoldierEntersPc, "soldier enters", SoldierEnters);
@@ -503,7 +592,8 @@ namespace {
         f.infiniteBombs = InfiniteGrenades;
         f.infiniteTime = InfiniteTime;
         f.boxes = ReadBoxes;
-        f.boxKinds = (1u << HitBox::Ship) | (1u << HitBox::Bullet) | (1u << HitBox::Body) | (1u << HitBox::Shot) | (1u << HitBox::Ground);
+        f.boxKinds = (1u << HitBox::Ship) | (1u << HitBox::Bullet) | (1u << HitBox::Body) | (1u << HitBox::Shot) | (1u << HitBox::Ground) |
+                     (1u << HitBox::Touch) | (1u << HitBox::Pickup) | (1u << HitBox::Zone);
         f.score = Score;
         return f;
     }
@@ -528,6 +618,14 @@ const Game &ThisGame() {
         say("hit_box_body", "Enemies", "Enemies and whatever else your shots can hit (prisoners' ropes and barrels too).");
         say("hit_box_shot", "Player attacks", "Your shots, grenades, blasts and knife, as the game tests them.");
         say("hit_box_ground", "Scenery", "Parts of the scenery your shots can break.");
+        say("hit_box_touch", "Touch boxes", "The bodies of soldiers, the Slug and solid things, that push or stop one another.");
+        say("hit_box_pickup", "Pickups", "Where an item is taken and the Slug is got into, and the spot on each soldier that must be in it.");
+        say("hit_box_zone", "Trigger zones", "Where that spot sets something off: an enemy's attack, or your knife in place of the gun.");
+        static const auto before = g.beforeFrame;
+        g.beforeFrame = [](Board &b, const std::vector<int> &values) {
+            NothingTested(b);
+            before(b, values);
+        };
         // (its sound program's table at 815F has 13 pieces of music, commands 20 to 2C, and then other data)
         g.soundtrack = {Soundtrack::Driver::Nazca, 0x0084, 0, 0, 0x2D, 0x06, 0};
         return g;

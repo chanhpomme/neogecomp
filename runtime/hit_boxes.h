@@ -48,6 +48,9 @@ inline const KindInfo &Kind(HitBox::Kind kind) {
         {"hit_box_body", "Enemies", "Enemy bodies that hurt the ship and take player shots.", 2},
         {"hit_box_shot", "Player shots", "The player's shots, as the game tests them against enemies.", 5},
         {"hit_box_ground", "Ground enemies", "Ground enemies that take player shots without colliding with the ship.", 4},
+        {"hit_box_touch", "Touch boxes", "The bodies that push or hold up one another.", 6},
+        {"hit_box_pickup", "Pickups", "Where an item is taken.", 3},
+        {"hit_box_zone", "Trigger zones", "Where being near sets something off.", 7},
     };
     return kinds[kind];
 }
@@ -96,7 +99,8 @@ inline bool Style(HitBox::Kind kind, int choice, uint32_t &fill, uint32_t &edge)
         }
     }
     switch (kind) {
-    case HitBox::Push: case HitBox::Throwable: fill = 0x28000000u | rgb, edge = 0xC0000000u | rgb; break; // (faint)
+    case HitBox::Push: case HitBox::Throwable: case HitBox::Touch: fill = 0x28000000u | rgb, edge = 0xC0000000u | rgb; break; // (faint)
+    case HitBox::Zone: fill = 0x10000000u | rgb, edge = 0xC0000000u | rgb; break; // (as large as half the picture)
     case HitBox::Ship: fill = 0xC0000000u | rgb, edge = 0xFF000000u; break;     // (solid, black edge)
     case HitBox::Bullet: fill = 0xFF000000u | rgb, edge = 0xFFFFFFFFu; break;   // (solid, white edge)
     case HitBox::Shot: fill = 0x60000000u | rgb, edge = 0xD0000000u | rgb; break;
@@ -104,6 +108,15 @@ inline bool Style(HitBox::Kind kind, int choice, uint32_t &fill, uint32_t &edge)
     default: fill = 0x48000000u | rgb, edge = 0xF0000000u | rgb; break; // (see-through, a solid edge)
     }
     return true;
+}
+
+// The same for one box: a ship's core and a bullet are solid, to be seen over the sprite; one as large as a soldier or a
+// blast is see-through, not to hide it
+inline void StyleOf(const HitBox &box, uint32_t &fill, uint32_t &edge) {
+    if ((box.kind == HitBox::Ship || box.kind == HitBox::Bullet) && (box.x1 - box.x0 > 16 || box.y1 - box.y0 > 16)) {
+        edge = 0xF0000000u | (fill & 0x00FFFFFFu);
+        fill = 0x50000000u | (fill & 0x00FFFFFFu);
+    }
 }
 
 } // namespace neogecomp::hitboxes
