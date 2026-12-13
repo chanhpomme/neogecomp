@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Street Hoop** (`strhoop`, also Street Slam and Dunk Dream), with the arcade sports features: Start at court (Beach,
+  Park, Back alley, Hall, Arena, with Begin at the stage), infinite time, super shots always ready, hit boxes (both teams,
+  the ball and the hands that catch it), match replays (Coin takes over either team, the computer's too) and online play.
 - **Samurai Shodown V Special** (`samsh5sp`, CMC50 cartridge), with the full training mode, match replays and online play: hit boxes on the fighters at every zoom, frame data, the rage gauge held full, the clock held, and Coin taking over the computer's side
 - **Windjammers** (`wjammers`) and the arcade sports feature set (`runtime/sports.h`): Start at court (Beach, Lawn, Tiled, Concrete, Clay, Stadium, with Begin at the stage), Match replays (Keep my matches, frame-by-frame playback and takeover) with online first-to set tracking, Practice aids (infinite time, endless set) and Hit boxes (player 1, player 2 and disc, with customisable colours)
 - **Online: invitations**: an invitation says its match's set (Casual, FT3, FT5 or FT10); when two players invite each

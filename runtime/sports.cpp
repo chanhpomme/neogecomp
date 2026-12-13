@@ -14,7 +14,7 @@ namespace neogecomp::sports {
 namespace {
     Facts g_facts;
 
-    enum Feature { kFreePlay, kStartStage, kInfTime, kEndlessSet, kFeatures };
+    enum Feature { kFreePlay, kStartStage, kInfTime, kEndlessSet, kFullGauge, kFeatures };
     int g_at[kFeatures];
     int Value(const std::vector<int> &values, Feature f) {
         const int at = g_at[f];
@@ -74,6 +74,9 @@ namespace {
         if (g_facts.endlessSet && Value(values, kEndlessSet) > 0) {
             g_facts.endlessSet(b);
         }
+        if (g_facts.fullGauge && Value(values, kFullGauge) > 0) {
+            g_facts.fullGauge(b);
+        }
     }
 
     void OnBeginNow() {
@@ -121,8 +124,19 @@ Game MakeGame(const Facts &facts) {
             {"endless_set", kTrainingPage, "Endless set",
              "Keeps points from ending the set so you can keep rallying and practising shots without interruption.", 0, {}});
     }
+    if (facts.fullGauge) {
+        add(kFullGauge, {"full_gauge", kTrainingPage, facts.gaugeTitle, facts.gaugeDescription, 0, {}});
+    }
     if (facts.boxes && facts.boxKinds) {
-        const std::vector<recomp::FeatureInfo> boxFeatures = hitboxes::Features(facts.boxKinds);
+        std::vector<recomp::FeatureInfo> boxFeatures = hitboxes::Features(facts.boxKinds);
+        for (const Facts::BoxName &named : facts.boxNames) {
+            for (recomp::FeatureInfo &feature : boxFeatures) {
+                if (std::string(feature.name) == hitboxes::Kind(named.kind).name) {
+                    feature.title = named.title;
+                    feature.description = named.description;
+                }
+            }
+        }
         game.features.insert(game.features.end(), boxFeatures.begin(), boxFeatures.end());
         game.hitBoxes = facts.boxes;
     }
