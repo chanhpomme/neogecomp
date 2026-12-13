@@ -17,7 +17,7 @@
 // The MiSTer core (the reference this port is held to) decrypts nothing itself: its loader takes sets already decrypted
 // (the same data these algorithms make from MAME's set), and the core has only the run-time parts: the SMA, and
 // NEO-CMC's fix-layer banking (rtl/video/neo_cmc.v; romsets.xml's cmc: Garou 1, a bank for each line; Matrimelee 2, for
-// each six columns; KOF 2002 none: not banked), which the video does as video.fixBankType (machine/neogeo_video.cpp).
+// each six columns; KOF 2002 and Samurai Shodown V Special none: not banked), which the video does as video.fixBankType (machine/neogeo_video.cpp).
 // It has no KOF '98 overlay.
 #include "neogeo.h"
 
@@ -488,9 +488,9 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
     }
     if (kind == "samsh5sp") {
         // Samurai Shodown V Special (MAME src/devices/bus/neogeo/kof2k2.cpp): its 8 MB program in 512 KB parts out of
-        // order, the NEO-PCM2's samples (their values found here), and the CMC50's sprites and Z80 program. Its 512 KB of
-        // fix tiles are banked for each line as Garou's are (MAME's fixed_layer_bank_type 1; the core's romsets.xml names
-        // no cmc for the set, but unbanked every screen's text is other tiles)
+        // order, the NEO-PCM2's samples (their values found here), and the CMC50's sprites and Z80 program. Its fix
+        // tiles are the sprites' last 128 KB, not banked: the game never writes a bank into its fix map, and the core's
+        // romsets.xml names no cmc for the set (MAME gives it Garou's fixed_layer_bank_type 1)
         if (program.size() < 0x800000 || sprites.size() != 0x4000000 || adpcmA.size() < 0x1000000 || m1.size() < 0x10000) {
             return false;
         }
@@ -506,8 +506,8 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         }
         Samsh5spDecrypt68k(program);
         CmcGfxDecrypt(kCmc50, sprites, key);
-        CmcFixFromSprites(sprites, fix, 0x80000);
-        video.fixBankType = 1;
+        CmcFixFromSprites(sprites, fix, 0x20000);
+        video.fixBankType = 0;
         Cmc50M1Decrypt(m1);
         cart = Cart::Plain;
         return true;
