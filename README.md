@@ -33,7 +33,7 @@ more.
 > **Status: early beta.** All seventeen games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select, cheats and score
-> attack, and arcade sports with court select, hit boxes, practice aids and match replays. There will be bugs, I'm very
+> attack, and arcade sports with court select, hit boxes, practice aids and match replays. Magical Drop III, the first puzzle game, has match replays. There will be bugs, I'm very
 > responsive to fixing them so please report.
 
 ## The games
@@ -57,6 +57,7 @@ more.
 | **Strikers 1945 Plus** | 1999 | Psikyo | `s1945p` |
 | **Shock Troopers** | 1997 | Saurus | `shocktro` |
 | **Windjammers** | 1994 | Data East | `wjammers` |
+| **Magical Drop III** | 1997 | Data East | `magdrop3` |
 | **MANY MORE TO COME** | 19XX | SNK | `xxxxxx` |
 
 Obviously very fighting game heavy at the moment. Neo Turf Masters and Neo Drift Out have no training mode yet, and Neo

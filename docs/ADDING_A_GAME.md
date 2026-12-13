@@ -84,7 +84,8 @@ A run-and-gun returns `runngun::MakeGame(facts)` from `games/<id>/src/game.cpp`,
 
 ### Arcade sports (`runtime/sports.h`)
 
-An arcade sports / 1v1 versus game returns `sports::MakeGame(facts)` from `games/<id>/src/game.cpp`, filling `sports::Facts` (`games/wjammers` is the first example):
+An arcade sports / 1v1 versus game returns `sports::MakeGame(facts)` from `games/<id>/src/game.cpp`, filling `sports::Facts` (`games/wjammers` is the first example).
+A puzzle game played against an opponent can give just the match facts until puzzle games have a feature set of their own, as `games/magdrop3` does:
 
 | Feature | Facts to fill |
 | --- | --- |
