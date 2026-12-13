@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Street Hoop** (`strhoop`, also Street Slam and Dunk Dream), with the arcade sports features: Start at court (Beach,
+  Park, Back alley, Hall, Arena, with Begin at the stage), infinite time, super shots always ready, hit boxes (both teams,
+  the ball and the hands that catch it), match replays (Coin takes over either team, the computer's too) and online play.
 - **The training dummy's recordings**, in every fighting game: a recording is exactly what was pressed (with run-ahead or
   the input lag readout on, a few frames of Right were written into it every few seconds, which broke its moves); Start
   over, rewind, a loaded state and Start training again no longer lose the recordings, and a recording with nothing
