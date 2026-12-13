@@ -155,6 +155,11 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
             state.prefix = code;
             return code;
         }
+        if (code < 0x20 && (m_config.paramCmds >> code & 1u)) {
+            state.pending = 1;
+            state.prefix = code;
+            return code;
+        }
         return startSong(code, m_config.stopCmd);
 
     case Driver::Range:

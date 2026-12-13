@@ -203,6 +203,10 @@ size_t FeatureIndex(const std::string &name);
 // switches have them, though no training session is on (runtime/fight.cpp reads it)
 void SetWatching(bool on);
 bool Watching();
+// The frames the input lag's measure runs (port/main.cpp's lagStep: the stick pushed by nobody, the board put back after):
+// what a game's tools keep outside the board is not theirs to write
+void SetLooking(bool on);
+bool Looking();
 // The saves folder for this run (port/main.cpp sets it): for per-game records kept beside settings.ini (Score attack's
 // best score). Empty in headless runs
 void SetSavesDir(const std::string &dir);
