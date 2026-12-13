@@ -304,6 +304,10 @@ namespace {
         const int loser = side - 1, winner = 1 - loser;
         if (g_facts.life(b, winner) > 0 && g_facts.life(b, winner) < g_facts.lifeFull) {
             g_facts.setLife(b, winner, g_facts.lifeFull);
+            // (made whole here, not by a new round beginning)
+            if (g_facts.life(b, loser) >= g_facts.lifeFull) {
+                w &= ~2u;
+            }
         }
         if (frames >= kTestAfter && g_facts.life(b, loser) > 1) {
             g_facts.setLife(b, loser, 1);

@@ -62,6 +62,19 @@ GAMES = {
         rise=lambda m: 0x120 - word(m, 0x106908),
         shadow_head=True,
         zoom=lambda m: 0xFF - ((word(m, 0x10690C) >> 4) & 0xFF)),
+    # (the fighters' blocks: a long each at 108332; in one, +2E x, +32 the height off the ground, +20 its state's class
+    # (0: free, or guarding); the camera's left edge at 108B50 and its height at 108B54; the zoom at 108B5C)
+    'samsh5sp': dict(
+        x=lambda m, p: word(m, long(m, 0x108332 + 4 * p) + 0x2E),
+        camera=lambda m: word(m, 0x108B50),
+        standing=lambda m, p: word(m, long(m, 0x108332 + 4 * p) + 0x32) == 0 and m[(long(m, 0x108332 + 4 * p) + 0x20) & 0xFFFF] == 0,
+        rise=lambda m: -word(m, 0x108B54),
+        shadow_head=True,
+        # (each shadow drawn every other frame, player 1's then player 2's: a row is a fighter's only within 60 pixels of
+        # its place as zoomed. And its picture shrunk down twice, by the zoom and again: its top's height above the
+        # ground's line (208: 004C6E) goes by the zoom's square, the line itself by the zoom)
+        window=60, ground=208,
+        zoom=lambda m: m[0x8B5C]),
 }
 
 
@@ -196,7 +209,8 @@ def main():
                 continue
             place = x[p] - g['camera'](ram_was)
             # (where the game has its shadow at full size, and at the most zoom (half again of what a zoom moves it by))
-            near = [r for r in rows if abs(r[0] - place) < 120 and camera_y + 170 <= r[1] <= camera_y + 215]
+            at = place * (zoom + 1) / 256 if 'window' in g else place
+            near = [r for r in rows if abs(r[0] - at) < g.get('window', 120) and camera_y + 170 <= r[1] <= camera_y + 215]
             if len(near) == 1:
                 seen.append((frame, p, zoom, across, down, place, camera_y, near[0]))
     # (at full size: the shadow's left against the fighter's place, and its top against the ground's line)
@@ -221,6 +235,8 @@ def main():
         # (the place at full size, through the overlay's zoom; the shadow's top as full size has it, likewise)
         want_x = across[1] + across[0] * (place + base[p][0])
         want_y = down[1] + down[0] * (base[p][1] + camera_y)
+        if 'ground' in g:
+            want_y = down[1] + down[0] * (g['ground'] + camera_y) + (base[p][1] - g['ground']) * ((zoom + 1) / 256) ** 2
         groups[zoom & 0xF8].append((abs(left - want_x), abs(top - want_y), frame, p, zoom, left - want_x, top - want_y))
     if not groups:
         print('FAIL: no zoomed frames with a fighter standing over its shadow: nothing measured')

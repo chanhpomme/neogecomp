@@ -216,7 +216,7 @@ bool LoadSet(const std::string &where, const GameConfig &config, NeoGeo &board, 
         }
         std::memcpy(board.video.zoomY, zoom.data(), sizeof board.video.zoomY);
         // (a cartridge with its own chips: game.cfg's `cart`, its decryption done here, once)
-        if (!board.Protect(value("cart"), value("sprite_check"))) {
+        if (!board.Protect(value("cart"), value("sprite_check"), value("sample_check"))) {
             error = "the " + set + " set: its cartridge (" + value("cart") + ") is not one neogecomp knows, or its sprites are not the ones expected";
             return false;
         }

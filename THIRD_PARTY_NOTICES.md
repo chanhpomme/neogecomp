@@ -13,7 +13,7 @@ License, at commit `fdb0fa7`:
 - `third_party/neogeo-launcher/cart_prot_tables.inc`: its copy of MAME's CMC42/CMC50 tables (MAME's
   src/devices/bus/neogeo/prot_cmc.cpp), kept as published.
 - `third_party/neogeo-launcher/LICENSE`: its licence, the text below.
-- `machine/neogeo_cart.cpp`: Garou's, Matrimelee's and KOF 2002's decryption (CMC42/CMC50, the CMC50's Z80 program,
+- `machine/neogeo_cart.cpp`: Garou's, Matrimelee's, KOF 2002's and Samurai Shodown V Special's decryption (CMC42/CMC50, the CMC50's Z80 program,
   NEO-PCM2, the program order) and the SMA's banking ported from its `src/cart_prot.c` (itself a port of MAME's,
   below); about 7% of the file's lines are the same as that file's (the permutation and XOR tables).
 - `machine/neogeo_video.cpp`, `machine/neogeo_video.h`, `machine/neogeo.cpp` and `machine/neogeo.h`: the Neo Geo board
@@ -42,7 +42,7 @@ What comes from [MAME](https://github.com/mamedev/mame) (each file `license:BSD-
 - The cartridge protection's algorithms in `machine/neogeo_cart.cpp` (through the Neo Geo Launcher above, and KOF
   '98's directly): src/devices/bus/neogeo/prot_cmc.cpp and prot_cmc.h (the CMC42/CMC50 tables and rules; the games'
   sprite keys are not taken from them but found at load from the player's set), prot_sma.cpp (Garou's), prot_pcm2.cpp
-  (the two entries of its table these games use), prot_kof2k2.cpp and prot_kof98.cpp; copyright-holders S. Smith, David Haywood, Fabio Priuli, Razoola, Mr.K (and
+  (the two entries of its table KOF 2002 and Matrimelee use; Samurai Shodown V Special's values are found at load), prot_kof2k2.cpp and prot_kof98.cpp; copyright-holders S. Smith, David Haywood, Fabio Priuli, Razoola, Mr.K (and
   iq_132, as the Neo Geo Launcher credits).
 - `machine/neogeo.cpp` and `machine/neogeo.h`: the memory map, the latches and the watchdog after src/mame/snk/neogeo.cpp
   (copyright-holders Bryan McPhail, Ernesto Corvi, Andrew Prime, Zsolt Vasvari); the colour (the resistor network in

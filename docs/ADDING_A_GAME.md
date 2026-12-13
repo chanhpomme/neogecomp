@@ -154,7 +154,7 @@ sound_program      the M1's file:crc
 And only where the cartridge needs them:
 
 ```
-cart               the chips undone at load: "garou" (SMA + CMC42), "kof98", "matrim", "kof2002" (CMC50 + PCM2)
+cart               the chips undone at load: "garou" (SMA + CMC42), "kof98", "matrim", "kof2002", "samsh5sp" (CMC50 + PCM2)
 sprite_check       for CMC sprites: the CRC-32 of the decrypted 4 KB slice 64 KB before the sprites' end. The key
                    itself is never stored: it is found at load by trying all 256 (machine/neogeo_cart.cpp CmcSolveKey)
 port_wait = 1      the cartridge's PWAIT, only where romsets.xml gives p_wait and the core comparison agrees
@@ -168,8 +168,9 @@ lines are comments.
 A plain cartridge needs nothing here. Otherwise, in `machine/neogeo_cart.cpp` (`NeoGeo::Protect`, which undoes a cartridge's chips at
 load, and `CartRead`/`CartWrite`/`CartOverlay` for its live banking and protection):
 
-- A chip another game already has (CMC42, CMC50, SMA, PCM2, KOF '98's overlay): add your game's values beside theirs,
-  chosen by `cart =`. The kind names go in the list in `machine/neogeo.h`'s comment.
+- A chip another game already has (CMC42, CMC50, SMA, PCM2, KOF '98's overlay): add your game's kind beside theirs,
+  chosen by `cart =`. A PCM2's values are found at load, as `samsh5sp`'s are (`Pcm2Solve`, by game.cfg's
+  `sample_check`), never added to the table. The kind names go in the list in `machine/neogeo.h`'s comment.
 - A new chip: write it from what the hardware does (MAME's or the MiSTer core's behaviour, in your own code), say
   in the file's first lines what you used as the reference, and name it in `THIRD_PARTY_NOTICES.md`.
 - No key or table that is a game's secret goes in the tree: solve it at load from the player's own files, as
