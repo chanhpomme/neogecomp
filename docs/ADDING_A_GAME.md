@@ -73,7 +73,7 @@ A shoot-'em-up gives `runtime/shmup.h`'s `Facts` and returns `shmup::MakeGame(Fa
 
 ### Run-and-guns (`runtime/runngun.h`)
 
-A run-and-gun returns `runngun::MakeGame(facts)` from `games/<id>/src/game.cpp`, filling `runngun::Facts` (`games/shocktro` is the first example):
+A run-and-gun returns `runngun::MakeGame(facts)` from `games/<id>/src/game.cpp`, filling `runngun::Facts` (`games/shocktro` is the first example; `games/mslug` is Nazca's engine, the other Metal Slugs' starting point):
 
 | Feature | Facts to fill |
 | --- | --- |
