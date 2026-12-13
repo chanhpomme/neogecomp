@@ -63,7 +63,7 @@ The smaller things the README leaves out:
   in up to 99 slots, beside the matches that are kept by themselves.
 - **Screenshots** with F12, into `screenshots/` beside your saves.
 - **Set up buttons** (the Game page): a picture of an AES control panel lights each button in turn; press the one you
-  want for it on your own stick, whatever it is labelled.
+  want for it on your own stick, whatever it is labelled. Online it is in the match's menu too.
 - **Autofire** per button and **Rapid shot** (the Controls page).
 - **Screen**: the picture turned for a monitor on its side, and the menu and readouts turned with it (Menu orientation).
 - **Processor between frames**: the processor kept busy between frames (Full) for the most speed, busy only just
