@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Art of Fighting 3: The Path of the Warrior** (`aof3`), with the full training mode, match replays and online play: hit boxes (throws' and projectiles' too) on the fighters at every zoom, frame data, life and spirit refilled, the clock held, and Coin taking over the computer's side
 - **Set up buttons during an online match**: the match's own menu (Esc) has it now, on its Match tab. It changes only
   your own buttons, at once; the game stands still for both players while the menu is open, as before.
 - **Samurai Shodown V Special** (`samsh5sp`, CMC50 cartridge), with the full training mode, match replays and online play: hit boxes on the fighters at every zoom, frame data, the rage gauge held full, the clock held, and Coin taking over the computer's side
