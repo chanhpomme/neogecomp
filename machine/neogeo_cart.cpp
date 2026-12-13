@@ -4,20 +4,20 @@
 // SMA chip (its program scrambled, its own banking and a random number generator); KOF '98's, its program scrambled and
 // an ALTERA chip (EPM7128S) beside 242-P1 that lays other words over 000100-000103 when told to; and Matrimelee's, with
 // the CMC50 (sprites, fix tiles and the Z80's program encrypted), the NEO-PCM2 (its samples scrambled) and its
-// program's banks out of order, and KOF 2002's, the same chips with its own keys. Plain cartridges (KOF '97, The Last
+// program's banks out of order, and KOF 2002's and Samurai Shodown V Special's, the same chips with their own keys. Plain cartridges (KOF '97, The Last
 // Blade 2, Waku Waku 7, Breakers Revenge) have nothing here.
 //
 // Garou's and Matrimelee's ported from vornoff's Neo Geo Launcher (MIT, https://github.com/vornoff/neogeo-launcher,
 // src/cart_prot.c), itself a port of MAME's src/devices/bus/neogeo/prot_cmc.cpp, prot_sma.cpp, prot_pcm2.cpp and
-// prot_kof2k2.cpp (KOF 2002's from MAME's kof2k2.cpp); KOF '98's from MAME's src/devices/bus/neogeo/prot_kof98.cpp
+// prot_kof2k2.cpp (KOF 2002's and Samurai Shodown V Special's from MAME's kof2k2.cpp); KOF '98's from MAME's src/devices/bus/neogeo/prot_kof98.cpp
 // (all BSD-3-Clause; copyright-holders: S. Smith, David Haywood, Fabio Priuli, iq_132). Algorithms only: the
-// decryption is done at load from the player's own set. The three games' sprite keys are not here: each is found at
-// load from the set's own sprites (CmcSolveKey); the Z80 program's key is the sum of its ROM's first 64 KB.
+// decryption is done at load from the player's own set. The games' sprite keys are not here: each is found at
+// load from the set's own sprites (CmcSolveKey), as Samurai Shodown V Special's sample values are (Pcm2Solve); the Z80 program's key is the sum of its ROM's first 64 KB.
 //
 // The MiSTer core (the reference this port is held to) decrypts nothing itself: its loader takes sets already decrypted
 // (the same data these algorithms make from MAME's set), and the core has only the run-time parts: the SMA, and
 // NEO-CMC's fix-layer banking (rtl/video/neo_cmc.v; romsets.xml's cmc: Garou 1, a bank for each line; Matrimelee 2, for
-// each six columns; KOF 2002 none: not banked), which the video does as video.fixBankType (machine/neogeo_video.cpp).
+// each six columns; KOF 2002 and Samurai Shodown V Special none: not banked), which the video does as video.fixBankType (machine/neogeo_video.cpp).
 // It has no KOF '98 overlay.
 #include "neogeo.h"
 
@@ -177,9 +177,7 @@ namespace {
     // ---- NEO-PCM2 (the samples' bytes scrambled) ----
     // The two cartridges' own values (MAME's prot_pcm2.cpp table, entries 0 and 1, the only ones a game here uses; the
     // others are other games'): the address the samples start from, the XOR on the address, and 8 bytes XORed on the
-    // data. Not found at load as the sprite keys are: that would need known plaintext in the samples, and the decrypted
-    // ADPCM-A data has none to speak of (no run of a byte 4 KB long in Matrimelee's 16 MB, two in KOF 2002's), and the
-    // space to search (two 24-bit values and 8 bytes) is far past trying every value
+    // data. A game added since has none here: its values are found at load (Pcm2Solve, below)
     enum class Pcm2 { Kof2002, Matrim };
     void Pcm2Swap(std::vector<uint8_t> &ym, Pcm2 kind) {
         static constexpr uint32_t kAddrs[2][2] = {{0x000000, 0xa5000}, {0xffce20, 0x01000}};
@@ -197,12 +195,150 @@ namespace {
         }
     }
 
+    // A game's NEO-PCM2 values found from the player's own set and never stored, the samples unscrambled with them. Trying
+    // every value is out of reach, but the samples give most of it away, as some ADPCM bytes are far commoner than others:
+    //  - the XORed byte is chosen by the low 3 bits of the sample's address, one of which is bit 16 of the place in the ROM
+    //    counted from the start address. So the bytes' counts change every 64 KB, and where they do is the start address's
+    //    low 16 bits: the place at which the counts of the two halves of each 128 KB are the most uneven
+    //  - the counts of the 8 kinds of byte are the same counts in 8 orders: what lines each up with the first is its XOR
+    //    against the first's. One byte is left to find
+    //  - that byte, and where in the ROM the samples' first 256 are, by a checksum of them: the CRC-32 of the 128 at even
+    //    addresses (a CRC-32 of XORed data is the data's CRC-32 XORed, so one pass over the ROM tries all 256)
+    //  - that place is one of 128 pairs of the start address and the XOR on the address: the one by which 4096 bytes from
+    //    all over the samples have their CRC-32
+    // `sample_check` in game.cfg is the two checksums (of the samples as they are heard, not the values). False: not found
+    constexpr uint32_t kSamples = 0x1000000;
+    uint32_t Pcm2Place(uint32_t i) { // (bits 0 and 16 changed over)
+        const uint32_t x = (i >> 16 ^ i) & 1;
+        return i ^ (x | x << 16);
+    }
+    uint32_t Crc(const std::vector<uint8_t> &bytes) {
+        return static_cast<uint32_t>(crc32(0, bytes.data(), static_cast<uInt>(bytes.size())));
+    }
+    bool Pcm2Solve(std::vector<uint8_t> &ym, uint32_t firstCheck, uint32_t allCheck) {
+        if (ym.size() < kSamples) {
+            return false;
+        }
+        constexpr uint32_t kTurn = 0x20000, kHalf = kTurn / 2, kStep = 16;
+        const std::vector<uint8_t> rom(ym.begin(), ym.begin() + kSamples);
+        const auto at = [&](uint32_t place) { return rom[place & (kSamples - 1)]; };
+        std::vector<int64_t> counts(2 * 4 * 256, 0); // (by half, by bits 1 and 2 of the place, by byte)
+        const auto count = [&](int half, uint32_t place) -> int64_t & {
+            return counts[static_cast<size_t>(half) * 1024 + (place >> 1 & 3) * 256 + at(place)];
+        };
+        const auto countHalves = [&](uint32_t start) {
+            std::fill(counts.begin(), counts.end(), 0);
+            for (uint32_t k = 0; k < kSamples; k++) {
+                count((k & kHalf) ? 1 : 0, start + k)++;
+            }
+        };
+        // The start address's low 16 bits (the sum of the counts' squares is the most where they are the most uneven)
+        countHalves(0);
+        int64_t uneven = 0, most = -1;
+        for (const int64_t c : counts) {
+            uneven += c * c;
+        }
+        const auto move = [&](uint32_t from, int half) {
+            for (uint32_t turn = 0; turn < kSamples; turn += kTurn) {
+                for (uint32_t k = 0; k < kStep; k++) {
+                    int64_t &less = count(half, turn + from + k), &more = count(1 - half, turn + from + k);
+                    uneven += 2 * (more - less) + 2;
+                    less--;
+                    more++;
+                }
+            }
+        };
+        uint32_t low = 0;
+        for (uint32_t start = 0; start < kHalf; start += kStep) {
+            if (uneven > most) {
+                most = uneven;
+                low = start;
+            }
+            move(start, 0);
+            move(start + kHalf, 1);
+        }
+        // Each kind's XOR against the first's
+        countHalves(low);
+        uint8_t against[8] = {};
+        for (size_t kind = 0; kind < 8; kind++) {
+            int64_t best = -1;
+            for (size_t x = 0; x < 256; x++) {
+                int64_t alike = 0;
+                for (size_t b = 0; b < 256; b++) {
+                    alike += counts[b] * counts[kind * 256 + (b ^ x)];
+                }
+                if (alike > best) {
+                    best = alike;
+                    against[kind] = static_cast<uint8_t>(x);
+                }
+            }
+        }
+        // The last byte and the place of the first samples, then the two addresses
+        constexpr uint32_t kFirst = 128, kAll = 4096;
+        std::vector<uint8_t> first(kFirst), all(kAll);
+        const uint32_t zeros = Crc(first);
+        for (uint32_t half = 0; half < 2; half++) { // (the half of the 128 KB with the even addresses)
+            uint32_t wanted[256];
+            for (uint32_t x = 0; x < 256; x++) {
+                for (uint32_t k = 0; k < kFirst; k++) {
+                    first[k] = static_cast<uint8_t>(against[4 * half + (k & 3)] ^ x);
+                }
+                wanted[x] = firstCheck ^ Crc(first) ^ zeros;
+            }
+            for (uint32_t page = 0; page < 0x10000; page++) {
+                // (the place's bits 8 to 15, 17 to 23 and 0)
+                const uint32_t place = (page & 0xFF) << 8 | (page >> 8 & 0x7F) << 17 | page >> 15;
+                const uint32_t from = place + low + half * kHalf;
+                for (uint32_t k = 0; k < kFirst; k++) {
+                    first[k] = at(from + 2 * k);
+                }
+                const uint32_t *found = std::find(wanted, wanted + 256, Crc(first));
+                if (found == wanted + 256) {
+                    continue;
+                }
+                uint8_t xors[8];
+                for (uint32_t k = 0; k < 4; k++) {
+                    xors[2 * k] = static_cast<uint8_t>(against[4 * half + k] ^ (found - wanted));
+                    xors[2 * k + 1] = static_cast<uint8_t>(against[4 * (1 - half) + k] ^ (found - wanted));
+                }
+                for (uint32_t high = 0; high < kSamples; high += kTurn) {
+                    const uint32_t start = high + low + half * kHalf, turned = Pcm2Place((from - start) & (kSamples - 1));
+                    const auto sample = [&](uint32_t address) {
+                        return static_cast<uint8_t>(at(Pcm2Place(address ^ turned) + start) ^ xors[address & 7]);
+                    };
+                    for (uint32_t k = 0; k < kAll; k++) {
+                        all[k] = sample((k * 0x10C5 + 0x35 * (k >> 3)) & (kSamples - 1));
+                    }
+                    if (Crc(all) == allCheck) {
+                        for (uint32_t address = 0; address < kSamples; address++) {
+                            ym[address] = sample(address);
+                        }
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     // ---- KOF 2002's program (and Matrimelee's): the 4 MB above the first MB in 512 KB parts out of order ----
     void Kof2002Decrypt68k(std::vector<uint8_t> &p) {
         static constexpr uint32_t kSec[8] = {0x100000, 0x280000, 0x300000, 0x180000, 0x000000, 0x380000, 0x200000, 0x080000};
         const std::vector<uint8_t> src(p.begin() + 0x100000, p.begin() + 0x500000);
         for (uint32_t i = 0; i < 8; i++) {
             std::memcpy(&p[0x100000 + i * 0x80000], &src[kSec[i]], 0x80000);
+        }
+    }
+
+    // ---- Samurai Shodown V Special's program: 8 MB in 16 x 512 KB parts out of order (MAME prot_kof2k2.cpp) ----
+    void Samsh5spDecrypt68k(std::vector<uint8_t> &p) {
+        static constexpr uint32_t kSec[16] = {
+            0x000000, 0x080000, 0x500000, 0x480000, 0x600000, 0x580000, 0x700000, 0x280000,
+            0x100000, 0x680000, 0x400000, 0x780000, 0x200000, 0x380000, 0x300000, 0x180000,
+        };
+        const std::vector<uint8_t> src(p.begin(), p.begin() + 0x800000);
+        for (uint32_t i = 0; i < 16; i++) {
+            std::memcpy(&p[i * 0x80000], &src[kSec[i]], 0x80000);
         }
     }
 
@@ -283,7 +419,7 @@ namespace {
     }
 } // namespace
 
-bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck) {
+bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, const std::string &sampleCheck) {
     const size_t atPos = spriteCheck.find('@');
     const uint32_t check = static_cast<uint32_t>(std::strtoul(spriteCheck.c_str(), nullptr, 16));
     const size_t checkFromEnd =
@@ -346,6 +482,32 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck) {
             // (NEO-CMC's banking for each six columns: the core's neo_cmc TYPE 2, MAME's fixed_layer_bank_type 2)
             video.fixBankType = 2;
         }
+        Cmc50M1Decrypt(m1);
+        cart = Cart::Plain;
+        return true;
+    }
+    if (kind == "samsh5sp") {
+        // Samurai Shodown V Special (MAME src/devices/bus/neogeo/kof2k2.cpp): its 8 MB program in 512 KB parts out of
+        // order, the NEO-PCM2's samples (their values found here), and the CMC50's sprites and Z80 program. Its fix
+        // tiles are the sprites' last 128 KB, not banked: the game never writes a bank into its fix map, and the core's
+        // romsets.xml names no cmc for the set (MAME gives it Garou's fixed_layer_bank_type 1)
+        if (program.size() < 0x800000 || sprites.size() != 0x4000000 || adpcmA.size() < 0x1000000 || m1.size() < 0x10000) {
+            return false;
+        }
+        const int key = CmcSolveKey(kCmc50, sprites, check);
+        if (key < 0) {
+            return false;
+        }
+        const size_t second = sampleCheck.find(',');
+        if (second == std::string::npos ||
+            !Pcm2Solve(adpcmA, static_cast<uint32_t>(std::strtoul(sampleCheck.c_str(), nullptr, 16)),
+                       static_cast<uint32_t>(std::strtoul(sampleCheck.c_str() + second + 1, nullptr, 16)))) {
+            return false;
+        }
+        Samsh5spDecrypt68k(program);
+        CmcGfxDecrypt(kCmc50, sprites, key);
+        CmcFixFromSprites(sprites, fix, 0x20000);
+        video.fixBankType = 0;
         Cmc50M1Decrypt(m1);
         cart = Cart::Plain;
         return true;
