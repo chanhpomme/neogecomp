@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the fifteen games, and many more coming](docs/screenshots/titles.png)
+![The title screens of the seventeen games, and many more coming](docs/screenshots/titles.png)
 
-> **Status: early beta.** All fifteen games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All seventeen games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select, cheats and score
 > attack, and arcade sports with court select, hit boxes, practice aids and match replays. There will be bugs, I'm very
@@ -50,6 +50,7 @@ more.
 | **Power Instinct Matrimelee** | 2003 | Noise Factory, Atlus | `matrim` |
 | **Samurai Shodown II** | 1994 | SNK | `samsho2` |
 | **Samurai Shodown V Special** | 2004 | Yuki Enterprise, SNK Playmore | `samsh5sp` |
+| **Art of Fighting 3: The Path of the Warrior** | 1996 | SNK | `aof3` |
 | **Neo Turf Masters** | 1996 | Nazca, SNK | `turfmast` |
 | **Neo Drift Out: New Technology** | 1996 | Visco | `neodrift` |
 | **Sengoku 3** | 2001 | Noise Factory, SNK | `sengoku3` |

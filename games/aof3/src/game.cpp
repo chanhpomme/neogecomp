@@ -1,0 +1,285 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Tommy McLeroy. Part of neogecomp.
+// Art of Fighting 3: its facts for the training mode (runtime/fight.h).
+//
+// Where Art of Fighting 3 keeps its fighters, their life, spirit, state and boxes: found in the game's own memory and
+// code as it runs here. peon2's fbneo-training-mode (games/aof3, and Xenn's aof3-hitboxes) gave the starting points, a
+// description of where the fighters' life, spirit, facing and boxes, and the clock, are (no code taken); the box test
+// and what each box's id can do, the camera and zoom, the fighters' states, the select screen and the rest were found in
+// the game's code.
+//
+// The game's work RAM base (its a5) is 108000. Its objects are 64 blocks of 100 bytes from 100000: a block's first long
+// is its routine (its first byte FF: the block is free) and the 8 bytes at +18 its name ("MAN- P1 ", "P SELECT"). What
+// it keeps:
+//   104E28, 104E2C   each fighter's block (a long each). In a fighter's block (and in a projectile's): 0A bit 0 set
+//                    as a box of it is hit or its guard is (cleared every frame), 16 its maker's block (the address's low word), 2F set while it takes commands, 30 the list of what those may
+//                    start (a row of the table at 77000), 68 life (1000 full), 6A spirit (1000 full), 70 its side, 80 x
+//                    (the stage's), 84 the line it stands on and 88 its height over that, 8C facing right, BE the
+//                    character (0A: a projectile), CA what it is doing, D0 eight boxes of 4 bytes, F0 their ids (FF:
+//                    none), F8 the push box
+//   104A4E, 104A52   the camera: x and how far it has risen; 104A60, 104A5A the zoom's middle (below); 104A62 the
+//                    height the zoom leaves where it is; 104A64 and 104A65 the zoom across and down (FF full size)
+//   104AAC, 104AAE   the attack boxes to be tested this frame: the list's length in bytes, and 8 bytes a box (its
+//                    object's low word, the slot, the id, the box); 104B32, 104B34 the same for the boxes to be hit
+//   104BD6, 104BD7   who plays each side (1 a person, else the computer)
+//   104BEA           the stage of a one-player game; 104BEC the rounds of the match decided so far
+//   104E31           the round decided (bit 0 player 1 lost, bit 1 player 2)
+//   10DF0E, 10DF0F   the clock: its flags (bit 0 shown, bit 1 counting) and its seconds; 10DF11 the frames left of
+//                    the second
+#include "../../../runtime/fight.h"
+#include "../../../runtime/native68k.h"
+
+#include <cstring>
+
+namespace neogecomp {
+
+namespace {
+    constexpr uint32_t kBlocks = 0x104E28, kUserMode = 0x10FDAF;
+    constexpr uint32_t kCameraX = 0x104A4E, kCameraY = 0x104A52, kLift = 0x104A5C;
+    constexpr uint32_t kZoomMiddle = 0x104A60, kZoomEdge = 0x104A5A, kZoomHeight = 0x104A62, kZoom = 0x104A64;
+    constexpr uint32_t kAttacks = 0x104AAE, kHurts = 0x104B34;
+    constexpr uint32_t kPeople = 0x104BD6, kStage = 0x104BEA, kRoundsDecided = 0x104BEC;
+    constexpr uint32_t kClockFlags = 0x10DF0E, kClock = 0x10DF0F, kClockFrames = 0x10DF11;
+    // In a block
+    constexpr uint32_t kMet = 0x0A, kName = 0x18, kTakesCommands = 0x2F, kCommands = 0x30, kLife = 0x68, kSpirit = 0x6A, kSide = 0x70;
+    constexpr uint32_t kX = 0x80, kLine = 0x84, kHeight = 0x88, kRight = 0x8C, kCharacter = 0xBE, kDoing = 0xCA;
+    constexpr uint32_t kBoxIds = 0xF0, kPushBox = 0xF8;
+    constexpr int kProjectile = 0x0A;
+    // (the commands' table: 80 bytes a list, a word a command; FFFF: it starts nothing)
+    constexpr uint32_t kCommandLists = 0x077000;
+    // (what meets what (0EC42): a word for each attack id, 100 bytes for each id to be hit; its first byte 0: nothing)
+    constexpr uint32_t kMeetings = 0x0F0000;
+    // (the screen's left edge from the camera's x, and the line of the picture the stage's height 0 is on)
+    constexpr int kScreenLeft = 80, kBottom = 240;
+
+    uint32_t Long(const Board &b, uint32_t address) {
+        return static_cast<uint32_t>(fight::Word(b, address) & 0xFFFF) << 16 | static_cast<uint32_t>(fight::Word(b, address + 2) & 0xFFFF);
+    }
+    bool IsObject(uint32_t address) {
+        return address >= 0x100000 && address < 0x104000 && (address & 0xFF) == 0;
+    }
+    bool Named(const Board &b, uint32_t at, const char *name) {
+        return fight::Byte(b, at) != 0xFF && std::memcmp(&b.ram[(at + kName) & 0xFFFF], name, 8) == 0;
+    }
+    uint32_t Block(const Board &b, int player) {
+        return Long(b, kBlocks + 4 * static_cast<uint32_t>(player));
+    }
+    // The program's own tables (its first megabyte)
+    uint8_t RomByte(const Board &b, uint32_t address) {
+        return address < b.program.size() ? b.program[address] : 0;
+    }
+    int RomWord(const Board &b, uint32_t address) {
+        return RomByte(b, address) << 8 | RomByte(b, address + 1);
+    }
+
+    bool Fighting(const Board &b) {
+        if (fight::Byte(b, kUserMode) != 2) {
+            return false;
+        }
+        const uint32_t one = Block(b, 0), two = Block(b, 1);
+        return IsObject(one) && IsObject(two) && fight::GameRunning(b, one) && Named(b, one, "MAN- P1 ") && Named(b, two, "MAN- P2 ");
+    }
+
+    // The select screen's object, whose words at +62 and +64 are where each side is in choosing: 1 choosing, 2 and more
+    // once it has chosen, 0 a side not asked (039918). 0: not at the select screen
+    uint32_t Select(const Board &b) {
+        if (fight::Byte(b, kUserMode) != 2) {
+            return 0;
+        }
+        for (uint32_t at = 0x100200; at < 0x104000; at += 0x100) {
+            if (Named(b, at, "P SELECT")) {
+                return at;
+            }
+        }
+        return 0;
+    }
+
+    // What a fighter's list of commands lets it start: whether a command (its number in 0131AC's tables) starts a move
+    bool Starts(const Board &b, int list, int command) {
+        return list >= 0 && list < 0x80 &&
+               RomWord(b, kCommandLists + static_cast<uint32_t>(list) * 0x80 + 2 * static_cast<uint32_t>(command)) != 0xFFFF;
+    }
+
+    fight::Act ActOf(const Board &b, int p) {
+        const uint32_t at = Block(b, p);
+        const int list = fight::Word(b, at + kCommands), doing = fight::Word(b, at + kDoing);
+        const bool commands = fight::Byte(b, at + kTakesCommands) != 0;
+        // (free: it takes commands, and its list has both A's attack (0B) and C's (0D), as standing, walking, crouching,
+        // jumping and holding a guard have. An attack that takes commands as it ends has only its own next ones)
+        if (commands && Starts(b, list, 0x0B) && Starts(b, list, 0x0D)) {
+            return fight::Act::Free;
+        }
+        // (a guarded attack's recoil, standing and crouching: their lists (2B, 2D, 31) are theirs alone)
+        if (list == 0x2B || list == 0x2D || list == 0x31) {
+            return fight::Act::Guard;
+        }
+        // (60..86 and 8F..97 the reactions to a hit (0F4BA and on give them), falling and lying down, 23 the getting up)
+        if ((doing >= 0x60 && doing <= 0x84) || doing == 0x86 || doing == 0x8F || (doing >= 0x92 && doing <= 0x97) || doing == 0x23) {
+            return fight::Act::Hit;
+        }
+        return fight::Act::Busy;
+    }
+
+    // An attack box's kind by its id, as the table of meetings has them: 41..4A, 51, 60, 67 and 68 take hold (thrower and
+    // thrown then go through a throw of the same number), 5A..5D hit nothing (a fighter holding back puts them out to
+    // feel for the attacks' 9A..9D)
+    bool Feels(uint8_t id) {
+        return id >= 0x5A && id <= 0x5D;
+    }
+    bool Throws(uint8_t id) {
+        return (id >= 0x41 && id <= 0x4A) || id == 0x51 || id == 0x60 || id == 0x67 || id == 0x68;
+    }
+    // ... and a box to be hit's. False: nothing meets it
+    bool HurtKind(const Board &b, uint8_t id, bool fighter, HitBox::Kind &kind) {
+        // (9A..9D go with an attack: what makes the other fighter guard. 8D, 9E, A1 and A2 catch an attack or turn it away)
+        if ((id >= 0x9A && id <= 0x9D) || id == 0x8D || id == 0x9E || id == 0xA1 || id == 0xA2) {
+            kind = HitBox::Guard;
+            return true;
+        }
+        bool hit = false, thrown = false;
+        for (uint32_t attack = 0; attack < 0x80; attack++) {
+            if (RomByte(b, kMeetings + (static_cast<uint32_t>(id & 0x7F) << 8) + 2 * attack)) {
+                (Throws(static_cast<uint8_t>(attack)) ? thrown : hit) = true;
+            }
+        }
+        kind = !fighter ? HitBox::ShotHurt : hit ? HitBox::Hurt : HitBox::Throwable;
+        return hit || thrown;
+    }
+
+    // The boxes the game tests this frame, from its own two lists (made by each object's 0EAC2, tested by 0EBD8), each
+    // still out: one that has hit is taken from its object (0ECDE, 0ED46). A box is two corners from its object's place,
+    // signed bytes of 2 pixels, across as for a fighter facing left, and up (0FEA2)
+    void Boxes(const Board &b, std::vector<HitBox> &out) {
+        const int cameraX = fight::Word(b, kCameraX) + kScreenLeft;
+        const int bottom = kBottom + fight::Word(b, kCameraY) - fight::Word(b, kLift);
+        auto add = [&](uint32_t at, uint32_t corners, HitBox::Kind kind) {
+            auto part = [&](uint32_t n) { return 2 * static_cast<int8_t>(fight::Byte(b, corners + n)); };
+            int x0 = part(0), x1 = part(2);
+            if (fight::Byte(b, at + kRight) & 1) {
+                const int t = x0;
+                x0 = -x1;
+                x1 = -t;
+            }
+            const int x = fight::Word(b, at + kX) - cameraX, y = bottom - fight::Word(b, at + kLine) - fight::Word(b, at + kHeight);
+            HitBox box{static_cast<float>(x + x0), static_cast<float>(y - part(3)), static_cast<float>(x + x1 + 1),
+                       static_cast<float>(y - part(1) + 1), kind};
+            box.owner = static_cast<uint8_t>(fight::Byte(b, at + kSide) & 1);
+            out.push_back(box);
+        };
+        auto list = [&](uint32_t from, bool attacks) {
+            for (uint32_t n = 0, one = from; n < 16 && fight::Word(b, one) >= 0; n++, one += 8) {
+                const uint32_t at = 0x100000u + static_cast<uint32_t>(fight::Word(b, one));
+                const uint32_t slot = fight::Byte(b, one + 2);
+                if (!IsObject(at) || slot > 7 || fight::Byte(b, at) == 0xFF) {
+                    continue;
+                }
+                const uint8_t id = fight::Byte(b, at + kBoxIds + slot);
+                const bool fighter = fight::Word(b, at + kCharacter) < kProjectile;
+                if (id == 0xFF || (id & 0x80) == (attacks ? 0x80 : 0)) {
+                    continue;
+                }
+                // (landed this frame: the game tests no more of a side's attacks on one just met (0EC16), though a
+                // second box of the same attack stays)
+                if (attacks && (fight::Byte(b, Block(b, 1 - (fight::Byte(b, at + kSide) & 1)) + kMet) & 1)) {
+                    continue;
+                }
+                HitBox::Kind kind = HitBox::Attack;
+                if (!attacks) {
+                    if (!HurtKind(b, id, fighter, kind)) {
+                        continue;
+                    }
+                } else if (Feels(id)) {
+                    continue;
+                } else if (Throws(id)) {
+                    kind = HitBox::Throw;
+                } else if (!fighter) {
+                    kind = HitBox::ShotAttack;
+                }
+                add(at, one + 4, kind);
+            }
+        };
+        list(kHurts, false);
+        list(kAttacks, true);
+        // (the fighters' push boxes: all 0, it pushes nothing (013F98))
+        for (int p = 0; p < 2; p++) {
+            const uint32_t at = Block(b, p);
+            if (Long(b, at + kPushBox)) {
+                add(at, at + kPushBox, HitBox::Push);
+            }
+        }
+    }
+
+    fight::Facts Facts() {
+        fight::Facts f;
+        // (Start training: its How to play, then the player select, first shown 1427 frames after both players joined, nothing
+        // pressed)
+        f.selectAfterJoin = 1440;
+        f.selecting = [](const Board &b) { return Select(b) != 0; };
+        f.chosen = [](const Board &b, int p) {
+            const uint32_t at = Select(b);
+            return !at || fight::Word(b, at + 0x62 + 2 * static_cast<uint32_t>(p)) >= 2;
+        };
+        f.fighting = Fighting;
+        f.round = [](const Board &b) { return fight::Word(b, kRoundsDecided) + 1; };
+        f.match = [](const Board &b) { return fight::Word(b, kStage); };
+        f.screenX = [](const Board &b, int p) { return fight::Word(b, Block(b, p) + kX) - fight::Word(b, kCameraX) - kScreenLeft; };
+        f.airborne = [](const Board &b, int p) { return fight::Word(b, Block(b, p) + kHeight) > 0; };
+        f.facingRight = [](const Board &b, int p) { return (fight::Byte(b, Block(b, p) + kRight) & 1) != 0; };
+        f.life = [](const Board &b, int p) { return fight::Word(b, Block(b, p) + kLife); };
+        f.setLife = [](Board &b, int p, int life) { fight::SetWord(b, Block(b, p) + kLife, static_cast<uint16_t>(life)); };
+        f.lifeFull = 0x1000;
+        f.fillPower = [](Board &b, int p) { fight::SetWord(b, Block(b, p) + kSpirit, 0x1000); };
+        // (its frames too: they count down from the moment the round begins)
+        f.clockValue = [](const Board &b) { return fight::Byte(b, kClock) << 8 | fight::Byte(b, kClockFrames); };
+        // (the second never runs out (028786): 60 frames, set again before they are gone. FF seconds is a clock the game
+        // itself has stopped for good)
+        f.holdClock = [](Board &b) {
+            if ((fight::Byte(b, kClockFlags) & 2) && fight::Byte(b, kClock) != 0xFF && fight::Byte(b, kClock) > 0) {
+                if (fight::Byte(b, kClock) < 60) {
+                    fight::SetByte(b, kClock, 60);
+                }
+                fight::SetByte(b, kClockFrames, 0x3C);
+            }
+        };
+        f.act = ActOf;
+        // (013BBC asks every frame who plays the side, until the round is decided)
+        f.givenToPerson = [](Board &b, int p) { fight::SetByte(b, kPeople + static_cast<uint32_t>(p), 1); };
+        f.boxes = Boxes;
+        f.boxKinds = 1u << HitBox::Hurt | 1u << HitBox::Attack | 1u << HitBox::Guard | 1u << HitBox::Push | 1u << HitBox::Throw |
+                     1u << HitBox::Throwable | 1u << HitBox::ShotHurt | 1u << HitBox::ShotAttack;
+        // (the picture zooms out as the fighters part or one jumps. Where it draws a fighter (0AE28): across, its distance
+        // from the zoom's middle (104A60 less 104A5A, which moves with the camera to the stage's edges) shrunk; down, its
+        // height over 104A62's shrunk)
+        f.zoom = [](const Board &b, fight::Facts::Zoom &z) {
+            const int across = fight::Byte(b, kZoom), down = fight::Byte(b, kZoom + 1);
+            if (across == 0xFF && down == 0xFF) {
+                return false;
+            }
+            z.scale = static_cast<float>(across + 1) / 256.0f;
+            z.scaleY = static_cast<float>(down + 1) / 256.0f;
+            z.x = static_cast<float>(fight::Word(b, kZoomMiddle) - fight::Word(b, kZoomEdge) - kScreenLeft);
+            z.y = static_cast<float>(kBottom + fight::Word(b, kCameraY) - fight::Word(b, kLift) - fight::Word(b, kZoomHeight));
+            return true;
+        };
+        // (the game's one box test, after every object has run: an attack that lands is taken from its object there)
+        f.start = [](Board &) {
+            static bool added = false;
+            if (!added) {
+                added = true;
+                AddHook(0x00EBD8, "boxes tested", fight::BoxesTested);
+            }
+        };
+        return f;
+    }
+} // namespace
+
+const Game &ThisGame() {
+    static const Game game = [] {
+        Game g = fight::MakeGame(Facts());
+        g.soundtrack = {Soundtrack::Driver::SnkTable, 0x5F5E, 0x00, 0, 0, 0x20, 0x0A};
+        return g;
+    }();
+    return game;
+}
+
+} // namespace neogecomp
