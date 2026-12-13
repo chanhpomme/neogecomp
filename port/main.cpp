@@ -3616,7 +3616,7 @@ int main(int argc, char **argv) {
             // (the first command: Host a match, or Stop hosting; the second: Begin at the stage; then the game's own,
             // each of which begins a new game its own way: Game::command; then Frame advance)
             if (buttonSetupCommand >= 0 && chosen.id == buttonSetupCommand) {
-                buttonSetupAsked = true; // (over the menu, which stays open: back to it after; not online: the loop's)
+                buttonSetupAsked = true; // (over the menu, which stays open: back to it after)
                 return;
             } else if (chosen.id == stepCommand) {
                 stop(!paused);
@@ -5163,12 +5163,29 @@ int main(int argc, char **argv) {
     };
     auto startButtonSetup = [&]() {
         buttonSetup.Start(
-            buttonSetupSteps(), 2, setupPlayerOf,
+            buttonSetupSteps(), net ? 1 : 2, setupPlayerOf, // (online this machine's player has player 1's controls: netControls)
             [&](int player, bool gamepad, int action) {
                 return gamepad ? recomp::sdl::PanelInput{bindings.pad[player][action].button, bindings.pad[player][action].axis, SDL_SCANCODE_UNKNOWN}
                                : recomp::sdl::PanelInput{-1, -1, bindings.key[player][action]};
             },
             recomp::sdl::PanelLayout{port::kButtons, 1}); // (A B C D in one row, as on an AES's control panel)
+    };
+    // (where the online match's own menu, openNetMenu, is shown: over the game,
+    // which goes on; drawn upright on the hud's picture, so the mouse is mapped back through the menu's turn)
+    auto netMenuPlace = [&]() {
+        int cw = 0, ch = 0, uw = 0, uh = 0;
+        canvasSize(cw, ch);
+        const int turn = menuTurnNow();
+        recomp::turn::TurnedSize(turn, cw, ch, uw, uh);
+        const SDL_FRect to = place();
+        return recomp::sdl::MenuPlace{to.x, to.y, to.w, to.h, uw, uh, turn};
+    };
+    netScreen.setupPanel = [&](uint32_t *pixels, int w, int h) { // (online, drawn in place of the match's menu)
+        if (!buttonSetup.IsOpen()) {
+            return false;
+        }
+        buttonSetup.Draw(pixels, w, h, SDL_GetTicks(), compactMenu());
+        return true;
     };
     // (an event while it is open: true where it took it. What it sets goes into the bindings at once and into settings.ini,
     // as the launcher's Controllers page keeps it)
@@ -5181,7 +5198,7 @@ int main(int argc, char **argv) {
         default:
             return false; // (a window's, a gamepad coming or going, quitting: as always)
         }
-        const recomp::sdl::MenuPlace where = menuPlace();
+        const recomp::sdl::MenuPlace where = net ? netMenuPlace() : menuPlace();
         const recomp::sdl::ButtonSetup::Result result = buttonSetup.Event(ev, window, &where);
         if (result == recomp::sdl::ButtonSetup::Result::Done) {
             const bool gamepad = buttonSetup.Gamepad();
@@ -5195,7 +5212,7 @@ int main(int argc, char **argv) {
                 }
                 file.save();
             }
-            menu.Note(changed.empty() ? "Your buttons are as they were." : "Your buttons are set.");
+            (net ? netScreen.menu : menu).Note(changed.empty() ? "Your buttons are as they were." : "Your buttons are set.");
         }
         return true;
     };
@@ -5240,16 +5257,7 @@ int main(int argc, char **argv) {
     if (!recordVideoFile.empty() && !videoStart(recordVideoFile)) {
         return 1; // (--record-video: the whole run, from its first frame)
     }
-    // The online match's own menu (port/online.h's OnlineScreen::OpenMenu, cps2recomp's Menu::OpenOnline): over the game,
-    // which goes on; drawn upright on the hud's picture, so the mouse is mapped back through the menu's turn
-    auto netMenuPlace = [&]() {
-        int cw = 0, ch = 0, uw = 0, uh = 0;
-        canvasSize(cw, ch);
-        const int turn = menuTurnNow();
-        recomp::turn::TurnedSize(turn, cw, ch, uw, uh);
-        const SDL_FRect to = place();
-        return recomp::sdl::MenuPlace{to.x, to.y, to.w, to.h, uw, uh, turn};
-    };
+    // The online match's own menu (port/online.h's OnlineScreen::OpenMenu, cps2recomp's Menu::OpenOnline)
     auto openNetMenu = [&]() {
         if (!net) {
             return;
@@ -5349,7 +5357,9 @@ int main(int argc, char **argv) {
         while (SDL_PollEvent(&e)) {
             if (net && e.type != SDL_EVENT_QUIT && e.type != SDL_EVENT_GAMEPAD_ADDED && e.type != SDL_EVENT_GAMEPAD_REMOVED) {
                 // (online: the chat and the match's menu in a match; Esc gives up the wait, or closes after it)
-                if (netOn) {
+                if (netOn && buttonSetup.IsOpen() && buttonSetupEvent(e)) {
+                    // (Set up buttons, over the match's menu: every key and gamepad event its own until it closes)
+                } else if (netOn) {
                     // (the chat, and the match's menu: opened here, chosen in with the menu's buttons below, and the mouse)
                     recomp::Menu::Chosen clicked;
                     if (netScreen.MenuOpen() && recomp::sdl::MouseEvent(e, window, netMenuPlace(), netScreen.menu, clicked)) {
@@ -5517,7 +5527,9 @@ int main(int argc, char **argv) {
         } else if (netOn) {
             // (in a match, the match's own menu: Start and Select together open it as Esc does, and close it (a gamepad whose
             // Guide Steam has, with no other menu button, can still reach it); in it what is newly pressed, as the menu's)
-            if (!netScreen.Typing() && chord.Step(controls.pads, 2)) {
+            if (buttonSetup.IsOpen()) {
+                menuRepeat.Step(menuHeld()); // (the panel has its own buttons: the menu's are not asked, nor its chord)
+            } else if (!netScreen.Typing() && chord.Step(controls.pads, 2)) {
                 if (netScreen.MenuOpen()) {
                     netScreen.menu.Close();
                 } else {
@@ -5547,10 +5559,14 @@ int main(int argc, char **argv) {
                 netScreen.menuWanted = false;
                 openNetMenu();
                 menuRepeat.Step(menuHeld()); // (what opened it is not also a press in it)
-            } else if (netScreen.MenuOpen() && !chord.held) {
+            } else if (netScreen.MenuOpen() && !chord.held && !buttonSetup.IsOpen()) {
                 if (const unsigned pressed = menuRepeat.Step(menuHeld())) {
                     netScreen.Chose(netScreen.menu.Buttons(pressed), *net);
                 }
+            }
+            if (netScreen.setupAsked) {
+                netScreen.setupAsked = false;
+                buttonSetupAsked = true;
             }
             if (netScreen.resetAsked) {
                 netScreen.resetAsked = false;
@@ -5830,16 +5846,14 @@ int main(int argc, char **argv) {
                 crtPicture.Start(arcade.Geometry());
             }
         }
-        // Set up buttons asked for in the menu: over it, the menu open beneath (the game stands still)
+        // Set up buttons asked for in the menu, or in an online match's own: over it, the menu open beneath (the game stands still)
         if (buttonSetupAsked) {
             buttonSetupAsked = false;
-            if (net) {
-                menu.Note("Not during an online match.");
-            } else if (menu.IsOpen()) {
+            if (net ? netScreen.MenuOpen() : menu.IsOpen()) {
                 startButtonSetup();
             }
         }
-        if (buttonSetup.IsOpen() && (!menu.IsOpen() || net)) {
+        if (buttonSetup.IsOpen() && !(net ? netScreen.MenuOpen() : menu.IsOpen())) {
             buttonSetup = recomp::sdl::ButtonSetup(); // (the menu gone from under it: a match begun, say)
         }
         if (crtPicture.IsOpen()) {

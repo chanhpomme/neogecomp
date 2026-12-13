@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Tommy McLeroy. Part of neogecomp.
 // What the arcade sports / 1v1 versus games share (runtime/sports.cpp): free play, Court / Stage select (Start at
 // court + Begin at the stage), Match replays + online first-to sets (playing, lives, round, match, givenToPerson),
-// Practice aids (Infinite time, Endless set, a gauge kept full), and Hit boxes with customisable colours (runtime/hit_boxes.h). Made from
-// each game's facts (Facts below); no game's addresses live here.
+// Practice aids (Infinite time, Endless set, a gauge kept full), and Hit boxes with customisable colours
+// (runtime/hit_boxes.h). Made from each game's facts (Facts below); no game's addresses live here.
 #pragma once
 
 #include "game.h"
