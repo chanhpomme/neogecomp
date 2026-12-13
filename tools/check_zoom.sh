@@ -12,7 +12,7 @@ set -e
 cd "$(dirname "$0")/.."
 ROMS=${1:?usage: tools/check_zoom.sh ROMS [GAME...]}
 shift
-GAMES=${*:-lastbld2 wakuwak7 samsho2}
+GAMES=${*:-lastbld2 wakuwak7 samsho2 samsh5sp}
 BUILDS=${BUILDS:-./build}
 fail=0
 for g in $GAMES; do
@@ -24,6 +24,7 @@ for g in $GAMES; do
     lastbld2) FIGHT=4900 CHOOSE=$(seq 2800 60 3400) STEPS=14 HOLD=8 ;;
     wakuwak7) FIGHT=5600 CHOOSE=$(seq 1500 40 3400) STEPS=24 HOLD=12 ;;
     samsho2) FIGHT=5000 CHOOSE=$(seq 3400 20 4200) STEPS=14 HOLD=8 ;;
+    samsh5sp) FIGHT=4250 CHOOSE=$(seq 3080 40 3240) STEPS=14 HOLD=8 ;;
     *) echo "$g: no zoom to check"; continue ;;
     esac
     out=work/$g/zoom
