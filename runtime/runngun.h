@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of neogecomp.
-// What the run-and-gun games share (runtime/runngun.cpp): free play, Start at stage + Straight to the boss (and Begin
-// at the stage), Hit boxes with customisable colours (runtime/hit_boxes.h), the Cheats page (infinite health /
+// What the run-and-gun games share (runtime/runngun.cpp): free play, Start at stage + Straight to the boss or the
+// stage's checkpoints (and Begin at the stage), the loadout (first weapon, infinite ammo, a vehicle on call), Hit boxes with customisable colours (runtime/hit_boxes.h), the Cheats page (infinite health /
 // invincibility, infinite lives, infinite bombs, infinite time), and Score attack (one player, one credit, no continues,
 // no cheats, best score saved beside settings.ini). Made from each game's facts (Facts below); no game's addresses live
 // here.
@@ -28,6 +28,11 @@ struct Facts {
     bool (*inGame)(const Board &b) = nullptr;
     // True once a stage's boss encounter has begun (for Straight to the boss)
     bool (*bossOn)(const Board &b) = nullptr;
+    // Places further into a stage, instead of bossOn (Start in the stage at: "Beginning" and these, the boss's the last),
+    // as many for every stage; and whether the stage being played has got to one (0-based). The game's hooks bring it
+    // there while SkippingTo(b) says which
+    std::vector<std::string> points;
+    bool (*atPoint)(const Board &b, int point) = nullptr;
     // Controls while running unseen from power-on:
     //   stage >= 0 : Begin at the stage (run to `stage`, and if `toBoss` is true, continue protected until `bossOn(b)`)
     //   stage == -1: Score attack (insert one credit, press Start, hand control to player 1 at mode/character select)
@@ -39,6 +44,15 @@ struct Facts {
     void (*infiniteLives)(Board &b) = nullptr;
     void (*infiniteBombs)(Board &b) = nullptr;
     void (*infiniteTime)(Board &b) = nullptr;
+    // Loadout: the special weapons by name, in the game's order (StartWeapon(b) for the hook that begins a life), their
+    // ammunition kept full, and the game's vehicle (by name) brought to a player who asks, by asks(b, side) (the
+    // frame the button goes down, from work RAM so that rollback and replays have it too)
+    std::vector<std::string> weapons;
+    void (*infiniteAmmo)(Board &b) = nullptr;
+    const char *vehicle = nullptr;
+    const char *vehicleButton = nullptr;
+    bool (*asks)(const Board &b, int side) = nullptr;
+    void (*callVehicle)(Board &b, int side) = nullptr;
     // Hit boxes (all kinds the game reports, with bitmask `boxKinds` of 1u << HitBox::Kind)
     void (*boxes)(const Board &b, std::vector<HitBox> &out) = nullptr;
     unsigned boxKinds = 0;
@@ -55,6 +69,12 @@ Game MakeGame(const Facts &facts);
 int TargetStage(const Board &b);
 bool InScoreAttack(const Board &b);
 bool Protected(const Board &b);
+//   SkippingTo(b)   : the place (Facts::points, 0-based) the stage is being run on to, unseen, or -1
+//   PointAhead(b)   : true while that goes on, and before a stage that is to be run on to one has begun
+//   StartWeapon(b)  : the weapon a life begins with (Facts::weapons, 0-based), or -1 for the game's own
+int SkippingTo(const Board &b);
+bool PointAhead(const Board &b);
+int StartWeapon(const Board &b);
 
 // Work RAM helpers (big-endian, as the 68000 keeps it)
 inline uint8_t Byte(const Board &b, uint32_t address) {

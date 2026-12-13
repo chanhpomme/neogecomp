@@ -78,6 +78,8 @@ A run-and-gun returns `runngun::MakeGame(facts)` from `games/<id>/src/game.cpp`,
 | Feature | Facts to fill |
 | --- | --- |
 | Start at stage, **Straight to the boss**, and **Begin at the stage** (runs unseen with the player out of harm to the stage's start or its boss) | `stages`, `start` hook (reading `runngun::TargetStage`), `stage`, `inStage`, `bossOn`, `unseenTo` |
+| Start in the stage at (checkpoints and the boss, instead of Straight to the boss; `games/mslug` runs the stage's own script on to the place) | `points`, `atPoint`, and hooks reading `runngun::SkippingTo` and `PointAhead` |
+| Cheats page: First weapon, Infinite ammo, Call the (vehicle) | `weapons` and a hook reading `runngun::StartWeapon`, `infiniteAmmo`, `vehicle`, `vehicleButton`, `asks`, `callVehicle` |
 | Hit boxes with customisable colours (`Training mode → Hit boxes`): Player, Enemy bullets, Enemies, Player shots, and Ground enemies (where applicable) | `boxes`, `boxKinds` (`runtime/hit_boxes.h`) |
 | Cheats page: Invincibility / Infinite health, Infinite lives, Infinite bombs, and Infinite time | `invincible`, `infiniteHealth`, `infiniteLives`, `infiniteBombs`, `infiniteTime` |
 | Score attack (`Alternative modes → Start score attack`): one player, one credit, no continues, no cheats, saved best score (`score_attack.txt`) with HUD readout | `inGame`, `score`, `unseenTo` (`stage == -1`) |
