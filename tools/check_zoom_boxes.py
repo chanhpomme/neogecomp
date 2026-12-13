@@ -30,6 +30,14 @@ LIMIT = 2.0
 # (FF: full size; less, zoomed out: the frames are grouped by it)
 FREE_WW7 = {0x00, 0x02, 0x03, 0x05, 0x06, 0x07, 0x09, 0x0A, 0x0D, 0x0E, 0x11, 0x12, 0x14, 0x16, 0x17, 0x19, 0x1A, 0x1C,
             0x1D, 0x2B, 0x2C, 0x2D, 0x2E}
+
+
+def sway_aof3(m, block):
+    v = m[(block + 0x33) & 0xFFFF]
+    v = v - 0x100 if v & 0x80 else v
+    return v if m[(block + 0x8C) & 0xFFFF] & 1 else -v
+
+
 GAMES = {
     # (the fighters' blocks: a long each at 10E344; in one, +80 x, +88 height, +152 1 while free; the camera's x and rise
     # at 10E572 and 10E576; the zoom at 10E57A)
@@ -75,6 +83,19 @@ GAMES = {
         # ground's line (208: 004C6E) goes by the zoom's square, the line itself by the zoom)
         window=60, ground=208,
         zoom=lambda m: m[0x8B5C]),
+    # (the fighters' blocks: a long each at 104E28; in one, +80 x, +88 the height off the ground, +CA what it is doing (0:
+    # standing); the camera at 104A4E, the screen's left 80 from it, and its rise at 104A52; the zoom at 104A64. Its
+    # shadow stays under its feet as it sways: +33 (a signed byte) is how far behind its place, +8C the way it faces)
+    'aof3': dict(
+        x=lambda m, p: word(m, long(m, 0x104E28 + 4 * p) + 0x80) - sway_aof3(m, long(m, 0x104E28 + 4 * p)),
+        camera=lambda m: word(m, 0x104A4E) + 80,
+        standing=lambda m, p: word(m, long(m, 0x104E28 + 4 * p) + 0x88) == 0 and word(m, long(m, 0x104E28 + 4 * p) + 0xCA) == 0,
+        rise=lambda m: word(m, 0x104A52),
+        shadow_head=True,
+        # (one shadow a frame, player 1's then player 2's: a row is a fighter's only within 16 pixels of where its own,
+        # 48 before its place, is as zoomed about the picture's middle)
+        window=16, at=lambda place, zoom: 160 + (place - 48 - 160) * (zoom + 1) / 256,
+        zoom=lambda m: m[0x4A64]),
 }
 
 
@@ -209,7 +230,7 @@ def main():
                 continue
             place = x[p] - g['camera'](ram_was)
             # (where the game has its shadow at full size, and at the most zoom (half again of what a zoom moves it by))
-            at = place * (zoom + 1) / 256 if 'window' in g else place
+            at = g['at'](place, zoom) if 'at' in g else place * (zoom + 1) / 256 if 'window' in g else place
             near = [r for r in rows if abs(r[0] - at) < g.get('window', 120) and camera_y + 170 <= r[1] <= camera_y + 215]
             if len(near) == 1:
                 seen.append((frame, p, zoom, across, down, place, camera_y, near[0]))
