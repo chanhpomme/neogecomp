@@ -377,13 +377,19 @@ const char *const kReplayShown[] = {"hit_boxes", "input_display", "training_hist
                                     "training_combo"};
 
 namespace {
-    bool g_watching = false;
+    bool g_watching = false, g_looking = false;
 }
 void SetWatching(bool on) {
     g_watching = on;
 }
 bool Watching() {
     return g_watching;
+}
+void SetLooking(bool on) {
+    g_looking = on;
+}
+bool Looking() {
+    return g_looking;
 }
 
 size_t FeatureIndex(ToolkitFeature feature) {

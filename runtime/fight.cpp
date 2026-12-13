@@ -63,7 +63,7 @@ namespace {
         kMode,          // 0, kRecording, kPlaying (again and again), kAnswering (once)
         kSlot,          // the recording kMode is about
         kAt,            // where recording or playback is
-        kLength0, kLength1, kLength2, // each recording's frames
+        kSpare0, kSpare1, kSpare2, // (the recordings' lengths once; left, so that older save states still fit)
         kGuardFor,      // frames the dummy still guards for (After a hit)
         kLifeBefore,    // each fighter's life last frame (16 bits each)
         kSinceHit1, kSinceHit2,          // frames since each fighter last took damage
@@ -101,6 +101,17 @@ namespace {
     constexpr uint32_t kMaxRecording = 60 * 30; // (half a minute each)
     std::vector<uint8_t> g_recordings[3] = {std::vector<uint8_t>(kMaxRecording), std::vector<uint8_t>(kMaxRecording),
                                             std::vector<uint8_t>(kMaxRecording)};
+    // The recordings and their lengths are the program's, not the board's: Start over, rewind, a save state loaded or
+    // training started again leave them as they are. One being made is kept apart and goes to its slot once it is over
+    // (or left by going back to before it), so one with nothing pressed in it leaves the slot's as it was. The frames
+    // the input lag's measure runs, its controls made up, write none of it (Looking)
+    uint32_t g_lengths[3] = {};
+    struct Making {
+        bool on = false;
+        uint32_t slot = 0, length = 0;
+        uint64_t begun = 0; // (the board's frame)
+        std::vector<uint8_t> held = std::vector<uint8_t>(kMaxRecording);
+    } g_making;
     enum Note { kNoteNone, kNoteRecording, kNoteRecorded, kNotePlaying, kNoteStopped, kNoteNothing };
 
     // The boxes as the game tested them (drawn), kept by frame
@@ -177,8 +188,50 @@ namespace {
         b.featureWords[kNote] = note;
         b.featureWords[kNoteFrames] = 90;
     }
-    uint32_t &Length(Board &b, uint32_t slot) {
-        return b.featureWords[kLength0 + std::min<uint32_t>(slot, 2)];
+    uint32_t Length(uint32_t slot) {
+        return g_lengths[std::min<uint32_t>(slot, 2)];
+    }
+    // (checks, tools/check_dummy.sh: NEOGECOMP_REPORT_DUMMY=1 says each recording made, its controls as FRAMESxBITS)
+    bool ReportsDummy() {
+        static const bool on = getenv("NEOGECOMP_REPORT_DUMMY") != nullptr;
+        return on;
+    }
+    void ReportRecording(uint32_t slot, uint32_t length) {
+        if (!ReportsDummy()) {
+            return;
+        }
+        std::string line;
+        for (uint32_t i = 0; i < length;) {
+            uint32_t n = i;
+            while (n < length && g_recordings[slot][n] == g_recordings[slot][i]) {
+                n++;
+            }
+            char run[24];
+            snprintf(run, sizeof run, " %ux%02X", n - i, g_recordings[slot][i]);
+            line += run;
+            i = n;
+        }
+        static std::string said; // (run-ahead's frames come to a recording's end first, and then the game's own)
+        if (line != said) {
+            fprintf(stderr, "dummy: recorded %u:%s\n", slot + 1, line.c_str());
+            said = line;
+        }
+    }
+    // The recording being made is over: put in its slot, without the standing about after the last press (which is only the
+    // time it took to work the menu or Coin). False: nothing was pressed in it, and the slot keeps what it had
+    bool KeepRecording(uint32_t slot, uint32_t length) {
+        while (length && g_making.held[length - 1] == 0) {
+            length--;
+        }
+        if (!Looking()) {
+            g_making.on = false;
+            if (length) {
+                std::copy_n(g_making.held.begin(), length, g_recordings[slot].begin());
+                g_lengths[slot] = length;
+                ReportRecording(slot, length);
+            }
+        }
+        return length != 0;
     }
     uint32_t ChosenSlot(const std::vector<int> &values) {
         return static_cast<uint32_t>(std::clamp(Value(values, kDummySlot), 0, 2));
@@ -190,15 +243,15 @@ namespace {
         }
         uint32_t made[3], count = 0;
         for (uint32_t s = 0; s < 3; s++) {
-            if (Length(b, s)) {
+            if (Length(s)) {
                 made[count++] = s;
             }
         }
         return count ? made[NextRandom(b) % count] : ChosenSlot(values);
     }
     // Where a playback of a recording begins: its first press (Replays start: at the first press), or its beginning
-    uint32_t First(Board &b, uint32_t slot, const std::vector<int> &values) {
-        const uint32_t length = Length(b, slot);
+    uint32_t First(uint32_t slot, const std::vector<int> &values) {
+        const uint32_t length = Length(slot);
         uint32_t first = 0;
         if (Value(values, kReplayStart) == 0) {
             while (first < length && g_recordings[slot][first] == 0) {
@@ -209,9 +262,17 @@ namespace {
     }
     void StartPlaying(Board &b, uint32_t mode, uint32_t slot, const std::vector<int> &values) {
         uint32_t *w = b.featureWords;
-        w[kMode] = Length(b, slot) ? mode : 0;
+        w[kMode] = Length(slot) ? mode : 0;
         w[kSlot] = slot;
-        w[kAt] = First(b, slot, values);
+        w[kAt] = First(slot, values);
+        // (checks: said once for each playback asked for, not each time round or in frames run again)
+        static uint64_t saidAt = 0;
+        if (ReportsDummy() && mode == kPlaying && w[kMode] && !Looking() && (b.frame > saidAt + 4 || b.frame + 4 < saidAt)) {
+            fprintf(stderr, "dummy: playing %u\n", slot + 1);
+        }
+        if (mode == kPlaying && !Looking()) {
+            saidAt = b.frame;
+        }
     }
 
     // Start training (the Training mode page's command, and Start in's Training): the board made anew is a training
@@ -328,6 +389,9 @@ namespace {
 
     // The tools' controls put in over the players': worked out the first time the game reads the controls in a frame
     // (Step), then kept for the frame's later reads
+    uint32_t CoinBit(const Board &b) {
+        return b.aes ? static_cast<uint32_t>(Board::kSelect1) : static_cast<uint32_t>(kSysCoin1); // (a home console's Coin is Select)
+    }
     void Step(Board &b, const std::vector<int> &values);
     void AfterInputRead(Board &b) {
         // (none of the tools while Start training runs the game to its match: its How to play is a fight of the game's own)
@@ -356,7 +420,7 @@ namespace {
             b.inputs[0] = 0;
         }
         if (out & kOutNoCoin) {
-            b.system &= ~kSysCoin1;
+            b.system &= ~CoinBit(b);
         }
     }
 
@@ -396,7 +460,7 @@ namespace {
 
     void Step(Board &b, const std::vector<int> &values) {
         uint32_t *w = b.featureWords;
-        const uint32_t coin = b.system & kSysCoin1, coinPressed = coin & ~w[kSystemBefore];
+        const uint32_t coin = b.system & CoinBit(b), coinPressed = coin & ~w[kSystemBefore];
         w[kSystemBefore] = coin;
         if (w[kNoteFrames]) {
             w[kNoteFrames]--;
@@ -449,22 +513,31 @@ namespace {
         if (way != was) {
             SetNote(b, way == kRecords ? kNoteRecording : (way == kReplays || way == kReplaysAny) ? kNotePlaying : kNoteStopped);
         }
-        // Recording begins (the slot made anew, after the count down chosen) and ends (without the standing about after
-        // the last press, which is only the time it took to work the menu or Coin)
+        // (a recording under way that the board knows nothing of: the game went back to before it, by Start over, rewind or
+        // a state loaded. What it had is kept; but not where its first frame is only run again, as Early frame does)
+        if (g_making.on && w[kMode] != kRecording && !Looking()) {
+            if (g_making.begun == b.frame) {
+                g_making.on = false;
+            } else {
+                KeepRecording(g_making.slot, g_making.length);
+            }
+        }
+        // Recording begins (after the count down chosen) and ends
         if (way == kRecords && w[kMode] != kRecording) {
             w[kMode] = kRecording;
             w[kSlot] = ChosenSlot(values);
             w[kAt] = 0;
-            Length(b, w[kSlot]) = 0;
+            if (!Looking()) {
+                g_making.on = true;
+                g_making.slot = w[kSlot];
+                g_making.length = 0;
+                g_making.begun = b.frame;
+            }
             w[kCountdown] = static_cast<uint32_t>(kRecordCounts[std::clamp(Value(values, kRecordStart), 0, 2)]);
         }
         if (way != kRecords && w[kMode] == kRecording) {
-            uint32_t &length = Length(b, w[kSlot]);
-            while (length && g_recordings[w[kSlot]][length - 1] == 0) {
-                length--;
-            }
             w[kMode] = 0;
-            SetNote(b, length ? kNoteRecorded : kNoteNothing);
+            SetNote(b, KeepRecording(w[kSlot], w[kAt]) ? kNoteRecorded : kNoteNothing);
         }
         const bool replaying = way == kReplays || way == kReplaysAny;
         if (replaying && w[kMode] != kPlaying && w[kMode] != kAnswering) {
@@ -486,13 +559,17 @@ namespace {
             if (w[kCountdown] > 0) {
                 w[kCountdown]--;
             } else if (w[kAt] < kMaxRecording) {
-                g_recordings[w[kSlot]][w[kAt]] = dummyOnRight ? held : Mirrored(held);
+                if (!Looking()) {
+                    g_making.on = true;
+                    g_making.slot = w[kSlot];
+                    g_making.held[w[kAt]] = dummyOnRight ? held : Mirrored(held);
+                    g_making.length = w[kAt] + 1;
+                }
                 w[kAt]++;
-                Length(b, w[kSlot]) = w[kAt];
             } else {
                 w[kWay] = w[kWayBefore];
                 w[kMode] = 0;
-                SetNote(b, kNoteRecorded);
+                SetNote(b, KeepRecording(w[kSlot], w[kAt]) ? kNoteRecorded : kNoteNothing);
             }
             w[kOutHeld] = held;
             return;
@@ -513,12 +590,12 @@ namespace {
                 StartPlaying(b, kAnswering, SlotToPlay(b, values, way == kReplaysAny || sometimes), values);
             }
         }
-        if ((w[kMode] == kPlaying || w[kMode] == kAnswering) && Length(b, w[kSlot])) {
-            const uint32_t length = Length(b, w[kSlot]);
+        if ((w[kMode] == kPlaying || w[kMode] == kAnswering) && Length(w[kSlot])) {
+            const uint32_t length = Length(w[kSlot]);
             const uint8_t kept = g_recordings[w[kSlot]][w[kAt] % length];
             held = dummyOnRight ? kept : Mirrored(kept);
             if (++w[kAt] >= length) {
-                w[kAt] = First(b, w[kSlot], values);
+                w[kAt] = First(w[kSlot], values);
                 if (w[kMode] == kAnswering) {
                     w[kMode] = 0;
                 } else if (way == kReplaysAny) {
@@ -893,7 +970,7 @@ namespace {
         if (!Training(b)) {
             return;
         }
-        static const char *const kNotes[] = {"", "RECORDING  (COIN: STOP)", "RECORDED  (COIN TWICE: PLAY)", "PLAYING BACK  (COIN: STOP)",
+        static const char *const kNotes[] = {"", "RECORDING  (COIN: STOP)", "RECORDED  (COIN: PLAY)", "PLAYING BACK  (COIN: STOP)",
                                              "STOPPED", "NOTHING RECORDED"};
         std::string line;
         if (w[kMode] == kRecording) {

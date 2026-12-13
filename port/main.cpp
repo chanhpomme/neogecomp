@@ -2863,7 +2863,9 @@ int main(int argc, char **argv) {
         board->system = these[2];
         controls.readThisFrame = false;
         beforeFrame();
+        SetLooking(true);
         hw.LookFrame(step % 2);
+        SetLooking(false);
         hw.LookOut(way);
         controls.forced = forcedBefore;
         controls.readThisFrame = false;
