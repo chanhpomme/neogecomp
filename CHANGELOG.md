@@ -5,9 +5,18 @@
 - **Street Hoop** (`strhoop`, also Street Slam and Dunk Dream), with the arcade sports features: Start at court (Beach,
   Park, Back alley, Hall, Arena, with Begin at the stage), infinite time, super shots always ready, hit boxes (both teams,
   the ball and the hands that catch it), match replays (Coin takes over either team, the computer's too) and online play.
+- **The training dummy's recordings**, in every fighting game: a recording is exactly what was pressed (with run-ahead or
+  the input lag readout on, a few frames of Right were written into it every few seconds, which broke its moves); Start
+  over, rewind, a loaded state and Start training again no longer lose the recordings, and a recording with nothing
+  pressed in it leaves the slot's as it was; Coin works them in AES mode (Select); and the note after a recording says
+  what plays it (Coin once, not twice)
 - **Art of Fighting 3: The Path of the Warrior** (`aof3`), with the full training mode, match replays and online play: hit boxes (throws' and projectiles' too) on the fighters at every zoom, frame data, life and spirit refilled, the clock held, and Coin taking over the computer's side
 - **Set up buttons during an online match**: the match's own menu (Esc) has it now, on its Match tab. It changes only
   your own buttons, at once; the game stands still for both players while the menu is open, as before.
+- **Magical Drop III** (`magdrop3`), the first puzzle game: online play, match replays of Challenge Mode and two-player
+  matches (Coin takes over either side, the computer's too) and a custom soundtrack. The Training mode page has Start at
+  opponent (Challenge Mode), Endless quota and Lines wait (no line drops by itself on your side). Survival Mode and
+  Magical Journey play as on the board.
 - **Samurai Shodown V Special** (`samsh5sp`, CMC50 cartridge), with the full training mode, match replays and online play: hit boxes on the fighters at every zoom, frame data, the rage gauge held full, the clock held, and Coin taking over the computer's side
 - **Windjammers** (`wjammers`) and the arcade sports feature set (`runtime/sports.h`): Start at court (Beach, Lawn, Tiled, Concrete, Clay, Stadium, with Begin at the stage), Match replays (Keep my matches, frame-by-frame playback and takeover) with online first-to set tracking, Practice aids (infinite time, endless set) and Hit boxes (player 1, player 2 and disc, with customisable colours)
 - **Online: invitations**: an invitation says its match's set (Casual, FT3, FT5 or FT10); when two players invite each

@@ -202,9 +202,8 @@ namespace {
         f.match = Match;
         f.givenToPerson = GivenToPerson;
         f.infiniteTime = InfiniteTime;
-        f.fullGauge = FullGauge;
-        f.gaugeTitle = "Super shot always ready";
-        f.gaugeDescription = "Keeps both teams' SUPER SHOT gauges full, to practise the super shots and stopping them.";
+        f.aids = {{"full_gauge", "Super shot always ready",
+                   "Keeps both teams' SUPER SHOT gauges full, to practise the super shots and stopping them.", FullGauge}};
         f.boxes = ReadBoxes;
         f.boxKinds = 1u << HitBox::Ship | 1u << HitBox::Body | 1u << HitBox::Bullet | 1u << HitBox::Guard;
         f.boxNames = {

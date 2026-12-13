@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tommy McLeroy. Part of neogecomp.
 // What the arcade sports / 1v1 versus games share (runtime/sports.cpp): free play, Court / Stage select (Start at
 // court + Begin at the stage), Match replays + online first-to sets (playing, lives, round, match, givenToPerson),
-// Practice aids (Infinite time, Endless set, a gauge kept full), and Hit boxes with customisable colours
+// Practice aids (Infinite time, Endless set, the game's own), and Hit boxes with customisable colours
 // (runtime/hit_boxes.h). Made from each game's facts (Facts below); no game's addresses live here.
 #pragma once
 
@@ -14,11 +14,19 @@
 
 namespace neogecomp::sports {
 
+// A practice aid of a game's own (a switch on the Training mode page): `hold` is called before each frame while it is on
+struct Aid {
+    const char *key, *title, *help;
+    void (*hold)(Board &b);
+};
+
 struct Facts {
     // Court / stage names in order (shown under Start at court after "Off", 0-based)
     std::vector<std::string> stages;
     // Label for the stage selector (default "Start at court")
     const char *stageLabel = "Start at court";
+    // What the selector says under it (default: the courts' own words)
+    const char *stageHelp = nullptr;
     // Called when the board starts (puts the game's hooks on its 68000, e.g. court selection)
     void (*start)(Board &b) = nullptr;
     // Court / stage currently played (0 = first), or -1 when not in a match
@@ -41,10 +49,8 @@ struct Facts {
     //   endlessSet(b)   : keeps scores/sets from ending the match for endless rally practice
     void (*infiniteTime)(Board &b) = nullptr;
     void (*endlessSet)(Board &b) = nullptr;
-    //   fullGauge(b)    : keeps each side's special shot gauge full; gaugeTitle and gaugeDescription are its switch's words
-    void (*fullGauge)(Board &b) = nullptr;
-    const char *gaugeTitle = "Full gauge";
-    const char *gaugeDescription = "Keeps each side's gauge full.";
+    //   aids            : others of the game's own (a puzzle game's quota and lines)
+    std::vector<Aid> aids;
     // Hit boxes (all kinds the game reports, with bitmask `boxKinds` of 1u << HitBox::Kind)
     void (*boxes)(const Board &b, std::vector<HitBox> &out) = nullptr;
     unsigned boxKinds = 0;
