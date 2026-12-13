@@ -85,13 +85,14 @@ A run-and-gun returns `runngun::MakeGame(facts)` from `games/<id>/src/game.cpp`,
 ### Arcade sports (`runtime/sports.h`)
 
 An arcade sports / 1v1 versus game returns `sports::MakeGame(facts)` from `games/<id>/src/game.cpp`, filling `sports::Facts` (`games/wjammers` is the first example).
-A puzzle game played against an opponent can give just the match facts until puzzle games have a feature set of their own, as `games/magdrop3` does:
+A puzzle game played against an opponent uses it too (`games/magdrop3` is the first): the match facts, Start at opponent as its `stages` (`stageLabel`, `stageHelp`) and practice aids of its own (`aids`):
 
 | Feature | Facts to fill |
 | --- | --- |
 | Court / stage select (`Start at court` + **Begin at the stage**) | `stages`, `start` hook (reading `sports::TargetStage`), `stage`, `unseenTo` |
 | Match replays (`Keep my matches`, frame-by-frame playback, take over either player) and online first-to sets | `playing`, `lives`, `round`, `match`, `givenToPerson` |
 | Practice aids (`Training mode`: **Infinite time**, **Endless set**) | `infiniteTime`, `endlessSet` |
+| Other practice aids, the game's own (**Endless quota**, **Lines wait**) | `aids` |
 | Hit boxes with customisable colours (`Training mode → Hit boxes`) | `boxes`, `boxKinds` (`runtime/hit_boxes.h`) |
 
 ### Other genres

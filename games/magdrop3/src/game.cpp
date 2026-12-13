@@ -15,7 +15,16 @@
 //                     controls then, and has the computer play it (0x027888) otherwise
 //   0x100600, 0x100640 : each side's board; its first byte's bit 7 = in use
 //     +0x02 (u8) its character, +0x03 (u8) the other side's character, +0x10 (u16) its quota left
+//     +0x0C (u16) frames until a line drops by itself (counted down at 0x012B18; 0x0129F0 drops one at 0)
+//   0x100070 (u8)   : the mode (0 = Challenge Mode), 0x100071 (u8) its level (0 = Easy, 1 = Normal)
+//   0x100072 (u8)   : Challenge Mode's match (0 = the first): the place in the level's list of opponents, 0x00545A (Easy)
+//                     or 0x00546A (Normal), read at 0x0039C4; a quick win skips places
+//   0x100076, 78    : the quota a match against the computer / of two players starts with (0x0127E4)
+//   0x1000F7 (u8)   : who plays: bit 0 = 1P, bit 1 = 2P
+#include "../../../runtime/native68k.h"
 #include "../../../runtime/sports.h"
+
+#include <iterator>
 
 namespace neogecomp {
 
@@ -31,6 +40,22 @@ namespace {
     constexpr uint32_t kClown = 0x100400, kClownSize = 0x100;
     constexpr uint32_t kSide = 0x100600, kSideSize = 0x40;
     constexpr uint8_t kPerson = 0x20;
+    constexpr uint32_t kMode = 0x100070, kLevel = 0x100071, kMatch = 0x100072;
+    constexpr uint32_t kQuota = 0x100076, kQuotaTwo = 0x100078;
+    constexpr uint32_t kPlayers = 0x1000F7;
+    constexpr uint32_t kEasyList = 0x00545A, kNormalList = 0x00546A;
+    constexpr int kEasyMatches = 16, kNormalMatches = 27;
+
+    // The opponents as the Normal level meets them (Start at opponent), and each one's number in the game
+    struct Opponent {
+        const char *name;
+        uint8_t id;
+    };
+    constexpr Opponent kOpponents[] = {
+        {"Devil", 15},      {"Lovers", 6},     {"Justice", 11},    {"Emperor", 4},      {"Star", 17},     {"Chariot", 7},
+        {"Fool", 0},        {"Death", 13},     {"Hermit", 9},      {"Moon", 18},        {"Hanged Man", 12}, {"Judgement", 20},
+        {"Magician", 1},    {"Hierophant", 5}, {"Sun", 19},        {"High Priestess", 2}, {"Temperance", 14}, {"Empress", 3},
+        {"World", 21},      {"Strength", 8},   {"Black Pierrot", 22}, {"Tower", 16},    {"Fortune", 10}};
 
     bool Person(const Board &b, uint32_t side) {
         return (Byte(b, kClown + side * kClownSize) & kPerson) != 0;
@@ -75,8 +100,72 @@ namespace {
         }
     }
 
+    // Start at opponent: the first match of a Challenge Mode game begins at the place of the one chosen in its level's
+    // list, so the matches after it go on from there as the board's do. One the level has not got (Easy has 16): as the
+    // board.
+    void ChooseMatch(Board &b) {
+        const int want = sports::TargetStage(b);
+        if (want < 0 || want >= static_cast<int>(std::size(kOpponents)) || Byte(b, kMode) != 0 || Byte(b, kMatch) != 0 ||
+            Byte(b, kPlayers) == 3) {
+            return;
+        }
+        const bool easy = Byte(b, kLevel) == 0;
+        for (int i = 0; i < (easy ? kEasyMatches : kNormalMatches); i++) {
+            const uint32_t at = (easy ? kEasyList : kNormalList) + static_cast<uint32_t>(i);
+            if ((b.Read8(at) & 0x1Fu) == kOpponents[want].id) {
+                SetByte(b, kMatch, static_cast<uint8_t>(i));
+                return;
+            }
+        }
+    }
+
+    // (0x003928: a match is set up, its level of play from the match's number first)
+    bool MatchSetUp(M68K &c) {
+        ChooseMatch(static_cast<Board &>(c.bus));
+        return false;
+    }
+
+    // Endless quota: both sides' stay where the match starts them, so that no number of drops ends it
+    void EndlessQuota(Board &b) {
+        if (!Playing(b)) {
+            return;
+        }
+        const uint16_t quota = Word(b, Byte(b, kPlayers) == 3 ? kQuotaTwo : kQuota);
+        for (uint32_t side = 0; side < 2; side++) {
+            sports::SetWord(b, kSide + side * kSideSize + 0x10, quota);
+        }
+    }
+
+    // Lines wait: no line drops by itself on a person's side. The button and the other side's attacks still drop them
+    void LinesWait(Board &b) {
+        for (uint32_t side = 0; side < 2 && Playing(b); side++) {
+            const uint32_t timer = kSide + side * kSideSize + 0x0C;
+            if (Person(b, side) && Word(b, timer) < 0x40) {
+                sports::SetWord(b, timer, 0x40);
+            }
+        }
+    }
+
     sports::Facts Facts() {
         sports::Facts f;
+        for (const Opponent &o : kOpponents) {
+            f.stages.emplace_back(o.name);
+        }
+        f.stageLabel = "Start at opponent";
+        f.stageHelp = "A new Challenge Mode game starts against the opponent chosen and goes on from there (Off: as the board). "
+                      "The Easy level has 16 of them; with one it has not got, it starts as the board.";
+        f.start = [](Board &) {
+            static bool added = false;
+            if (!added) {
+                added = true;
+                AddHook(0x003928, "match set up", MatchSetUp);
+            }
+        };
+        f.aids = {{"endless_quota", "Endless quota",
+                   "Both sides' quotas stay full in a match, so it goes on until somebody's drops reach the bottom.", EndlessQuota},
+                  {"lines_wait", "Lines wait",
+                   "No line drops by itself on your side of a match. Your Add a line button and the other side's attacks still "
+                   "drop them.", LinesWait}};
         f.playing = Playing;
         f.lives = Lives;
         f.round = Round;
