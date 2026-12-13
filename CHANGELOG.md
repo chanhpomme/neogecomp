@@ -5,6 +5,10 @@
 - **Art of Fighting 3: The Path of the Warrior** (`aof3`), with the full training mode, match replays and online play: hit boxes (throws' and projectiles' too) on the fighters at every zoom, frame data, life and spirit refilled, the clock held, and Coin taking over the computer's side
 - **Set up buttons during an online match**: the match's own menu (Esc) has it now, on its Match tab. It changes only
   your own buttons, at once; the game stands still for both players while the menu is open, as before.
+- **Magical Drop III** (`magdrop3`), the first puzzle game: online play, match replays of Challenge Mode and two-player
+  matches (Coin takes over either side, the computer's too) and a custom soundtrack. The Training mode page has Start at
+  opponent (Challenge Mode), Endless quota and Lines wait (no line drops by itself on your side). Survival Mode and
+  Magical Journey play as on the board.
 - **Samurai Shodown V Special** (`samsh5sp`, CMC50 cartridge), with the full training mode, match replays and online play: hit boxes on the fighters at every zoom, frame data, the rage gauge held full, the clock held, and Coin taking over the computer's side
 - **Windjammers** (`wjammers`) and the arcade sports feature set (`runtime/sports.h`): Start at court (Beach, Lawn, Tiled, Concrete, Clay, Stadium, with Begin at the stage), Match replays (Keep my matches, frame-by-frame playback and takeover) with online first-to set tracking, Practice aids (infinite time, endless set) and Hit boxes (player 1, player 2 and disc, with customisable colours)
 - **Online: invitations**: an invitation says its match's set (Casual, FT3, FT5 or FT10); when two players invite each

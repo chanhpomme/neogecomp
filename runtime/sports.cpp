@@ -16,6 +16,7 @@ namespace {
 
     enum Feature { kFreePlay, kStartStage, kInfTime, kEndlessSet, kFeatures };
     int g_at[kFeatures];
+    size_t g_aidsAt; // (the first of Facts::aids among the features; the others follow it)
     int Value(const std::vector<int> &values, Feature f) {
         const int at = g_at[f];
         return at >= 0 && static_cast<size_t>(at) < values.size() ? values[static_cast<size_t>(at)] : -1;
@@ -74,6 +75,11 @@ namespace {
         if (g_facts.endlessSet && Value(values, kEndlessSet) > 0) {
             g_facts.endlessSet(b);
         }
+        for (size_t i = 0; i < g_facts.aids.size(); i++) {
+            if (g_aidsAt + i < values.size() && values[g_aidsAt + i] > 0) {
+                g_facts.aids[i].hold(b);
+            }
+        }
     }
 
     void OnBeginNow() {
@@ -107,8 +113,9 @@ Game MakeGame(const Facts &facts) {
         choices.insert(choices.end(), facts.stages.begin(), facts.stages.end());
         add(kStartStage,
             {"start_stage", kTrainingPage, facts.stageLabel ? facts.stageLabel : "Start at court",
-             "A new game starts on the court chosen (Off: as the board). Use Begin at the stage above to jump straight "
-             "there now.",
+             facts.stageHelp ? facts.stageHelp
+                             : "A new game starts on the court chosen (Off: as the board). Use Begin at the stage above to "
+                               "jump straight there now.",
              recomp::kFeatureOwn, std::move(choices)});
     }
     if (facts.infiniteTime) {
@@ -120,6 +127,10 @@ Game MakeGame(const Facts &facts) {
         add(kEndlessSet,
             {"endless_set", kTrainingPage, "Endless set",
              "Keeps points from ending the set so you can keep rallying and practising shots without interruption.", 0, {}});
+    }
+    g_aidsAt = game.features.size();
+    for (const Aid &aid : facts.aids) {
+        game.features.push_back({aid.key, kTrainingPage, aid.title, aid.help, 0, {}});
     }
     if (facts.boxes && facts.boxKinds) {
         const std::vector<recomp::FeatureInfo> boxFeatures = hitboxes::Features(facts.boxKinds);
