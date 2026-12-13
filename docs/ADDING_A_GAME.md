@@ -92,8 +92,8 @@ A puzzle game played against an opponent uses it too (`games/magdrop3` is the fi
 | Court / stage select (`Start at court` + **Begin at the stage**) | `stages`, `start` hook (reading `sports::TargetStage`), `stage`, `unseenTo` |
 | Match replays (`Keep my matches`, frame-by-frame playback, take over either player) and online first-to sets | `playing`, `lives`, `round`, `match`, `givenToPerson` |
 | Practice aids (`Training mode`: **Infinite time**, **Endless set**) | `infiniteTime`, `endlessSet` |
-| Other practice aids, the game's own (**Endless quota**, **Lines wait**) | `aids` |
-| Hit boxes with customisable colours (`Training mode → Hit boxes`) | `boxes`, `boxKinds` (`runtime/hit_boxes.h`) |
+| Other practice aids, the game's own (**Endless quota**, **Lines wait**, **Super shots always ready**) | `aids` |
+| Hit boxes with customisable colours (`Training mode → Hit boxes`) | `boxes`, `boxKinds` (`runtime/hit_boxes.h`), `boxNames` (the kinds in the sport's own words) |
 
 ### Other genres
 

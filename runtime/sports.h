@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Tommy McLeroy. Part of neogecomp.
 // What the arcade sports / 1v1 versus games share (runtime/sports.cpp): free play, Court / Stage select (Start at
 // court + Begin at the stage), Match replays + online first-to sets (playing, lives, round, match, givenToPerson),
-// Practice aids (Infinite time, Endless set), and Hit boxes with customisable colours (runtime/hit_boxes.h). Made from
-// each game's facts (Facts below); no game's addresses live here.
+// Practice aids (Infinite time, Endless set, the game's own), and Hit boxes with customisable colours
+// (runtime/hit_boxes.h). Made from each game's facts (Facts below); no game's addresses live here.
 #pragma once
 
 #include "game.h"
@@ -54,6 +54,12 @@ struct Facts {
     // Hit boxes (all kinds the game reports, with bitmask `boxKinds` of 1u << HitBox::Kind)
     void (*boxes)(const Board &b, std::vector<HitBox> &out) = nullptr;
     unsigned boxKinds = 0;
+    // What a kind of box is in this game, where the Hit boxes page's own words (the shoot-'em-ups') do not say it
+    struct BoxName {
+        HitBox::Kind kind;
+        const char *title, *description;
+    };
+    std::vector<BoxName> boxNames;
 };
 
 Game MakeGame(const Facts &facts);

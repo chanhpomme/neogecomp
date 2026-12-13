@@ -133,7 +133,15 @@ Game MakeGame(const Facts &facts) {
         game.features.push_back({aid.key, kTrainingPage, aid.title, aid.help, 0, {}});
     }
     if (facts.boxes && facts.boxKinds) {
-        const std::vector<recomp::FeatureInfo> boxFeatures = hitboxes::Features(facts.boxKinds);
+        std::vector<recomp::FeatureInfo> boxFeatures = hitboxes::Features(facts.boxKinds);
+        for (const Facts::BoxName &named : facts.boxNames) {
+            for (recomp::FeatureInfo &feature : boxFeatures) {
+                if (std::string(feature.name) == hitboxes::Kind(named.kind).name) {
+                    feature.title = named.title;
+                    feature.description = named.description;
+                }
+            }
+        }
         game.features.insert(game.features.end(), boxFeatures.begin(), boxFeatures.end());
         game.hitBoxes = facts.boxes;
     }
