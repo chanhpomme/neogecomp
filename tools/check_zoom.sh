@@ -12,12 +12,13 @@ set -e
 cd "$(dirname "$0")/.."
 ROMS=${1:?usage: tools/check_zoom.sh ROMS [GAME...]}
 shift
-GAMES=${*:-lastbld2 wakuwak7 samsho2 samsh5sp aof3}
+GAMES=${*:-lastbld2 wakuwak7 samsho2 samsh5sp aof3 kizuna}
 BUILDS=${BUILDS:-./build}
 fail=0
 for g in $GAMES; do
     run=$BUILDS/$g/neogecomp-headless
     [ -x $run ] || { echo "$g: not built"; fail=1; continue; }
+    RIGHT=""
     case $g in
     # (FIGHT: a frame of the first round, both standing; CHOOSE: the frames player 1's A chooses at the select screens;
     # STEPS of HOLD frames: player 1's way to the stage's edge)
@@ -26,12 +27,15 @@ for g in $GAMES; do
     samsho2) FIGHT=5000 CHOOSE=$(seq 3400 20 4200) STEPS=14 HOLD=8 ;;
     samsh5sp) FIGHT=4250 CHOOSE=$(seq 3080 40 3240) STEPS=14 HOLD=8 ;;
     aof3) FIGHT=3000 CHOOSE=$(seq 2480 40 2680) STEPS=24 HOLD=12 ;;
+    # (two different fighters a side: a step to the right, RIGHT, between the two choices)
+    kizuna) FIGHT=5750 CHOOSE="4440 4560 4680 4800 $(seq 4980 40 5180)" RIGHT="4500 4620 4740" STEPS=24 HOLD=12 ;;
     *) echo "$g: no zoom to check"; continue ;;
     esac
     out=work/$g/zoom
     mkdir -p $out
     P=""
     for f in $CHOOSE; do P="$P --press $f:4:10"; done
+    for f in $RIGHT; do P="$P --press $f:4:8"; done
     $run --rom "$ROMS" --training --frames $FIGHT $P --save-state $FIGHT:$out/fight.state > $out/to-fight.log 2>&1
     # (from the round's frame: 60 standing, then steps away (left: 8 frames held, 24 let go), a jump of player 2's at
     # the edge, steps back in (right), player 2 stepping away (right) and back)
