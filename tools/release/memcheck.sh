@@ -4,7 +4,7 @@
 # The release's memory check (docs/RELEASING.md): the downloads, as unpacked on Windows, Linux and macOS, each play one
 # game of every way the picture is made, for 2 minutes each (MEMCHECK_SECONDS), with the scripted play of
 # memcheck/play.sh (coin, Start, free play, the shot held, the stick from side to side): kof97, garou (its SMA
-# cartridge), lastbld2, kof2002 (its CMC50 cartridge), then kof97 again with rewind on. Each program's memory is
+# cartridge), lastbld2, kof2002 (its CMC50 cartridge), kof2003 (its PVC), then kof97 again with rewind on. Each program's memory is
 # logged every 2 s: private bytes on Windows, RSS on Linux and macOS; and the GPU's memory where there is a way to read
 # it: on Linux the program's VRAM from its DRM fdinfo (or the card's, less what it was before the run, on an older
 # kernel), on Windows its dedicated GPU memory from the GPU Process Memory counters (the Mac's GPU shares its memory).
@@ -47,7 +47,7 @@ LIMIT="${MEMCHECK_LIMIT_MB:-1024}"
 VLIMIT="${MEMCHECK_VRAM_LIMIT_MB:-1536}"
 SLOPE="${MEMCHECK_SLOPE_MB_MIN:-150}"
 RMARGIN="${MEMCHECK_REWIND_MARGIN_MB:-450}"
-GAMES="${MEMCHECK_GAMES:-kof97 garou lastbld2 kof2002}"
+GAMES="${MEMCHECK_GAMES:-kof97 garou lastbld2 kof2002 kof2003}"
 # (the runners are given each game's title frame, game.cfg's, as ID:TITLE: memcheck/play.sh)
 MEMCHECK_GAMES=$(for id in $GAMES; do
     [ -f "$ROOT/games/$id/game.cfg" ] || { echo "error: no game $id (games/$id/game.cfg)" >&2; exit 2; }

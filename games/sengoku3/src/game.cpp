@@ -225,7 +225,8 @@ namespace {
 const Game &ThisGame() {
     static const Game game = [] {
         Game g = beat::MakeGame(Facts());
-        g.soundtrack = {Soundtrack::Driver::SnkTable, 0x3038, 0x20, 0, 0, 0x20, 0x0A};
+        // (a byte follows each of 15 to 1E: the number of a sound or a voice of that kind)
+        g.soundtrack = {Soundtrack::Driver::SnkTable, 0x3038, 0x20, 0, 0, 0x20, 0x0A, 0x7FE00000u};
         return g;
     }();
     return game;

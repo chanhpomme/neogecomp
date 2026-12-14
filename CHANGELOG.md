@@ -7,6 +7,11 @@
 - **The Last Blade** (`lastblad`), with the full training mode, match replays, a custom soundtrack and online play: player 1
   picks both characters and their Power or Speed, hit boxes on the fighters at every zoom, frame data, the power gauge
   kept full, and Coin taking over the computer's side of a replay
+- **The King of Fighters 2003** (`kof2003`, the NEO-PVC cartridge), with the full training mode, match replays, a custom
+  soundtrack and online play: player 1 picks both teams, their leaders and their order, hit boxes as the game's own
+  drawing of them has them (throws' and projectiles' too), frame data, every power stock kept, and Coin taking over the
+  computer's side of a replay
+- **Custom soundtrack, KOF 2002 and Sengoku 3**: a sound effect's number is no longer taken for a song
 
 ## 0.2.0-beta.1
 

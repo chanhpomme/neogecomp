@@ -141,7 +141,8 @@ namespace {
 const Game &ThisGame() {
     static const Game game = [] {
         Game g = fight::MakeGame(Facts());
-        g.soundtrack = {Soundtrack::Driver::SnkTable, 0x307C, 0x20, 0, 0, 0x20, 0x0A};
+        // (a byte follows each of 15 to 1F: the number of a sound or a voice of that kind; the driver's own table, 0D7B)
+        g.soundtrack = {Soundtrack::Driver::SnkTable, 0x307C, 0x20, 0, 0, 0x20, 0x0A, 0xFFE00000u};
         return g;
     }();
     return game;
