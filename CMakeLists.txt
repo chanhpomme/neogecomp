@@ -133,6 +133,8 @@ add_library(neogecomp_game STATIC ${GAME_SOURCES} runtime/features.cpp runtime/b
     runtime/beat.cpp runtime/shmup.cpp runtime/runngun.cpp runtime/sports.cpp
             recomp-common/settings.cpp recomp-common/menu.cpp)
 target_link_libraries(neogecomp_game PUBLIC neogecomp_machine neogecomp_game_config) # (runtime/board_settings.cpp: game.cfg)
+# The player's own cheat files read and made, on made-up files (tests/user_cheats_test.cpp): built only when asked for
+add_executable(user-cheats-test EXCLUDE_FROM_ALL tests/user_cheats_test.cpp port/user_cheats.cpp)
 # The Run-ahead row's settings kept by name (tests/run_ahead_settings_test.cpp): built only when asked for
 add_executable(run-ahead-settings-test EXCLUDE_FROM_ALL tests/run_ahead_settings_test.cpp)
 target_link_libraries(run-ahead-settings-test neogecomp_game neogecomp_machine neogecomp_gen neogecomp_game_config)
@@ -169,7 +171,7 @@ endif()
 # a touch screen's controls: port/touch.cpp; a crash's log: port/crash_log.cpp;
 # an arcade monitor's modes, synced to the screen: recomp-common/arcade_screen.cpp, with Switchres on Windows,
 # downloaded: recomp-common/switchres.cmake)
-set(GAME_PORT_SOURCES port/main.cpp port/match_replay.cpp port/scene.cpp port/video_record.cpp port/crash_log.cpp port/gpu_base.cpp port/shading.cpp ${GAME_GPU} port/netplay.cpp port/touch.cpp port/soundtrack.cpp port/decoders.cpp
+set(GAME_PORT_SOURCES port/main.cpp port/match_replay.cpp port/user_cheats.cpp port/scene.cpp port/video_record.cpp port/crash_log.cpp port/gpu_base.cpp port/shading.cpp ${GAME_GPU} port/netplay.cpp port/touch.cpp port/soundtrack.cpp port/decoders.cpp
     recomp-common/launcher/src/online.cpp recomp-common/launcher/src/run_program.cpp recomp-common/arcade_screen.cpp)
 set_source_files_properties(port/decoders.cpp PROPERTIES COMPILE_OPTIONS "-w")
 # (Android: a library, lib<id>.so, which the game's activity loads and calls the main of: android/, port/android.cpp,

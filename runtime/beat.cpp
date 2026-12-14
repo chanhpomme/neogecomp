@@ -283,6 +283,7 @@ Game MakeGame(const Facts &facts) {
         game.readout = OnReadout;
     }
 
+    game.noCheats = InScoreAttack;
     game.start = OnStart;
     game.beforeFrame = OnBeforeFrame;
     game.afterFrame = OnAfterFrame;

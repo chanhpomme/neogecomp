@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Your own cheats**: the games read FinalBurn Neo's and MAME's cheat files (and Nebula's), put in a `cheats` folder, and
+  list them on the in-game menu's Cheats tab, each off until you switch it on ([how](docs/CHEATS.md), #47)
+
 ## 0.2.0-beta.1
 
 Fourteen more games, twenty-five in all: three more King of Fighters, Samurai Shodown V Special, Art of Fighting 3 and
