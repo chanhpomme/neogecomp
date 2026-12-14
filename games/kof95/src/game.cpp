@@ -48,6 +48,12 @@ namespace {
         return k;
     }
 
+    // How many fighters a side picks: three, or one in a home console's Single play and Single VS (bit 0 of the byte at
+    // 10A83F, set for a team: the team select's own test of it is at 03E972)
+    int Picks(const Board &b) {
+        return fight::Byte(b, 0x10A83F) & 1 ? 3 : 1;
+    }
+
     fight::Facts Facts() {
         fight::Facts f;
         // (Start training: its How to play, then the team select, frames after both players joined, nothing pressed)
@@ -61,7 +67,7 @@ namespace {
             if (Long(b, kState) < 0x03E7B8) {
                 return (fight::Byte(b, kAnswered) >> p & 1) != 0;
             }
-            return fight::Byte(b, kPicked + 0x10 * static_cast<uint32_t>(p)) >= 3;
+            return fight::Byte(b, kPicked + 0x10 * static_cast<uint32_t>(p)) >= Picks(b);
         };
         // (bit 7 of the side's byte is set as a person joins and clear while the computer plays it, as in KOF '94. Joining, at
         // 0020EA and 00211E, also points the side at its stick's controls, 10D7BC or 10D7D2, not the computer's made-up ones)
