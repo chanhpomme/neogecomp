@@ -24,10 +24,12 @@ if [ -z "$summary" ]; then
     echo "the top of the release's page)" >&2
     exit 1
 fi
+# (how many games: each has its games/<id>/game.cfg)
+games=$(ls "$ROOT"/games/*/game.cfg | wc -l | tr -d " ")
 cat <<EOF
 $summary
 
-Unofficial native ports of eleven Neo Geo MVS games, fighting games first, in one download with one launcher. **No game is included: you need your own ROM sets**
+Unofficial native ports of $games Neo Geo MVS games in one download with one launcher. **No game is included: you need your own ROM sets**
 ([which ones](https://github.com/tmcleroy/neogecomp#what-you-need)).
 
 ## Download
