@@ -2,22 +2,41 @@
 
 ## Unreleased
 
+## 0.2.0-beta.1
+
+Fourteen more games, twenty-five in all: three more King of Fighters, Samurai Shodown V Special, Art of Fighting 3 and
+Kizuna Encounter with the full training mode, and the first run-and-guns, shooters, beat-'em-up, puzzle game and arcade
+sports, each kind with practice tools of its own. Online play in all of them (both players need this version).
+
+- **The King of Fighters '94** (`kof94`), with the full training mode, match replays, a custom soundtrack and online play.
+  Its cartridge makes the 68000 wait a cycle on every word it reads from it, which the board now does (`rom_wait`), so
+  the game runs at the arcade's speed, slowdown included
+- **The King of Fighters '95** (`kof95`), with the full training mode, match replays, a custom soundtrack and online play
+- **The King of Fighters '96** (`kof96`), with the full training mode, match replays, a custom soundtrack and online play
+- **Samurai Shodown V Special** (`samsh5sp`, CMC50 cartridge), with the full training mode, match replays and online play: hit boxes on the fighters at every zoom, frame data, the rage gauge held full, the clock held, and Coin taking over the computer's side
+- **Art of Fighting 3: The Path of the Warrior** (`aof3`), with the full training mode, match replays and online play: hit boxes (throws' and projectiles' too) on the fighters at every zoom, frame data, life and spirit refilled, the clock held, and Coin taking over the computer's side
 - **Kizuna Encounter: Super Tag Battle** (`kizuna`), with the full training mode, match replays, a custom soundtrack and
   online play: player 1 picks both teams and who begins, hit boxes on the fighters at every zoom, the waiting partner's
   life refilled too, and Coin taking over the computer's side of a replay
+- **Metal Slug** (`mslug`), with the run-and-gun feature set: Start at stage (all six missions, with Begin at the stage), Start in the stage at (three checkpoints in every mission, or its boss), First weapon, Infinite ammo, Call the Slug (D brings one in), Hit boxes (soldiers and the Slug, enemies, breakable scenery, every attack as the game tests it, touch boxes, where items and the Slug are got, and trigger zones), Cheats (invincibility, infinite Slug armour, lives, grenades and time), Score attack, custom soundtrack and online co-op
+- **Shock Troopers** (`shocktro`) and the run-and-gun feature set (`runtime/runngun.h`): Start at stage (all 16 stages across Jungle, Mountain, Valley and Final Stage, with Begin at the stage), Hit boxes (player, enemies, enemy bullets and player shots, with customisable colours), Cheats (invincibility, infinite health, infinite lives, infinite bombs, infinite time) and Score attack (one credit, no continues, no cheats, saved best score)
+- **Strikers 1945 Plus** (`s1945p`, CMC42 cartridge) and the shoot-'em-up feature set (`runtime/shmup.h`): Hit boxes (ship, enemy bullets, enemies, player shots and ground enemies, with customisable colours), Start at stage (and Begin at the stage) with Straight to the boss, and Cheats (invincibility, infinite ships, infinite bombs, max power)
+- **Sengoku 3** (`sengoku3`, CMC42 cartridge) and the beat-'em-up feature set (`runtime/beat.h`): Start at stage (and Begin at the stage), Cheats (infinite health, infinite lives, infinite time) and Score attack (one credit, no continues, no cheats, saved best score)
 - **Twinkle Star Sprites** (`twinspri`), a shooter played against an opponent on the other half of the screen: online
   play, match replays (Coin takes over either side, the computer's too) and a custom soundtrack. The Training mode page
   has Start at opponent (all eleven, with Begin at the stage), Endless round, Endless bombs, Full charge, Opponent stands
   still and Hit boxes (players, shots, enemies and attacks, chain explosions, items).
+- **Magical Drop III** (`magdrop3`), the first puzzle game: online play, match replays of Challenge Mode and two-player
+  matches (Coin takes over either side, the computer's too) and a custom soundtrack. The Training mode page has Start at
+  opponent (Challenge Mode), Endless quota and Lines wait (no line drops by itself on your side). Survival Mode and
+  Magical Journey play as on the board.
+- **Windjammers** (`wjammers`) and the arcade sports feature set (`runtime/sports.h`): Start at court (Beach, Lawn, Tiled, Concrete, Clay, Stadium, with Begin at the stage), Match replays (Keep my matches, frame-by-frame playback and takeover) with online first-to set tracking, Practice aids (infinite time, endless set) and Hit boxes (player 1, player 2 and disc, with customisable colours)
+- **Street Hoop** (`strhoop`, also Street Slam and Dunk Dream), with the arcade sports features: Start at court (Beach,
+  Park, Back alley, Hall, Arena, with Begin at the stage), infinite time, super shots always ready, hit boxes (both teams,
+  the ball and the hands that catch it), match replays (Coin takes over either team, the computer's too) and online play.
 - **KOF '95, '96, '97 and 2002, training mode on the home console (AES)**: in Single play and Single VS, player 1's
   controls now choose player 2's fighter too, as they do for teams
 - **Hit boxes one over another** all show (a large one hid those under it), and those as large as a soldier or a blast are see-through; exporting a scene with a shooting game's hit boxes on no longer stops the program
-- **Metal Slug** (`mslug`), with the run-and-gun feature set: Start at stage (all six missions, with Begin at the stage), Start in the stage at (three checkpoints in every mission, or its boss), First weapon, Infinite ammo, Call the Slug (D brings one in), Hit boxes (soldiers and the Slug, enemies, breakable scenery, every attack as the game tests it, touch boxes, where items and the Slug are got, and trigger zones), Cheats (invincibility, infinite Slug armour, lives, grenades and time), Score attack, custom soundtrack and online co-op
-- **The King of Fighters '95** (`kof95`), with the full training mode, match replays, a custom soundtrack and online play
-- **The King of Fighters '96** (`kof96`), with the full training mode, match replays, a custom soundtrack and online play
-- **The King of Fighters '94** (`kof94`), with the full training mode, match replays, a custom soundtrack and online play.
-  Its cartridge makes the 68000 wait a cycle on every word it reads from it, which the board now does (`rom_wait`), so
-  the game runs at the arcade's speed, slowdown included
 - **Side art, with the games' covers**: a Side art page under Display fills the sides of a wide window
   (recomp-common #189). **Cover** shows the cover the launcher shows for the game on both sides of the picture, and **Two
   covers** its next cover on the right. The covers are the ones the launcher downloads (Tools > Covers), or your own; a
@@ -25,32 +44,19 @@
 - **Launcher: messages from the developer**: news about the port (online play being down, say) in a strip like the new
   version's, with Dismiss until the launcher is next opened, or for good with "Do not show again". Read from GitHub when
   the launcher opens, with the update check, and switched off with it.
-- **Street Hoop** (`strhoop`, also Street Slam and Dunk Dream), with the arcade sports features: Start at court (Beach,
-  Park, Back alley, Hall, Arena, with Begin at the stage), infinite time, super shots always ready, hit boxes (both teams,
-  the ball and the hands that catch it), match replays (Coin takes over either team, the computer's too) and online play.
 - **The training dummy's recordings**, in every fighting game: a recording is exactly what was pressed (with run-ahead or
   the input lag readout on, a few frames of Right were written into it every few seconds, which broke its moves); Start
   over, rewind, a loaded state and Start training again no longer lose the recordings, and a recording with nothing
   pressed in it leaves the slot's as it was; Coin works them in AES mode (Select); and the note after a recording says
   what plays it (Coin once, not twice)
-- **Art of Fighting 3: The Path of the Warrior** (`aof3`), with the full training mode, match replays and online play: hit boxes (throws' and projectiles' too) on the fighters at every zoom, frame data, life and spirit refilled, the clock held, and Coin taking over the computer's side
 - **Set up buttons during an online match**: the match's own menu (Esc) has it now, on its Match tab. It changes only
   your own buttons, at once; the game stands still for both players while the menu is open, as before.
-- **Magical Drop III** (`magdrop3`), the first puzzle game: online play, match replays of Challenge Mode and two-player
-  matches (Coin takes over either side, the computer's too) and a custom soundtrack. The Training mode page has Start at
-  opponent (Challenge Mode), Endless quota and Lines wait (no line drops by itself on your side). Survival Mode and
-  Magical Journey play as on the board.
-- **Samurai Shodown V Special** (`samsh5sp`, CMC50 cartridge), with the full training mode, match replays and online play: hit boxes on the fighters at every zoom, frame data, the rage gauge held full, the clock held, and Coin taking over the computer's side
-- **Windjammers** (`wjammers`) and the arcade sports feature set (`runtime/sports.h`): Start at court (Beach, Lawn, Tiled, Concrete, Clay, Stadium, with Begin at the stage), Match replays (Keep my matches, frame-by-frame playback and takeover) with online first-to set tracking, Practice aids (infinite time, endless set) and Hit boxes (player 1, player 2 and disc, with customisable colours)
 - **Online: invitations**: an invitation says its match's set (Casual, FT3, FT5 or FT10); when two players invite each
   other at about the same time, the second one's game joins the first one's match instead of both waiting.
 - **Online: spectators shown to the players**: both players see "N SPECTATORS" at the top right (the host's count
   travels with its controls; online protocol 8).
 - **Online: every waiting room player's ping**: each player in the waiting room shows "Ping ~38 ms" beside their flag, the
   same guess as for a hosted match, so you can pick whom to invite.
-- **Shock Troopers** (`shocktro`) and the run-and-gun feature set (`runtime/runngun.h`): Start at stage (all 16 stages across Jungle, Mountain, Valley and Final Stage, with Begin at the stage), Hit boxes (player, enemies, enemy bullets and player shots, with customisable colours), Cheats (invincibility, infinite health, infinite lives, infinite bombs, infinite time) and Score attack (one credit, no continues, no cheats, saved best score)
-- **Strikers 1945 Plus** (`s1945p`, CMC42 cartridge) and the shoot-'em-up feature set (`runtime/shmup.h`): Hit boxes (ship, enemy bullets, enemies, player shots and ground enemies, with customisable colours), Start at stage (and Begin at the stage) with Straight to the boss, and Cheats (invincibility, infinite ships, infinite bombs, max power)
-- **Sengoku 3** (`sengoku3`, CMC42 cartridge) and the beat-'em-up feature set (`runtime/beat.h`): Start at stage (and Begin at the stage), Cheats (infinite health, infinite lives, infinite time) and Score attack (one credit, no continues, no cheats, saved best score)
 
 ## 0.1.0-beta.1
 
