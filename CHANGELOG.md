@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Custom soundtrack**: The King of Fighters '96's `songs.txt` lists its songs by title (a file can be named
+  `esaka.flac` as well as `21.flac`)
+- Fixed: a custom song went silent a second or so into a round in the games with SNK's sound driver, where the board's
+  music plays on
+- Fixed: with a custom soundtrack on, a fighter's voice or a sound effect could be taken for a piece of music and start,
+  restart or stop a song (KOF '94 to '98, Garou, Kizuna Encounter, Art of Fighting 3, Samurai Shodown II, Shock Troopers,
+  Waku Waku 7 and Magical Drop III)
+
 ## 0.2.0-beta.1
 
 Fourteen more games, twenty-five in all: three more King of Fighters, Samurai Shodown V Special, Art of Fighting 3 and

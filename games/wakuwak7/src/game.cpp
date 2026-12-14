@@ -321,6 +321,9 @@ const Game &ThisGame() {
     static const Game game = [] {
         Game g = fight::MakeGame(Facts());
         g.soundtrack = {Soundtrack::Driver::SnkTable, 0x5E32, 0x00, 0, 0, 0x20, 0x0A};
+        // (the driver takes the byte after each of these as a voice's or a sound's number, not music's)
+        g.soundtrack.paramCmds = 1u << 0x15 | 1u << 0x18 | 1u << 0x19 | 1u << 0x1A | 1u << 0x1B | 1u << 0x1C | 1u << 0x1E;
+        g.soundtrack.twoParamCmds = 1u << 0x14; // (a bank's command and its voice, both)
         return g;
     }();
     return game;

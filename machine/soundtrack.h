@@ -43,6 +43,7 @@ public:
         uint8_t stopCmd = 0x20;   // command that stops BGM on the board
         uint8_t fadeCmd = 0x0A;   // SnkTable: 2-byte fade-out command (0: none)
         uint32_t paramCmds = 0;   // SnkTable: the commands below 0x20 a byte follows, a bit each (1u << command): that byte asks for no music
+        uint32_t twoParamCmds = 0; // SnkTable: the same, for those two bytes follow
     };
 
     // Inspect the cartridge's decrypted M1 ROM and build the list of music song numbers.

@@ -153,8 +153,14 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
         if (code == 0x00) {
             return code;
         }
-        if (code == 0x04 || code == 0x06 || code == m_config.stopCmd) {
+        // (06, which the games send as a round begins, leaves the music playing)
+        if (code == 0x04 || code == 0x05 || code == m_config.stopCmd) {
             stopMusic();
+            return code;
+        }
+        if (code < 0x20 && (m_config.twoParamCmds >> code & 1u)) {
+            state.pending = 2;
+            state.prefix = code;
             return code;
         }
         // SNK Ver 1.x / MAKOTO 3.0 control commands that consume a following parameter byte

@@ -181,7 +181,8 @@ const Game &ThisGame() {
         // SNK's driver (Ver 3.0 by MAKOTO): the commands' types at M1 5395. The effects are two bytes, 1A, 1C or 1E and a
         // number (the 68000's table at 0x011450), and 0E with a level makes the music quieter or puts it back (0x011272)
         g.soundtrack = {Soundtrack::Driver::SnkTable, 0x5395, 0x00, 0, 0, 0x20, 0};
-        g.soundtrack.paramCmds = 1u << 0x0E | 1u << 0x1A | 1u << 0x1C | 1u << 0x1E;
+        g.soundtrack.paramCmds = 1u << 0x0E | 1u << 0x15 | 1u << 0x18 | 1u << 0x19 | 1u << 0x1A | 1u << 0x1B | 1u << 0x1C | 1u << 0x1D | 1u << 0x1E;
+        g.soundtrack.twoParamCmds = 1u << 0x14; // (a bank's command and its voice, both)
         return g;
     }();
     return game;
