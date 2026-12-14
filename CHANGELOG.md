@@ -5,6 +5,9 @@
 - **Blazing Star** (`blazstar`), with the shoot-'em-up feature set: Start at stage (all seven, with Begin at the stage) and
   Straight to the boss, Hit boxes (ships, enemy bullets, enemies, player shots, items), Cheats (invincibility, infinite
   ships, max power and Full charge, the shot charged at once), a custom soundtrack and online co-op
+- **The Last Blade** (`lastblad`), with the full training mode, match replays, a custom soundtrack and online play: player 1
+  picks both characters and their Power or Speed, hit boxes on the fighters at every zoom, frame data, the power gauge
+  kept full, and Coin taking over the computer's side of a replay
 
 ## 0.2.0-beta.1
 
