@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Twinkle Star Sprites** (`twinspri`), a shooter played against an opponent on the other half of the screen: online
+  play, match replays (Coin takes over either side, the computer's too) and a custom soundtrack. The Training mode page
+  has Start at opponent (all eleven, with Begin at the stage), Endless round, Endless bombs, Full charge, Opponent stands
+  still and Hit boxes (players, shots, enemies and attacks, chain explosions, items).
 - **Hit boxes one over another** all show (a large one hid those under it), and those as large as a soldier or a blast are see-through; exporting a scene with a shooting game's hit boxes on no longer stops the program
 - **Metal Slug** (`mslug`), with the run-and-gun feature set: Start at stage (all six missions, with Begin at the stage), Start in the stage at (three checkpoints in every mission, or its boss), First weapon, Infinite ammo, Call the Slug (D brings one in), Hit boxes (soldiers and the Slug, enemies, breakable scenery, every attack as the game tests it, touch boxes, where items and the Slug are got, and trigger zones), Cheats (invincibility, infinite Slug armour, lives, grenades and time), Score attack, custom soundtrack and online co-op
 - **The King of Fighters '95** (`kof95`), with the full training mode, match replays, a custom soundtrack and online play

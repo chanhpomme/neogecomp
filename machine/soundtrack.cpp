@@ -68,6 +68,19 @@ void Soundtrack::FindMusic(const std::vector<uint8_t> &m1, const Config &config)
             }
         }
         break;
+    case Driver::Adk:
+        // config.table is the table of the commands after 0xFC, 4 bytes each: 0x40 first is music (below 4: the board's own)
+        for (uint32_t cmd = 0x04; cmd < 0xF0; cmd++) {
+            const uint32_t at = config.table + cmd * 4;
+            if (at + 4 > m1.size()) {
+                break;
+            }
+            if (m1[at] == 0x40) {
+                m_music[cmd] = true;
+                m_songs.push_back(static_cast<uint16_t>(cmd));
+            }
+        }
+        break;
     case Driver::None:
         break;
     }
@@ -208,6 +221,42 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
             return startSong(code, 0x00);
         }
         state.prefix = 0;
+        return code;
+
+    case Driver::Adk:
+        if (code == 0x01 || code == 0x03) {
+            state.pending = state.prefix = 0;
+            stopMusic();
+            return code;
+        }
+        if (state.pending > 0) {
+            state.pending--; // (0xF6's four, 0xFB's one: volumes, no commands)
+            return code;
+        }
+        switch (code) {
+        case 0xF0: case 0xF1:
+            // (to nothing in 64 steps, each 4 of the driver's ticks for 0xF0 and one for 0xF1: a tick taken as a frame)
+            if (state.song >= 0) {
+                state.target = 0;
+                state.step = -static_cast<int32_t>(kFull / (code == 0xF0 ? 256 : 64));
+            }
+            return code;
+        case 0xF6: state.pending = 4; return code;
+        case 0xFB: state.pending = 1; return code;
+        case 0xFC: state.prefix = code; return code;
+        case 0xFE: state.prefix = 0; return code;
+        case 0xFF: stopMusic(); return code;
+        default: break;
+        }
+        if (state.prefix == 0xFC && code < 0xF0) {
+            state.prefix = 0;
+            const uint8_t sent = startSong(code, 0xFE);
+            if (state.song >= 0 && Replaced(code)) {
+                // (0xFE in the song's place undoes the 0xFC before it; the board's own music is then stopped)
+                state.owed = 0xFF;
+            }
+            return sent;
+        }
         return code;
 
     case Driver::None:

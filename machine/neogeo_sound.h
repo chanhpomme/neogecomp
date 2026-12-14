@@ -54,6 +54,10 @@ public:
     // When a custom soundtrack replaces `origValue` with `value`, Out(0x0C) translates the Z80's reply back so the
     // 68000 sees the exact handshake it expected.
     void Command(uint8_t value, int origValue = -1);
+    // Whether the Z80 has yet to take the last command
+    bool CommandWaiting() const {
+        return m_l.pending != 0;
+    }
     // The answer as a 68000 read at `cpuCycles` sees it: the Z80's write lands as its I/O cycle ends
     uint8_t Answer(uint64_t cpuCycles) const {
         return cpuCycles >= m_answerAt ? m_l.answer : m_l.oldAnswer;

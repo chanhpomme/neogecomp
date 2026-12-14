@@ -31,11 +31,12 @@ public:
         Range,    // Psikyo (s1945p): [musicFrom, musicBelow) is BGM, stopCmd stops BGM
         Nazca,    // Nazca (turfmast): prefix < 0x20 sets category; prefix == 0x00 + cmd >= 0x20 plays BGM, 0x06 stops BGM
         DataEast, // Data East (wjammers): 2-byte pairs; 0x16/0x17 + song plays BGM, 0x15 stops BGM, 0x16 0x00 stops BGM
+        Adk,      // ADK (twinspri): 0xFC makes the next byte a song, 0xFF stops everything, 0xF0/0xF1 fade out, 0xFE undoes 0xFC
     };
 
     struct Config {
         Driver driver = Driver::None;
-        uint32_t table = 0;       // M1 offset of the command-type table (SnkTable), or pointer/table address (Nazca, DataEast)
+        uint32_t table = 0;       // M1 offset of the command-type table (SnkTable), or pointer/table address (Nazca, DataEast), or the 4-byte-per-entry table of the commands after 0xFC (Adk)
         uint32_t tableBase = 0;   // first command in table (0x20 for SNK Ver 1.x, 0x00 for MAKOTO 3.0)
         uint16_t musicFrom = 0;   // Range: first BGM command (inclusive)
         uint16_t musicBelow = 0;  // Range, Nazca (0: 0x80): past last BGM command (exclusive)
@@ -86,7 +87,8 @@ public:
         // Multi-byte command tracking (kept in save states so rollback/load-state stays aligned)
         uint8_t pending = 0;       // SnkTable: parameter bytes to skip; DataEast: 1 when expecting 2nd byte
         uint8_t prefix = 0;        // Nazca: last < 0x20 category; DataEast: 1st byte of pair; SnkTable: command taking param
-        uint8_t pad[2] = {};
+        uint8_t owed = 0;          // Adk: a command of the port's own for the Z80, sent as the frame ends (0: none)
+        uint8_t pad[1] = {};
     };
     State state;
 
@@ -95,6 +97,13 @@ public:
     uint8_t Request(uint8_t code, uint64_t frame);
     // A frame has passed
     void Frame();
+    // A command the Z80 is to have besides the 68000's, once (0: none): ADK's driver needs two to stop its music where a
+    // file plays for the next song. Only ever with a song replaced
+    uint8_t TakeOwed() {
+        const uint8_t code = state.owed;
+        state.owed = 0;
+        return code;
+    }
     void Reset() {
         state = State{};
     }

@@ -516,6 +516,16 @@ void NeoGeo::RunFrame() {
     frame++;
     pictures++;
     soundtrack.Frame();
+    if (soundtrack.state.owed) {
+        // (once the Z80 has taken the command before it; its reply to this one is turned into the song's)
+        sound.RunTo(l.frameStart);
+        if (!sound.CommandWaiting()) {
+            const uint8_t owed = soundtrack.TakeOwed();
+            if (!sound.BoardRom()) {
+                sound.Command(owed, soundtrack.state.song & 0xFF);
+            }
+        }
+    }
 }
 
 // ---- state ----
