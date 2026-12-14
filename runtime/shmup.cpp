@@ -14,7 +14,7 @@ namespace neogecomp::shmup {
 namespace {
     Facts g_facts;
 
-    enum Feature { kFreePlay, kStartStage, kToBoss, kInvincible, kInfShips, kInfBombs, kMaxPower, kFeatures };
+    enum Feature { kFreePlay, kStartStage, kToBoss, kInvincible, kInfShips, kInfBombs, kMaxPower, kFullCharge, kFeatures };
     int g_at[kFeatures];
     int Value(const std::vector<int> &values, Feature f) {
         const int at = g_at[f];
@@ -28,6 +28,7 @@ namespace {
         kBossSkipActive,  // 1 while running unseen through a stage to reach its boss
         kLastStagePlus,   // last stage seen + 1 (so Straight to the boss runs once per stage entry)
         kProtected,       // 1 while invincible (cheat on or running unseen to boss)
+        kCharged,         // 1 while Full charge is on
         kWords
     };
     static_assert(kWords <= 64, "Board::featureWords holds 64");
@@ -123,6 +124,7 @@ namespace {
         if (Value(values, kMaxPower) > 0 && g_facts.maxPower) {
             g_facts.maxPower(b);
         }
+        b.featureWords[kCharged] = Value(values, kFullCharge) > 0 ? 1u : 0u;
     }
 
     void OnBeginNow() {
@@ -136,6 +138,10 @@ int TargetStage(const Board &b) {
 
 bool Protected(const Board &b) {
     return b.featureWords[kProtected] != 0;
+}
+
+bool FullCharge(const Board &b) {
+    return b.featureWords[kCharged] != 0;
 }
 
 Game MakeGame(const Facts &facts) {
@@ -187,6 +193,9 @@ Game MakeGame(const Facts &facts) {
     }
     if (facts.maxPower) {
         add(kMaxPower, {"max_power", "Cheats", "Max power", "Shot power stays at maximum.", 0, {}});
+    }
+    if (facts.fullCharge) {
+        add(kFullCharge, {"full_charge", "Cheats", "Full charge", "Holding the shot's button charges it at once, as far as its power lets it.", 0, {}});
     }
 
     game.start = OnStart;

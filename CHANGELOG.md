@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Blazing Star** (`blazstar`), with the shoot-'em-up feature set: Start at stage (all seven, with Begin at the stage) and
+  Straight to the boss, Hit boxes (ships, enemy bullets, enemies, player shots, items), Cheats (invincibility, infinite
+  ships, max power and Full charge, the shot charged at once), a custom soundtrack and online co-op
+
 ## 0.2.0-beta.1
 
 Fourteen more games, twenty-five in all: three more King of Fighters, Samurai Shodown V Special, Art of Fighting 3 and

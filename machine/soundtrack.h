@@ -27,7 +27,7 @@ class Soundtrack {
 public:
     enum class Driver : uint8_t {
         None = 0,
-        SnkTable, // SNK Ver 1.x (tableBase = 0x20) & MAKOTO Ver 3.0 (tableBase = 0x00): type == 2 is BGM, 0x20 stops BGM
+        SnkTable, // SNK Ver 1.x (tableBase = 0x20) & MAKOTO Ver 3.0 (tableBase = 0x00): type == 2 is BGM, 0x20 stops BGM (Yumekobo's copy, blazstar: 0x5F)
         Range,    // Psikyo (s1945p): [musicFrom, musicBelow) is BGM, stopCmd stops BGM
         Nazca,    // Nazca (turfmast): prefix < 0x20 sets category; prefix == 0x00 + cmd >= 0x20 plays BGM, 0x06 stops BGM
         DataEast, // Data East (wjammers): 2-byte pairs; 0x16/0x17 + song plays BGM, 0x15 stops BGM, 0x16 0x00 stops BGM

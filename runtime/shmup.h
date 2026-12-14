@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Tommy McLeroy. Part of neogecomp.
 // What the shoot-'em-ups share (runtime/shmup.cpp): free play, Hit boxes with customizable colours (runtime/hit_boxes.h),
 // Start at stage + Straight to the boss (and Begin at the stage), and the Cheats page (invincibility, infinite ships,
-// infinite bombs, max power). Made from each game's facts (Facts below); no game's addresses live here.
+// infinite bombs, max power, full charge). Made from each game's facts (Facts below); no game's addresses live here.
 #pragma once
 
 #include "game.h"
@@ -32,6 +32,8 @@ struct Facts {
     void (*infiniteShips)(Board &b) = nullptr;
     void (*infiniteBombs)(Board &b) = nullptr;
     void (*maxPower)(Board &b) = nullptr;
+    // A shot charged by holding its button: the game has a hook that fills the charge where FullCharge(b) says so
+    bool fullCharge = false;
     // Hit boxes (all kinds the game reports, with bitmask `boxKinds` of 1u << HitBox::Kind)
     void (*boxes)(const Board &b, std::vector<HitBox> &out) = nullptr;
     unsigned boxKinds = 0;
@@ -42,8 +44,10 @@ Game MakeGame(const Facts &facts);
 // Queryable from a game's CPU hooks (games/<id>/src):
 //   TargetStage(b): 0-based stage chosen by Start at stage (or Begin at the stage), or -1 when Off
 //   Protected(b)  : true while the ship should be kept out of harm (Invincibility on, or running unseen to boss)
+//   FullCharge(b) : true while Full charge is on
 int TargetStage(const Board &b);
 bool Protected(const Board &b);
+bool FullCharge(const Board &b);
 
 // Work RAM helpers (big-endian, as the 68000 keeps it)
 inline uint8_t Byte(const Board &b, uint32_t address) {
