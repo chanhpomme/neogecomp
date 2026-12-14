@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Twinkle Star Sprites** (`twinspri`), a shooter played against an opponent on the other half of the screen: online
+  play, match replays (Coin takes over either side, the computer's too) and a custom soundtrack. The Training mode page
+  has Start at opponent (all eleven, with Begin at the stage), Endless round, Endless bombs, Full charge, Opponent stands
+  still and Hit boxes (players, shots, enemies and attacks, chain explosions, items).
 - **KOF '95, '96, '97 and 2002, training mode on the home console (AES)**: in Single play and Single VS, player 1's
   controls now choose player 2's fighter too, as they do for teams
 - **Hit boxes one over another** all show (a large one hid those under it), and those as large as a soldier or a blast are see-through; exporting a scene with a shooting game's hit boxes on no longer stops the program

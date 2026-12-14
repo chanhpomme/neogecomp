@@ -28,13 +28,14 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the twenty-three games, and many more coming](docs/screenshots/titles.png)
+![The title screens of the twenty-four games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All twenty-three games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All twenty-four games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in Metal Slug), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
-> match replays. Magical Drop III, the first puzzle game, has a choice of opponent, practice aids and match replays.
+> match replays. Magical Drop III, the first puzzle game, has a choice of opponent, practice aids and match replays,
+> and Twinkle Star Sprites, a two-player shooter, has those and hit boxes.
 > There will be bugs, I'm very responsive to fixing them so please report.
 
 ## The games
@@ -64,6 +65,7 @@ more.
 | **Windjammers** | 1994 | Data East | `wjammers` |
 | **Street Hoop** | 1994 | Data East | `strhoop` |
 | **Magical Drop III** | 1997 | Data East | `magdrop3` |
+| **Twinkle Star Sprites** | 1996 | ADK, SNK | `twinspri` |
 | **MANY MORE TO COME** | 19XX | SNK | `xxxxxx` |
 
 Obviously very fighting game heavy at the moment. Neo Turf Masters and Neo Drift Out have no training mode yet, and Neo
