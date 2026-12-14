@@ -61,6 +61,7 @@ Fight runs from power-on against the core:
 | Power Instinct Matrimelee | fight run | checked against the core's run; its figures are still to be written up here |
 | Samurai Shodown II | 6,000 frames | in step to the end, every picture compared the same: 5,691 of 5,992 frames' work RAM the same, none differing for more than 7 frames in a row (the stack and counters a frame apart) |
 | Samurai Shodown V Special | 5,500 frames | in step to the end, every picture compared the same: 5,174 of 5,508 frames' work RAM the same, none differing for more than 3 frames in a row |
+| Kizuna Encounter | 5,000 frames | in step to the end, every picture compared the same (25): 4,945 of 4,992 frames' work RAM the same, none differing for more than 4 frames in a row |
 | Neo Turf Masters | 6,000 frames | in step to the end, every picture compared the same: 5,199 of 5,992 frames' work RAM the same, none differing for more than 6 frames in a row |
 | Neo Drift Out: New Technology | 6,000 frames | in step to the end, every picture compared the same: 5,050 of 5,992 frames' work RAM the same, none differing for more than 6 frames in a row |
 | Magical Drop III | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 4,632 of 6,000 frames' work RAM the same, none differing for more than 9 frames in a row (below) |
