@@ -34,13 +34,19 @@ namespace {
         return k;
     }
 
+    // How many fighters a side picks: three, or one in a home console's Single play and Single VS (bit 0 of the byte at
+    // 10A842, set for a team: the select screen's own test of it is at 01B9CA)
+    int Picks(const Board &b) {
+        return fight::Byte(b, 0x10A842) & 1 ? 3 : 1;
+    }
+
     fight::Facts Facts() {
         fight::Facts f;
         // (Start training: its How to play, then the team select, frames after both players joined, nothing pressed)
         f.selectAfterJoin = 1845;
         // (a side's choice is done once it has picked its three fighters, at the select screen, and then their order: the
         // count of each side's picks so far, 0x11 apart, which begins again for the order)
-        f.chosen = [](const Board &b, int p) { return fight::Byte(b, 0x10A845 + 0x11 * static_cast<uint32_t>(p)) >= 3; };
+        f.chosen = [](const Board &b, int p) { return fight::Byte(b, 0x10A845 + 0x11 * static_cast<uint32_t>(p)) >= Picks(b); };
         // (bit 7 of the byte at +170 of a fighter's block is set while the computer plays it; a person has it clear)
         f.givenToPerson = [](Board &b, int p) {
             fight::SetByte(b, Block(p) + 0x170, fight::Byte(b, Block(p) + 0x170) & 0x7F);
