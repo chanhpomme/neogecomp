@@ -221,6 +221,7 @@ bool LoadSet(const std::string &where, const GameConfig &config, NeoGeo &board, 
             return false;
         }
         board.portWait = static_cast<uint8_t>(std::atoi(value("port_wait").c_str()));
+        board.romWait = static_cast<uint8_t>(std::atoi(value("rom_wait").c_str()));
         board.setName = set;
         board.Reset();
         return true;

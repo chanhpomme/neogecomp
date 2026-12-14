@@ -152,6 +152,7 @@ namespace native {
             const uint8_t *p = &c.rom[address];
             return static_cast<uint32_t>((p[0] << 8) | p[1]);
         }
+        c.BusWait(address);
         return c.bus.Fetch16(address);
     }
     inline uint32_t P8(M68K &c, uint32_t address) {

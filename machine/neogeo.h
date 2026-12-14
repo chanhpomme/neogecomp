@@ -70,8 +70,24 @@ public:
     // The cartridge's PWAIT: the clock cycles NEO-C1 holds the 68000 for each word read or written in 200000-2FFFFF
     // (game.cfg's `port_wait`, as the MiSTer core's romsets.xml has it: KOF '97 1, most 0)
     uint8_t portWait = 0;
-    static uint32_t PortWait(const void *board, uint32_t address, uint64_t, bool) {
-        return (address >> 20) == 0x2 ? static_cast<const NeoGeo *>(board)->portWait : 0u;
+    // Its ROMWAIT: the same for each word read in 000000-0FFFFF, instructions and data (`rom_wait`: KOF '94 1, most 0)
+    uint8_t romWait = 0;
+    static uint32_t CartWait(const void *board, uint32_t address, uint64_t, bool) {
+        const NeoGeo &b = *static_cast<const NeoGeo *>(board);
+        if ((address >> 20) == 0x2) {
+            return b.portWait;
+        }
+        // (the vectors are the BIOS's, which has no wait, until the system swaps the cartridge's in)
+        return (address >> 20) == 0 && (address >= 0x80 || b.l.cartVectors) ? b.romWait : 0u;
+    }
+    // The 68000 told of the cartridge's waits (none when overclocked)
+    void SetWaits() {
+        const bool waits = cpuSpeed == 1;
+        cpu.accessWait = waits && (portWait || romWait) ? &NeoGeo::CartWait : nullptr;
+        cpu.accessWaitBoard = this;
+        cpu.romWait = waits ? romWait : 0;
+        // (translated code reads the program directly from romLow up: with a wait on it, through the board)
+        cpu.romLow = cpu.romWait ? cpu.romSize : cpu.romSize > 0x80 ? 0x80 : 0;
     }
 
     M68K::Mode mode = M68K::Mode::Interpreter;
@@ -114,7 +130,7 @@ public:
     int cpuSpeed = 1;
     void SetCpuSpeed(int speed) {
         cpuSpeed = speed > 1 ? speed : 1;
-        cpu.accessWait = (cpuSpeed == 1 && portWait) ? &NeoGeo::PortWait : nullptr;
+        SetWaits();
     }
     // The watchdog (NEO-B1, as the MiSTer core has it): it counts BNKB's rises, at line 16, unless written; 8 unfed rises
     // hold the 68000 in reset, 8 more let it go (the board sim's KOF '97 first boot: the port 8 frames behind it, the

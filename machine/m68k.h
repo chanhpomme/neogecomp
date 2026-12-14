@@ -106,15 +106,28 @@ public:
     bool stopped = false; // (after STOP: until an interrupt)
 
     uint64_t cycles = 0; // clock cycles since reset
-    // Waits a board adds to each word of program fetched (none on these boards: the translated code counts with it
-    // all the same)
-    unsigned busWait = 0;
-    void BusWait(uint32_t) {}
+    // The cartridge's ROMWAIT: the clock cycles the board holds the 68000 for each word it reads in the program's first
+    // MB (000000-0FFFFF, the BIOS's vectors there not counted: NeoGeo::romWait, KOF '94 1, most 0). Instructions'
+    // words are counted by the instruction, as the 68000 prefetches them: one that runs on fetches as many words as it
+    // is long; one that goes elsewhere the two words there (PrefetchWaits; tools/m68k/recomp.py writes the same into the
+    // translated code of a game with the wait). Operands read there as data go through accessWait, those read relative
+    // to the PC through BusWait
+    unsigned romWait = 0;
+    void RomWait(unsigned words, uint32_t address) {
+        if (romWait && (address & 0xFFFFFF) - 0x80 < 0x100000 - 0x80) {
+            cycles += words * romWait;
+            waitsCounted += words * romWait;
+        }
+    }
+    void BusWait(uint32_t address) {
+        RomWait(1, address);
+    }
     unsigned fetchedWords = 0;
-    // The board's waits on a read or write of data (the Neo Geo's: a cartridge's port wait, NeoGeo::PortWait): the
+    // The board's waits on a read or write of data (the Neo Geo's: a cartridge's port wait, NeoGeo::CartWait): the
     // clock cycles the board holds the CPU for an access at `address` begun at `cycles` (the
     // time at the start of the instruction, in the interpreter and translated code alike). Null: none, as the port
-    // has always run the 68000. The board says 0 for work RAM and the program (translated code reads those directly).
+    // has always run the 68000. The board says 0 for work RAM and, without a romWait, the program (translated code reads
+    // those directly).
     uint32_t (*accessWait)(const void *board, uint32_t address, uint64_t cycles, bool write) = nullptr;
     const void *accessWaitBoard = nullptr;
     // Where in the instruction its access falls, in cycles (four for each extension word read before it and for each
@@ -165,9 +178,14 @@ public:
             notedWrites.clear();
             notedStart = cycles;
         }
+        const uint32_t at = pc;
+        m_excepted = false;
         const uint16_t op = Fetch();
         Execute(op);
         m_lastTail = InstructionTail(op);
+        if (romWait) [[unlikely]] {
+            PrefetchWaits(op, at);
+        }
         if (noteWrites) [[unlikely]] {
             notedEnd = cycles + m_cycles;
             notedOp = op;
@@ -419,6 +437,12 @@ private:
     uint32_t m_cycles = 0;  // of the instruction being run
     bool m_jumped = false;  // the instruction went somewhere the translator cannot follow
     bool m_returned = false; // (Returned)
+    bool m_excepted = false; // the instruction ended in an exception (which counts its own fetches)
+    void PrefetchWaits(uint16_t op, uint32_t at);
+    // (the waits of the words fetched before the instruction's last prefetch: where in it a bus cycle comes)
+    uint32_t WaitsInto(unsigned words) const {
+        return romWait && instruction - 0x80 < 0x100000 - 0x80 ? words * romWait : 0;
+    }
 
     struct Operand {
         enum class Kind : uint8_t { Data, Address, Memory, Program, Immediate } kind; // Program: memory, read as program
