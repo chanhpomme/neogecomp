@@ -96,6 +96,18 @@ GAMES = {
         # 48 before its place, is as zoomed about the picture's middle)
         window=16, at=lambda place, zoom: 160 + (place - 48 - 160) * (zoom + 1) / 256,
         zoom=lambda m: m[0x4A64]),
+    # (the fighters' blocks at 108200 and 108400: +24 x, +28 the height off the ground, +20 its state (0: standing); the
+    # camera's left edge at 10965A and its rise at 10965E; the zoom at 10966A.
+    # The partners who wait, and each fighter, have shadows alike, not all drawn every frame: a row is a fighter's only
+    # within 30 pixels of where its own, 40 before its place, is as zoomed)
+    'kizuna': dict(
+        x=lambda m, p: word(m, 0x108224 + 0x200 * p),
+        camera=lambda m: word(m, 0x10965A),
+        standing=lambda m, p: word(m, 0x108228 + 0x200 * p) == 0 and word(m, 0x108220 + 0x200 * p) == 0,
+        rise=lambda m: word(m, 0x10965E),
+        shadow_head=True,
+        window=30, at=lambda place, zoom: (place - 40) * (zoom + 1) / 256,
+        zoom=lambda m: m[0x966A]),
 }
 
 

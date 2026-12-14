@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the twenty-four games](docs/screenshots/titles.png)
+![The title screens of the twenty-five games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All twenty-four games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All twenty-five games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in Metal Slug), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -56,6 +56,7 @@ more.
 | **Samurai Shodown II** | 1994 | SNK | `samsho2` |
 | **Samurai Shodown V Special** | 2004 | Yuki Enterprise, SNK Playmore | `samsh5sp` |
 | **Art of Fighting 3: The Path of the Warrior** | 1996 | SNK | `aof3` |
+| **Kizuna Encounter: Super Tag Battle** | 1996 | SNK | `kizuna` |
 | **Neo Turf Masters** | 1996 | Nazca, SNK | `turfmast` |
 | **Neo Drift Out: New Technology** | 1996 | Visco | `neodrift` |
 | **Sengoku 3** | 2001 | Noise Factory, SNK | `sengoku3` |
@@ -82,15 +83,16 @@ training session's select screen: endless rounds, the clock stopped, life and po
 work as in the game, the team order, the fighting style and the like included.
 
 - **Hit boxes**: hurt, attack, guard, push and throw boxes, and projectiles', read as each game's own collision test
-  reads them (KOF '94 and '95, Last Blade 2, Garou, Waku Waku 7, Breakers Revenge, Matrimelee and the Samurai Shodowns have no throw
-  boxes: they test distances). They stay on the fighters as Last Blade 2's, Waku Waku 7's and the Samurai Shodowns' cameras zoom.
+  reads them (KOF '94 and '95, Last Blade 2, Garou, Waku Waku 7, Breakers Revenge, Matrimelee, the Samurai Shodowns and
+  Kizuna Encounter have no throw boxes: they test distances, or a reach that is always out). They stay on the fighters
+  as a game's camera zooms.
 - **Frame data** (startup, active, recovery, advantage) with a **frame meter**, **input history**, an **input display**
   and a **combo and damage readout**.
 - **A dummy** that stands, crouches or jumps, guards (always, after the first hit, at random, the first hit only),
   **records and replays** what you show it (3 slots, from the menu or with Coin), and answers with a recording after
   guarding or being hit.
-- Health and power refills, the clock stopped or running, **rewind**, a **practice point** to go back to, frame
-  advance, slow motion and fast forward.
+- Health and power refills (Kizuna Encounter has no power gauge), the clock stopped or running, **rewind**, a **practice
+  point** to go back to, frame advance, slow motion and fast forward.
 
 ## Match replays
 

@@ -40,7 +40,8 @@ done
 # (PLAYERS=2: two players, the loser's rematch): NEOGECOMP_TEST_KO has player 1 lose a round and win two (runtime/fight.cpp),
 # so the matches follow one another as fast as the game goes from one to the next (1P on to the next opponent, a
 # continue). Kept: several files, none with more rounds than a match has (3; KOF's team battles and Waku Waku 7's
-# matches, which stay a round from one to the next, are one), each as the game played it (the second, a match begun
+# matches, which stay a round from one to the next, are one, and so are Kizuna Encounter's, a single round each), each as
+# the game played it (the second, a match begun
 # where the one before it ended, played in step)
 if [ -n "$CUT" ]; then
     CUT_FRAMES=${CUT_FRAMES:-30000}
@@ -48,7 +49,7 @@ if [ -n "$CUT" ]; then
     for g in $GAMES; do
         [ -x $BUILDS/$g/$g ] || { echo "$g cut: not built"; continue; }
         # (the rounds a file lists are the times Game::playing began: Matrimelee's goes off and on in some moves)
-        case $g in kof*|wakuwak7) most=1 ;; matrim) most=6 ;; *) most=3 ;; esac
+        case $g in kof*|wakuwak7|kizuna) most=1 ;; matrim) most=6 ;; *) most=3 ;; esac
         out=work/$g/match-cut
         rm -rf $out
         mkdir -p $out

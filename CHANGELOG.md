@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Kizuna Encounter: Super Tag Battle** (`kizuna`), with the full training mode, match replays, a custom soundtrack and
+  online play: player 1 picks both teams and who begins, hit boxes on the fighters at every zoom, the waiting partner's
+  life refilled too, and Coin taking over the computer's side of a replay
 - **Twinkle Star Sprites** (`twinspri`), a shooter played against an opponent on the other half of the screen: online
   play, match replays (Coin takes over either side, the computer's too) and a custom soundtrack. The Training mode page
   has Start at opponent (all eleven, with Begin at the stage), Endless round, Endless bombs, Full charge, Opponent stands
