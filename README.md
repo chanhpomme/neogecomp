@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the twenty games, and many more coming](docs/screenshots/titles.png)
+![The title screens of the twenty-one games, and many more coming](docs/screenshots/titles.png)
 
-> **Status: early beta.** All twenty games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All twenty-one games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select, cheats and score
 > attack, and arcade sports with court select, hit boxes, practice aids and match replays. Magical Drop III, the first puzzle game, has a choice
@@ -42,6 +42,7 @@ more.
 | Game | Year | Made by | ROM set |
 | --- | --- | --- | --- |
 | **The King of Fighters '94** | 1994 | SNK | `kof94` |
+| **The King of Fighters '96** | 1996 | SNK | `kof96` |
 | **The King of Fighters '97** | 1997 | SNK | `kof97` |
 | **The King of Fighters '98: The Slugfest** | 1998 | SNK | `kof98` |
 | **The King of Fighters 2002** | 2002 | Eolith, Playmore | `kof2002` |
