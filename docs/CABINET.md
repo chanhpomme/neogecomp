@@ -82,6 +82,7 @@ the in-game menu.
 | The King of Fighters '97 | `kof97` |
 | The King of Fighters '98 | `kof98` |
 | The King of Fighters 2002 | `kof2002` |
+| The Last Blade | `lastblad` |
 | The Last Blade 2 | `lastbld2` |
 | Twinkle Star Sprites | `twinspri` |
 | Waku Waku 7 | `wakuwak7` |

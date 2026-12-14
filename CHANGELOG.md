@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The Last Blade** (`lastblad`), with the full training mode, match replays, a custom soundtrack and online play: player 1
+  picks both characters and their Power or Speed, hit boxes on the fighters at every zoom, frame data, the power gauge
+  kept full, and Coin taking over the computer's side of a replay
+
 ## 0.2.0-beta.1
 
 Fourteen more games, twenty-five in all: three more King of Fighters, Samurai Shodown V Special, Art of Fighting 3 and
