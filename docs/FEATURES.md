@@ -55,8 +55,8 @@ The smaller things the README leaves out:
 - **Full screen as**: real full screen, or a borderless window over the whole screen.
 - **Readouts**: the input lag readout (how many frames a press takes to show, and the port's own time), an FPS
   counter, and the speed readout (the game's own slowdown, and how long this machine takes a frame).
-- **Side art**: the game's own pictures (its title screen, a stage's card) in the space the picture leaves on a wide
-  screen, and **Export pictures** (the Capture tab) writes them as PNG files.
+- **Side art**: the game's cover each side of the picture on a wide screen (or split across both, or two covers), as the
+  launcher downloaded it or your own, or a blur of the game.
 - **Covers or title screens** on the launcher's grid (Filter & Sort > Pictures), and **Title screens** in its Tools tab,
   made from your own ROM sets.
 - **Replay slots** (the Capture tab): your own play recorded by hand and played back exactly, from now or from power-on,
