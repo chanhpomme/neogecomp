@@ -48,6 +48,8 @@ constexpr const char *kModesPage = "Alternative modes", *kTrainingPage = "Traini
 constexpr const char *kDummyPage = "Dummy";
 // The Gadgets page, under Display: framed panels in the margins beside the picture (port/gadgets.h)
 constexpr const char *kGadgetsPage = "Gadgets";
+// Side art's page, under the Display page: what fills the space beside the picture (port/side_art.h, port/backdrop.h)
+constexpr const char *kSideArtPage = "Side art";
 
 struct GadgetFeature {
     std::string name, title, description;
