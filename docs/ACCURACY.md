@@ -49,6 +49,7 @@ Fight runs from power-on against the core:
 | Game | Run | Result |
 | --- | --- | --- |
 | The King of Fighters '94 | 5,000 frames | in step to the end, every picture compared the same: 4,819 of 4,992 frames' work RAM the same, none differing for more than 4 frames in a row |
+| The King of Fighters '95 | 5,000 frames | in step to the end, every picture compared the same: 4,880 of 4,992 frames' work RAM the same, none differing for more than 4 frames in a row |
 | The King of Fighters '96 | 5,000 frames | in step to the end, every picture compared the same: 4,746 of 4,992 frames' work RAM the same, none differing for more than 7 frames in a row |
 | The King of Fighters '97 | 10,000 frames | in step to the end |
 | The King of Fighters '98 | fight run | in step to the end |
