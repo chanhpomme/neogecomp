@@ -60,7 +60,7 @@ void NeoGeo::Reset() {
     // system swaps them out, and the BIOS reads them, as its checksum, through the bus)
     cpu.rom = program.data();
     cpu.romSize = static_cast<uint32_t>(std::min<size_t>(program.size(), 0x100000));
-    cpu.romLow = cpu.romSize > 0x80 ? 0x80 : 0;
+    SetWaits();
     // (the translated code of each, if it was made from the program and the BIOS loaded: their CRCs; the interpreter
     // runs any other)
     cpu.UseNativeCode(program.data(), cpu.romSize, bios.data(), bios.size(), 0xC00000);
@@ -80,8 +80,6 @@ void NeoGeo::Reset() {
     cpu.Reset(true);
     cpu.irqSync = kIrqDelay;
     cpu.fixedInterruptTime = kInterruptTime;
-    cpu.accessWait = (cpuSpeed == 1 && portWait) ? &NeoGeo::PortWait : nullptr;
-    cpu.accessWaitBoard = this;
     m_cpuFrameStart = 0;
     m_cpuLineStart = 0;
     frame = 0;

@@ -17,6 +17,7 @@ Output: native_NNN.cpp (the routines), native_decl.h, native_table.cpp (which bl
 
 import argparse
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -24,6 +25,31 @@ import guess as guesser  # noqa: E402
 import m68k  # noqa: E402
 
 ACCESS_TIMES = False
+# The cartridge's ROMWAIT (a game.cfg with `rom_wait`): the translated code counts each word the 68000 fetches from the
+# program's first MB, as M68K::PrefetchWaits does for the interpreter
+ROM_WAIT = False
+
+
+def in_rom(addr):
+    return 0x80 <= addr < 0x100000
+
+
+def waits(words, addr):
+    """C++ for the waits of `words` words fetched at addr, as a list of lines"""
+    return ["c.cycles += %d * c.romWait;" % words] if ROM_WAIT and words and in_rom(addr) else []
+
+
+def own_words(op, length):
+    """The words an instruction that runs on fetches: its own number, and one again after a change of the CCR or SR"""
+    return length // 2 + (1 if op & 0xF5BF == 0x003C or op & 0xFDC0 == 0x44C0 else 0)
+
+
+def wait_into(lines, length):
+    """The times noted within an instruction (readTime, writeTime) moved by the waits of the words fetched before them"""
+    lines = [re.sub(r"c\.readTime = c\.cycles \+ (\d+)",
+                    lambda m: "c.readTime = c.cycles + %s + %d * c.romWait" % (m.group(1), int(m.group(1)) // 4), l) for l in lines]
+    return [re.sub(r"c\.writeTime = c\.cycles \+ (\d+);",
+                   lambda m: "c.writeTime = c.cycles + %s + %d * c.romWait;" % (m.group(1), length // 2 - 1), l) for l in lines]
 
 ROUTINE_BLOCKS = 600      # a routine takes in at most this many blocks
 FILE_LINES = 12000        # about this many lines to a generated file
@@ -331,6 +357,10 @@ def emit_routine(out, head, members, blocks, mem, hooks=(), watches=(), entered=
                 direct = directly(insn, mem, nxt)
                 if direct:
                     out.extend("    " + line for line in direct)
+                    if ROM_WAIT and op == 0x4E73:
+                        out.append("    c.RomWait(2, c.pc);")
+                    elif op == 0x46FC:  # (a trap's are the exception's)
+                        out.extend("    " + line for line in waits(own_words(op, insn.length), insn.addr))
                     out.append("    c.SetTail(4);")  # (rte, trap, move to sr: as the interpreter has them)
                     tl = "4"
                 else:
@@ -358,9 +388,11 @@ def emit_routine(out, head, members, blocks, mem, hooks=(), watches=(), entered=
             if insn.flow == "cond":
                 out.append("    if (%s) {" % insn.cond)
                 out.append("        c.cycles += %d;" % insn.taken)
+                out.extend("        " + line for line in waits(2, insn.target))
                 out.append("        %s" % go(insn.target))
                 out.append("    }")
                 out.append("    c.cycles += %d;" % insn.not_taken)
+                out.extend("    " + line for line in waits(insn.length // 2, insn.addr))
                 if not last:
                     out.append("    TIME(0x%Xu, 4)" % nxt)
                 continue
@@ -368,18 +400,32 @@ def emit_routine(out, head, members, blocks, mem, hooks=(), watches=(), entered=
                 r = insn.reg
                 out.append("    if (%s) {" % insn.cond)
                 out.append("        c.cycles += 12;")
+                out.extend("        " + line for line in waits(2, insn.addr))
                 out.append("    } else {")
                 out.append("        const uint32_t count = (c.d[%d] - 1) & 0xFFFF;" % r)
                 out.append("        Set16(c.d[%d], count);" % r)
                 out.append("        if (count != 0xFFFF) {")
                 out.append("            c.cycles += 10;")
+                out.extend("            " + line for line in waits(2, insn.target))
                 out.append("            %s" % go(insn.target))
                 out.append("        }")
                 out.append("        c.cycles += 14;")
+                out.extend("        " + line for line in waits(3, insn.addr))
                 out.append("    }")
                 if not last:
                     out.append("    TIME(0x%Xu, 4)" % nxt)
                 continue
+            if ROM_WAIT:
+                if in_rom(insn.addr):
+                    lines = wait_into(lines, insn.length)
+                if insn.flow in ("branch", "call"):
+                    lines = lines + waits(1 if insn.length == 6 else 0, insn.addr) + waits(2, insn.target)
+                elif insn.flow in ("jump", "calli", "return"):
+                    lines = lines + waits(1 if insn.length == 6 else 0, insn.addr) + ["c.RomWait(2, to);"]
+                else:
+                    if op & 0xFF80 == 0x4C80:  # (MOVEM to registers reads one word more than it keeps)
+                        lines = lines + ["c.RomWait(1, address);"]
+                    lines = lines + waits(own_words(op, insn.length), insn.addr)
             out.append("    {")
             for line in lines:
                 out.append("        " + line)
@@ -447,6 +493,15 @@ def main():
         if cfg and os.path.exists(cfg) and any(line.split("=")[0].strip() == "hardware" and line.split("=", 1)[1].strip() == "pgm"
                                                for line in open(cfg) if "=" in line):
             ACCESS_TIMES = True
+
+    # (a cartridge with a ROMWAIT: the game.cfg beside the hook sources, or of the game whose work folder the entries are in)
+    global ROM_WAIT
+    game = os.path.basename(os.path.dirname(os.path.abspath(args.entries))) if args.entries else ""
+    for cfg in [os.path.join(os.path.dirname(os.path.normpath(f)), "game.cfg") for f in (args.hook_sources or "").split(os.pathsep) if f] + \
+            [os.path.join("games", game, "game.cfg")]:
+        if os.path.exists(cfg) and any(line.split("=")[0].strip() == "rom_wait" and line.split("=", 1)[1].strip() not in ("", "0")
+                                       for line in open(cfg) if "=" in line):
+            ROM_WAIT = True
 
     image = open(args.program, "rb").read()
     base = int(args.base, 16)

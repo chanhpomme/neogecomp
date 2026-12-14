@@ -139,7 +139,6 @@ uint32_t M68K::ReadProgram(uint32_t address, unsigned size) {
     }
 }
 uint16_t M68K::Fetch() {
-    BusWait(pc); // (a word of the instruction)
     fetchedWords++;
     const uint16_t word = bus.Fetch16(pc & 0xFFFFFE);
     pc += 2;
@@ -167,7 +166,7 @@ uint16_t M68K::Pop16() {
 M68K::Operand M68K::Locate(unsigned mode, unsigned reg, unsigned size) {
     const Operand operand = LocateEa(mode, reg, size);
     if (operand.kind == Operand::Kind::Memory) {
-        readTime = cycles + 4 * (fetchedWords - 1) + (mode == 4 || mode == 6 ? 2 : 0);
+        readTime = cycles + 4 * (fetchedWords - 1) + (mode == 4 || mode == 6 ? 2 : 0) + WaitsInto(fetchedWords - 1);
     }
     return operand;
 }
@@ -244,7 +243,9 @@ void M68K::Exception(unsigned vector, uint32_t returnAddress, int level) {
     Push32(returnAddress);
     Push16(before);
     pc = Read(vector * 4, 2);
+    RomWait(2, pc); // (its two prefetches)
     m_jumped = true;
+    m_excepted = true;
 }
 
 void M68K::Illegal(uint16_t op, uint32_t address) {
@@ -431,18 +432,44 @@ uint32_t M68K::InstructionTail(uint16_t op) const {
 
 // Takes the interrupt on the lines if the mask lets it, and the last instruction's last prefetch saw it
 bool M68K::TakeInterrupt() {
-    if ((m_interruptLevel == 7 || m_interruptLevel > interruptMask) && (stopped || cycles >= m_irqFrom + m_lastTail)) {
+    // (the last prefetch is in the tail: longer by the cartridge's wait)
+    const unsigned tailWait = romWait && pc - 0x80 < 0x100000 - 0x80 ? romWait : 0;
+    if ((m_interruptLevel == 7 || m_interruptLevel > interruptMask) && (stopped || cycles >= m_irqFrom + m_lastTail + tailWait)) {
         m_lastTail = 4; // (the exception ends with two prefetches)
         stopped = false;
         const uint8_t level = m_interruptLevel;
         Exception(24 + level, pc, level); // (the board asks for the autovector)
         bus.InterruptAck(level);
-        // (with the board's bus waits: the acknowledge cycle, and the two words fetched at the handler)
-        cycles += busWait * 3;
-        waitsCounted += busWait * 3;
         return true;
     }
     return false;
+}
+
+// The waits of an instruction's own prefetches (romWait), after it has run: `at` its address, pc where it went
+void M68K::PrefetchWaits(uint16_t op, uint32_t at) {
+    if (m_excepted || op == 0x4E72) {
+        return; // (counted by the exception; STOP fetches nothing)
+    }
+    const unsigned words = fetchedWords;
+    if ((op & 0xFF80) == 0x4E80 || op == 0x4E73 || op == 0x4E75 || op == 0x4E77) { // JSR, JMP, RTE, RTS, RTR
+        RomWait(words == 3 ? 1 : 0, at); // (an absolute long address's second word)
+        RomWait(2, pc);
+        return;
+    }
+    const bool dbcc = (op & 0xF0F8) == 0x50C8;
+    if ((op >> 12) == 6 || dbcc) {
+        if (pc != at + 2 * words) {
+            RomWait(2, pc);
+        } else { // (a DBcc whose count ran out has fetched at its target first)
+            RomWait(dbcc && m_cycles == 14 ? 3 : words, at);
+        }
+        return;
+    }
+    if ((op & 0xF5BF) == 0x003C || (op & 0xFDC0) == 0x44C0) { // to CCR or SR: the next word is fetched again
+        RomWait(words + 1, at);
+        return;
+    }
+    RomWait(words, at);
 }
 
 uint32_t M68K::Step() {
@@ -595,7 +622,7 @@ void M68K::Execute(uint16_t op) {
         const Operand target = Locate(dstMode, reg2, sz);
         // (a destination of -(An) costs what (An) does: the 2 cycles of predecrement are a source's only)
         m_cycles += kOperandCycles[sz == 2][ModeIndex(dstMode, reg2)] - (dstMode == 4 ? 2 : 0);
-        writeTime = cycles + m_cycles - (sz == 2 ? 12 : 8); // (the write's bus cycle, before the last prefetch)
+        writeTime = cycles + m_cycles - (sz == 2 ? 12 : 8) + WaitsInto(fetchedWords - 1); // (the write's bus cycle, before the last prefetch)
         m_moving = true;
         Store(target, sz, value);
         m_moving = false;
@@ -833,6 +860,9 @@ void M68K::Execute(uint16_t op) {
                     Write(address, sz, i < 8 ? d[i] : a[i - 8]);
                 }
                 address += kBytes[sz];
+            }
+            if (toRegisters) {
+                RomWait(1, address); // (it reads one word more than it keeps)
             }
             if (mode == 3) {
                 a[reg] = address;

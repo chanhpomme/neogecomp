@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The King of Fighters '94** (`kof94`), with the full training mode, match replays, a custom soundtrack and online play.
+  Its cartridge makes the 68000 wait a cycle on every word it reads from it, which the board now does (`rom_wait`), so
+  the game runs at the arcade's speed, slowdown included
 - **Side art, with the games' covers**: a Side art page under Display fills the sides of a wide window
   (recomp-common #189). **Cover** shows the cover the launcher shows for the game on both sides of the picture, and **Two
   covers** its next cover on the right. The covers are the ones the launcher downloads (Tools > Covers), or your own; a
