@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The King of Fighters '95** (`kof95`), with the full training mode, match replays, a custom soundtrack and online play
 - **The King of Fighters '96** (`kof96`), with the full training mode, match replays, a custom soundtrack and online play
 - **The King of Fighters '94** (`kof94`), with the full training mode, match replays, a custom soundtrack and online play.
   Its cartridge makes the 68000 wait a cycle on every word it reads from it, which the board now does (`rom_wait`), so
