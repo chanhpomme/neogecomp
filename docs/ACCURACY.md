@@ -59,6 +59,7 @@ Fight runs from power-on against the core:
 | Samurai Shodown V Special | 5,500 frames | in step to the end, every picture compared the same: 5,174 of 5,508 frames' work RAM the same, none differing for more than 3 frames in a row |
 | Neo Turf Masters | 6,000 frames | in step to the end, every picture compared the same: 5,199 of 5,992 frames' work RAM the same, none differing for more than 6 frames in a row |
 | Neo Drift Out: New Technology | 6,000 frames | in step to the end, every picture compared the same: 5,050 of 5,992 frames' work RAM the same, none differing for more than 6 frames in a row |
+| Magical Drop III | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 4,632 of 6,000 frames' work RAM the same, none differing for more than 9 frames in a row (below) |
 
 "In step" means the two runs never part: the same random numbers, the same fight, the same rounds, from power-on to
 the end of the run. Nothing builds up and nothing drifts.
@@ -76,6 +77,12 @@ apart. The Last Blade 2's fight run, measured on main with every frame of work R
 Every difference is gone again within 3 frames (364 of the 402 within 1 frame), and most are a single byte. Those
 bytes are return addresses and work part way through being written: one to three frames later
 the memory is the core's again. That is being worked on until every frame is the same.
+
+Magical Drop III shows a larger one, not explained yet. A match's update takes it more than a frame, so the memory is
+read part way through the work, and the port is then about 5,000 cycles further on than the core (the median of 1,096
+frames; 6,366 at most; a frame is 202,752). It does not grow over the run, and both finish each update in the same
+frame, so the pictures and the game are the same. A heavier moment that only just misses a frame on the board could
+come out a frame early here.
 
 ## The translated code is the interpreter, exactly
 
