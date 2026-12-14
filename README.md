@@ -102,6 +102,12 @@ tab lists them). Watch one again from a bar of controls on the screen: stop, a f
 slow motion, the round before or after, and a loop over one moment, with the training mode's hit boxes, input display
 and frame data on. **Take over either player** from any frame and play on against what the other did.
 
+## Cheats
+
+Use the cheat files you have for **FinalBurn Neo** and **MAME**: put a game's file in the `cheats` folder and its cheats
+are on the in-game menu's **Cheats** tab, to switch on and off as you play. Never in online matches.
+**[How →](docs/CHEATS.md)**
+
 ## Online play
 
 Two players on two machines with **rollback** netcode. Any mix of macOS, Linux, the Steam Deck and Windows can play

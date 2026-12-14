@@ -144,6 +144,9 @@ struct Game {
     // aids that change the game or show their readouts work only then (while a match replay is watched, those that only
     // show things also: Watching below), and the hit boxes are drawn only then. None: not a game with a training mode
     bool (*inTraining)(const Board &board) = nullptr;
+    // Whether the game is played as the board has it, for a score to be kept (a Score attack): the player's own cheats
+    // (port/user_cheats.h) are not made then. None: never
+    bool (*noCheats)(const Board &board) = nullptr;
     // True while a game is being played (the ship is the player's), where the game's facts say so: the input lag
     // readout measures only then
     bool (*playing)(Board &board) = nullptr;
