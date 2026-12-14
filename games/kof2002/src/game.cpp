@@ -61,8 +61,11 @@ namespace {
         // (Start training: its How to play, then the select screen, frames after both players joined, nothing pressed: the
         // select screen's first frame is 2224 after)
         f.selectAfterJoin = 2230;
-        // (a side's choice is done once it has picked its three fighters, at the select screen)
-        f.chosen = [](const Board &b, int p) { return fight::Byte(b, Team(p) + 6) != 0xFF; };
+        // (a side's choice is done once it has picked its three fighters, at the select screen, or its one in a home
+        // console's Single play and Single VS: bit 0 of the byte at 10A7E1, set for a team, as the game tests it at 00CBA4)
+        f.chosen = [](const Board &b, int p) {
+            return fight::Byte(b, Team(p) + (fight::Byte(b, 0x10A7E1) & 1 ? 6 : 4)) != 0xFF;
+        };
         // (then the order they fight in, at the order select, both sides at once. The byte at 10A784 is 4 while the team
         // select runs (the game's start of it, 00D5C4; cleared as it ends, 00DBBA); a side's order is at +1A, +1B and +1C
         // of its block, FF until chosen, made FF as the order select begins)
