@@ -151,6 +151,8 @@ and the pictures are the same pixels.
 - **Video recording**: what you play and hear saved as an MP4 (Alt+F12), and **instant replay**, the last 30 seconds
   saved after they happen (Alt+Shift+F12); the launcher's Tools tab exports a kept match as a video too.
 - **Free play**, and straight to the title at start-up.
+- **On a cabinet**: each game starts by itself from a command or a frontend, or the launcher opens with the computer,
+  full screen, worked from the stick ([more](docs/CABINET.md)).
 - **English, Brazilian Portuguese or Spanish** in the launcher and every game's menu.
 
 **[Every feature, and the smaller ones →](docs/FEATURES.md)**
