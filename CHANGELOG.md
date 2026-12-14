@@ -4,6 +4,21 @@
 
 - **Hit boxes one over another** all show (a large one hid those under it), and those as large as a soldier or a blast are see-through; exporting a scene with a shooting game's hit boxes on no longer stops the program
 - **Metal Slug** (`mslug`), with the run-and-gun feature set: Start at stage (all six missions, with Begin at the stage), Start in the stage at (three checkpoints in every mission, or its boss), First weapon, Infinite ammo, Call the Slug (D brings one in), Hit boxes (soldiers and the Slug, enemies, breakable scenery, every attack as the game tests it, touch boxes, where items and the Slug are got, and trigger zones), Cheats (invincibility, infinite Slug armour, lives, grenades and time), Score attack, custom soundtrack and online co-op
+- **The King of Fighters '95** (`kof95`), with the full training mode, match replays, a custom soundtrack and online play
+- **The King of Fighters '96** (`kof96`), with the full training mode, match replays, a custom soundtrack and online play
+- **The King of Fighters '94** (`kof94`), with the full training mode, match replays, a custom soundtrack and online play.
+  Its cartridge makes the 68000 wait a cycle on every word it reads from it, which the board now does (`rom_wait`), so
+  the game runs at the arcade's speed, slowdown included
+- **Side art, with the games' covers**: a Side art page under Display fills the sides of a wide window
+  (recomp-common #189). **Cover** shows the cover the launcher shows for the game on both sides of the picture, and **Two
+  covers** its next cover on the right. The covers are the ones the launcher downloads (Tools > Covers), or your own; a
+  game downloads nothing itself. **Blurred game** fills the sides with a blur of the game instead.
+- **Launcher: messages from the developer**: news about the port (online play being down, say) in a strip like the new
+  version's, with Dismiss until the launcher is next opened, or for good with "Do not show again". Read from GitHub when
+  the launcher opens, with the update check, and switched off with it.
+- **Street Hoop** (`strhoop`, also Street Slam and Dunk Dream), with the arcade sports features: Start at court (Beach,
+  Park, Back alley, Hall, Arena, with Begin at the stage), infinite time, super shots always ready, hit boxes (both teams,
+  the ball and the hands that catch it), match replays (Coin takes over either team, the computer's too) and online play.
 - **The training dummy's recordings**, in every fighting game: a recording is exactly what was pressed (with run-ahead or
   the input lag readout on, a few frames of Right were written into it every few seconds, which broke its moves); Start
   over, rewind, a loaded state and Start training again no longer lose the recordings, and a recording with nothing

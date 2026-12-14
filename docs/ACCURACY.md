@@ -32,7 +32,8 @@ goes into Neogecomp.
 When the two part, the first byte that differs is traced back to its cause, the cycle where the board and Neogecomp
 did different things, and the board code is fixed to do what the core does. Matched this way so far:
 
-- the cartridges' wait states (KOF '97 has one; the others none), as the core's ROM list sets them;
+- the cartridges' wait states, as the core's ROM list sets them: one on the cartridge's port (the KOFs '94, '97, '98 and
+  2002), and KOF '94's on every word the 68000 reads from its program, its own code included;
 - the NEO-B1 watchdog, and the reset it makes;
 - the LSPC2's auto-animation counter (KOF '97's random numbers read it) and sprites taller than 32 tiles;
 - when the 68000 takes an interrupt and how long its acknowledge takes, the reset's release, the Z80's start;
@@ -47,6 +48,9 @@ Fight runs from power-on against the core:
 
 | Game | Run | Result |
 | --- | --- | --- |
+| The King of Fighters '94 | 5,000 frames | in step to the end, every picture compared the same: 4,819 of 4,992 frames' work RAM the same, none differing for more than 4 frames in a row |
+| The King of Fighters '95 | 5,000 frames | in step to the end, every picture compared the same: 4,880 of 4,992 frames' work RAM the same, none differing for more than 4 frames in a row |
+| The King of Fighters '96 | 5,000 frames | in step to the end, every picture compared the same: 4,746 of 4,992 frames' work RAM the same, none differing for more than 7 frames in a row |
 | The King of Fighters '97 | 10,000 frames | in step to the end |
 | The King of Fighters '98 | fight run | in step to the end |
 | The King of Fighters 2002 | 6,000 frames | in step to the end, every picture compared the same |
@@ -59,6 +63,7 @@ Fight runs from power-on against the core:
 | Samurai Shodown V Special | 5,500 frames | in step to the end, every picture compared the same: 5,174 of 5,508 frames' work RAM the same, none differing for more than 3 frames in a row |
 | Neo Turf Masters | 6,000 frames | in step to the end, every picture compared the same: 5,199 of 5,992 frames' work RAM the same, none differing for more than 6 frames in a row |
 | Neo Drift Out: New Technology | 6,000 frames | in step to the end, every picture compared the same: 5,050 of 5,992 frames' work RAM the same, none differing for more than 6 frames in a row |
+| Magical Drop III | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 4,632 of 6,000 frames' work RAM the same, none differing for more than 9 frames in a row (below) |
 
 "In step" means the two runs never part: the same random numbers, the same fight, the same rounds, from power-on to
 the end of the run. Nothing builds up and nothing drifts.
@@ -76,6 +81,12 @@ apart. The Last Blade 2's fight run, measured on main with every frame of work R
 Every difference is gone again within 3 frames (364 of the 402 within 1 frame), and most are a single byte. Those
 bytes are return addresses and work part way through being written: one to three frames later
 the memory is the core's again. That is being worked on until every frame is the same.
+
+Magical Drop III shows a larger one, not explained yet. A match's update takes it more than a frame, so the memory is
+read part way through the work, and the port is then about 5,000 cycles further on than the core (the median of 1,096
+frames; 6,366 at most; a frame is 202,752). It does not grow over the run, and both finish each update in the same
+frame, so the pictures and the game are the same. A heavier moment that only just misses a frame on the board could
+come out a frame early here.
 
 ## The translated code is the interpreter, exactly
 

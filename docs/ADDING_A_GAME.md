@@ -94,8 +94,8 @@ A puzzle game played against an opponent uses it too (`games/magdrop3` is the fi
 | Court / stage select (`Start at court` + **Begin at the stage**) | `stages`, `start` hook (reading `sports::TargetStage`), `stage`, `unseenTo` |
 | Match replays (`Keep my matches`, frame-by-frame playback, take over either player) and online first-to sets | `playing`, `lives`, `round`, `match`, `givenToPerson` |
 | Practice aids (`Training mode`: **Infinite time**, **Endless set**) | `infiniteTime`, `endlessSet` |
-| Other practice aids, the game's own (**Endless quota**, **Lines wait**) | `aids` |
-| Hit boxes with customisable colours (`Training mode → Hit boxes`) | `boxes`, `boxKinds` (`runtime/hit_boxes.h`) |
+| Other practice aids, the game's own (**Endless quota**, **Lines wait**, **Super shots always ready**) | `aids` |
+| Hit boxes with customisable colours (`Training mode → Hit boxes`) | `boxes`, `boxKinds` (`runtime/hit_boxes.h`), `boxNames` (the kinds in the sport's own words) |
 
 ### Other genres
 
@@ -162,6 +162,8 @@ cart               the chips undone at load: "garou" (SMA + CMC42), "kof98", "ma
 sprite_check       for CMC sprites: the CRC-32 of the decrypted 4 KB slice 64 KB before the sprites' end. The key
                    itself is never stored: it is found at load by trying all 256 (machine/neogeo_cart.cpp CmcSolveKey)
 port_wait = 1      the cartridge's PWAIT, only where romsets.xml gives p_wait and the core comparison agrees
+rom_wait = 1       the cartridge's ROMWAIT (rom_wait there): a cycle on each word read at 000000-0FFFFF, the code's own
+                   words too. The translator counts it into the code it makes: translate again after changing it
 ```
 
 Comment each value the way the others do: what it is and how you know it. The file is read as `key = value`, `#`
@@ -216,6 +218,7 @@ was found (the routine's address that reads or writes it), as `games/kof2002/src
 | `clockValue`, `holdClock` | the round's clock, held | hold only once the round has set it |
 | `act` | Free, Busy, Hit, Guard this frame | frame data, the frame meter and the dummy's answers need it |
 | `boxes`, `boxKinds` | every box the game tests now, with owner and kind | KOF-engine games use `fight::KofBoxes`/`ReadKofBoxes` |
+| `landed` | the fighter's attack landed this frame | only where the attack's box stays set as it lands (KOF '94); else it is found by the box going |
 | `start` | adds the hook at the game's box test routine: `AddHook(addr, "boxes tested", fight::BoxesTested)` | read at the test, or a first-frame hit is never seen |
 | `zoom` | the camera's scale and fixed point | only games that zoom (LB2, WW7); then also `tools/check_zoom*.{sh,py}` |
 | `selecting`, `chosen` | at the select screen; a side has made its whole choice | player 1 then chooses for player 2 |

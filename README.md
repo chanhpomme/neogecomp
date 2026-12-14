@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the nineteen games, and many more coming](docs/screenshots/titles.png)
+![The title screens of the twenty-three games, and many more coming](docs/screenshots/titles.png)
 
-> **Status: early beta.** All nineteen games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All twenty-three games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in Metal Slug), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -41,6 +41,9 @@ more.
 
 | Game | Year | Made by | ROM set |
 | --- | --- | --- | --- |
+| **The King of Fighters '94** | 1994 | SNK | `kof94` |
+| **The King of Fighters '95** | 1995 | SNK | `kof95` |
+| **The King of Fighters '96** | 1996 | SNK | `kof96` |
 | **The King of Fighters '97** | 1997 | SNK | `kof97` |
 | **The King of Fighters '98: The Slugfest** | 1998 | SNK | `kof98` |
 | **The King of Fighters 2002** | 2002 | Eolith, Playmore | `kof2002` |
@@ -59,6 +62,7 @@ more.
 | **Shock Troopers** | 1997 | Saurus | `shocktro` |
 | **Metal Slug** | 1996 | Nazca, SNK | `mslug` |
 | **Windjammers** | 1994 | Data East | `wjammers` |
+| **Street Hoop** | 1994 | Data East | `strhoop` |
 | **Magical Drop III** | 1997 | Data East | `magdrop3` |
 | **MANY MORE TO COME** | 19XX | SNK | `xxxxxx` |
 
@@ -76,8 +80,8 @@ training session's select screen: endless rounds, the clock stopped, life and po
 work as in the game, the team order, the fighting style and the like included.
 
 - **Hit boxes**: hurt, attack, guard, push and throw boxes, and projectiles', read as each game's own collision test
-  reads them (Last Blade 2, Garou, Waku Waku 7, Breakers Revenge, Matrimelee and the Samurai Shodowns have no throw boxes: they
-  test distances). They stay on the fighters as Last Blade 2's, Waku Waku 7's and the Samurai Shodowns' cameras zoom.
+  reads them (KOF '94 and '95, Last Blade 2, Garou, Waku Waku 7, Breakers Revenge, Matrimelee and the Samurai Shodowns have no throw
+  boxes: they test distances). They stay on the fighters as Last Blade 2's, Waku Waku 7's and the Samurai Shodowns' cameras zoom.
 - **Frame data** (startup, active, recovery, advantage) with a **frame meter**, **input history**, an **input display**
   and a **combo and damage readout**.
 - **A dummy** that stands, crouches or jumps, guards (always, after the first hit, at random, the first hit only),

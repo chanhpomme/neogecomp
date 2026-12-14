@@ -338,6 +338,31 @@ const std::vector<recomp::FeatureInfo> &AllFeatures() {
         for (const GadgetFeature &g : GadgetFeatures()) {
             list.push_back({g.name, kGadgetsPage, g.title, g.description, 0, {}});
         }
+#ifndef __ANDROID__
+        // (port/side_art.h: what fills the space beside the picture. No game here has pictures of its own made for it yet,
+        // game.cfg's side_art_N: its covers, recomp-common/game_covers.h, or a blur of the game. Kept by name)
+        list.push_back({"side_art", kSideArtPage, "Side art",
+                        "What fills the space beside the picture in a wide window: the game's cover, or a blur of the game "
+                        "itself. On: one each side. Split: one cover across both sides, its left half on the left and its right "
+                        "half on the right. Covers are the launcher's (Tools > Covers); your own left.png, right.png or split.png in "
+                        "side-art/ in the game's folder is shown instead. Blurred game: each side shows the game's own picture as it "
+                        "plays, enlarged to cover the side, blurred and dimmed (drawn by the graphics card, nothing read back: no "
+                        "lag). With the gadgets on too, each picture fits below their panels.",
+                        0, {"Off", "On", "Split", "Blurred game"}, {"off", "on", "split", "blur"}});
+        // (how wide Blurred game's blur is: port/backdrop.h's BackdropDivisor; changed live, as Side art is)
+        list.push_back({"side_art_blur", kSideArtPage, "Side art blur",
+                        "With Side art on Blurred game: how blurred the sides are. Medium: the game still made out behind "
+                        "the blur. Light: half as blurred, the game plainer. Heavy: twice as blurred, its shapes soft.",
+                        0, {"Medium", "Light", "Heavy"}});
+        list.push_back({"side_art_size", kSideArtPage, "Side art size",
+                        "Fit: each picture whole, as large as fits, over a blurred copy of itself. Fill: made as large as "
+                        "fills the side, cut where it is larger.",
+                        0, {"Fit", "Fill"}});
+        list.push_back({"side_art_picture", kSideArtPage, "Side art picture",
+                        "Cover: the cover the launcher shows for the game, on both sides. Two covers: its next cover on the right, "
+                        "where it has more than one.",
+                        0, {"Cover", "Two covers"}, {"cover", "covers"}});
+#endif
         list.insert(list.end(), ProgramFeatures().begin(), ProgramFeatures().end());
         // (the Replay viewer page's switch for each training readout the game has, as it is, in a category of its own: on or
         // off while a match is watched whatever the training page says; hit boxes and the input display on by default in the

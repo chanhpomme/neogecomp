@@ -809,6 +809,9 @@ namespace {
             after.clear();
             g_facts.boxes(b, after);
             w[kContact] = w[kTestedBits] & ~TestedBits(after) & (kOutAttack1 | kOutAttack2);
+            if (g_facts.landed) {
+                w[kContact] = (g_facts.landed(b, 0) ? kOutAttack1 : 0u) | (g_facts.landed(b, 1) ? kOutAttack2 : 0u);
+            }
             if ((w[kContact] & kOutAttack1) && !(g_facts.act && g_facts.act(b, 1) == Act::Hit)) {
                 w[kGuardedAt] = static_cast<uint32_t>(b.frame + 1);
             }
@@ -1135,14 +1138,14 @@ namespace {
     }
     void ReadKofObject(const KofBoxes &k, const Board &b, uint32_t block, bool projectile, int screenLeft, std::vector<HitBox> &out) {
         const uint8_t status = Byte(b, block + k.status);
-        const uint8_t owner = static_cast<uint8_t>(Byte(b, block + k.side) & 1);
+        const uint8_t owner = (Byte(b, block + k.side) & k.sideBit) != 0 ? 1 : 0;
         for (int n = 0; n < 4; n++) {
             if (!(status & (1u << n))) {
                 continue;
             }
-            // (an attack in the second slot is not one the game tests: left out, as the KOF hit box viewers do)
+            // (an attack in the second slot is not one the game tests, but KOF '94's: left out, as the KOF hit box viewers do)
             const uint8_t id = Byte(b, block + k.slots[n]);
-            if (n == 1 && id && id <= k.kinds.size() && k.kinds[id - 1] == HitBox::Attack) {
+            if (n == 1 && !k.secondAttacks && id && id <= k.kinds.size() && k.kinds[id - 1] == HitBox::Attack) {
                 continue;
             }
             ReadKofBox(k, b, block, k.slots[n], projectile, screenLeft, owner, out);

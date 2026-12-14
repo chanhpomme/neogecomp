@@ -59,6 +59,9 @@ struct Facts {
     void (*holdClock)(Board &b) = nullptr;
     // What the fighter is doing; none: frame data, the frame meter and the dummy's answers are left out
     Act (*act)(const Board &b, int player) = nullptr;
+    // Whether the fighter's own attack (no projectile) landed this frame, hit or guarded, where the game notes it. None: an
+    // attack the game tested and that is gone after the frame has landed (the games that clear its box as it lands)
+    bool (*landed)(const Board &b, int player) = nullptr;
     // Every box the game tests now, each with its owner (HitBox::owner)
     void (*boxes)(const Board &b, std::vector<HitBox> &out) = nullptr;
     // The picture's zoom, for the games that zoom out when the fighters part (the boxes are read as for the unzoomed
@@ -110,6 +113,8 @@ struct KofBoxes {
     std::vector<HitBox::Kind> kinds; // (each id's kind, from 1)
     uint32_t projectiles = 0;        // (a list of words: each the low half of an object's place, 0 at its end)
     int projectileCount = 16;
+    uint8_t sideBit = 1;        // (the bit of the side byte set for the owner numbered 1; KOF '94 numbers its sides 1 and 2)
+    bool secondAttacks = false; // (an attack in the second slot is tested too: KOF '94's test goes through all four)
 };
 void ReadKofBoxes(const KofBoxes &k, const Board &b, std::vector<HitBox> &out);
 unsigned KofBoxKinds(const KofBoxes &k);
