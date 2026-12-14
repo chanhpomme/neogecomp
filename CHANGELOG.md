@@ -2,13 +2,15 @@
 
 ## Unreleased
 
-- **Custom soundtrack**: The King of Fighters '96's `songs.txt` lists its songs by title (a file can be named
-  `esaka.flac` as well as `21.flac`)
+- **The Last Blade** (`lastblad`), with the full training mode, match replays, a custom soundtrack and online play: player 1
+  picks both characters and their Power or Speed, hit boxes on the fighters at every zoom, frame data, the power gauge
+  kept full, and Coin taking over the computer's side of a replay
+- **Custom soundtrack**: `songs.txt` lists the songs by title in every game but The Last Blade (a file can be named
+  `esaka.flac` as well as `21.flac`). A few pieces no title could be settled for are listed as untitled, with their length
 - Fixed: a custom song went silent a second or so into a round in the games with SNK's sound driver, where the board's
   music plays on
 - Fixed: with a custom soundtrack on, a fighter's voice or a sound effect could be taken for a piece of music and start,
-  restart or stop a song (KOF '94 to '98, Garou, Kizuna Encounter, Art of Fighting 3, Samurai Shodown II, Shock Troopers,
-  Waku Waku 7 and Magical Drop III)
+  restart or stop a song (the games with SNK's sound driver)
 
 ## 0.2.0-beta.1
 

@@ -15,9 +15,10 @@ shuffled** for a random order.
 
 **To replace particular songs** instead, name each file after the hexadecimal song number it replaces (`21.flac`,
 `2A.ogg`, `30.mp3`). The game writes the list of every music song it finds as `songs.txt` into the folder whenever it
-starts with the soundtrack on, with the songs' titles where they are known (The King of Fighters '96 so far): there a
-file can go by the song's short name instead (`esaka.flac`). Once one file is named for a song, the folder works this way: a song you have no file
-for plays as the board has it, and other files are left alone.
+starts with the soundtrack on, with the songs' titles (every game but The Last Blade): there a file can go by the
+song's short name instead (`esaka.flac`). The titles are VGMRips', matched to the numbers by each song's length and by
+the screens it plays on; a few pieces are listed as untitled, with their length. Once one file is named for a song, the
+folder works this way: a song you have no file for plays as the board has it, and other files are left alone.
 
 For files with other names, loops and loudness, put `soundtrack.ini` in the folder:
 

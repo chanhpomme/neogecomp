@@ -9,6 +9,7 @@
 // on by the debug byte 10007D) and its round loop (1DE6A).
 #include "../../../runtime/fight.h"
 #include "../../../runtime/native68k.h"
+#include "songs.h"
 
 namespace neogecomp {
 
@@ -211,6 +212,9 @@ const Game &ThisGame() {
     static const Game game = [] {
         Game g = fight::MakeGame(Facts());
         g.soundtrack = {Soundtrack::Driver::SnkTable, 0x63E5, 0x00, 0, 0, 0x20, 0x0A};
+        // (the driver takes the byte after each of these as a voice's or a sound's number or a setting, not as music)
+        g.soundtrack.paramCmds = 1u << 0x0E | 1u << 0x14 | 1u << 0x15 | 1u << 0x18 | 1u << 0x19 | 1u << 0x1A | 1u << 0x1B | 1u << 0x1C;
+        g.songs = GameSongs();
         return g;
     }();
     return game;

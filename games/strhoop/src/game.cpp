@@ -24,6 +24,7 @@
 //                     (across, down the court, height), its half sizes, what it does and what is done to it
 #include "../../../runtime/native68k.h"
 #include "../../../runtime/sports.h"
+#include "songs.h"
 
 namespace neogecomp {
 
@@ -221,6 +222,7 @@ const Game &ThisGame() {
         Game g = sports::MakeGame(Facts());
         // Data East's driver, as Windjammers has it: the music's table at M1 7100 (read at 0x186F)
         g.soundtrack = {Soundtrack::Driver::DataEast, 0x7100, 0, 0, 0, 0x15, 0};
+        g.songs = GameSongs();
         return g;
     }();
     return game;
