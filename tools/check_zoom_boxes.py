@@ -49,6 +49,18 @@ GAMES = {
         # (its shadow: one chain of sprites, whose first goes blank as it shrinks: the row's place is the chain's)
         shadow_head=True,
         zoom=lambda m: m[0xE57A]),
+    # (the fighters' blocks: a long each at 10AC98; in one, +18 x, +20 height, +142 1 while free; the camera's x and rise
+    # at 10AC20 and 10AC24; the zoom at 10AC28)
+    'lastblad': dict(
+        x=lambda m, p: word(m, long(m, 0x10AC98 + 4 * p) + 0x18),
+        camera=lambda m: word(m, 0x10AC20),
+        standing=lambda m, p: word(m, long(m, 0x10AC98 + 4 * p) + 0x20) == 0 and m[(long(m, 0x10AC98 + 4 * p) + 0x142) & 0xFFFF] == 1,
+        rise=lambda m: word(m, 0x10AC24),
+        shadow_head=True,
+        # (a jump's landing raises dust, a row of sprites like a shadow: a row is a fighter's only within 30 pixels of where
+        # its own, 40 before its place, is as zoomed about the picture's middle)
+        window=30, at=lambda place, zoom: 160 + (place - 40 - 160) * (zoom + 1) / 256,
+        zoom=lambda m: m[0xAC28]),
     # (the fighters' blocks at 100100, 0x140 apart: +04 x and +08 height (longs, 1/256 pixels), +1A what it is doing; the
     # screen's left and right edges in the stage at 106C68 and 106C6A, 320 apart at full size; no camera rise)
     'wakuwak7': dict(

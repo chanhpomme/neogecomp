@@ -54,6 +54,7 @@ Fight runs from power-on against the core:
 | The King of Fighters '97 | 10,000 frames | in step to the end |
 | The King of Fighters '98 | fight run | in step to the end |
 | The King of Fighters 2002 | 6,000 frames | in step to the end, every picture compared the same |
+| The Last Blade | 5,000 frames | in step to the end, every picture compared the same (25): 4,885 of 4,992 frames' work RAM the same, none differing for more than 4 frames in a row |
 | The Last Blade 2 | 6,000 frames | in step to the end: 5,548 of 5,992 frames' work RAM the same, none differing for more than 3 frames in a row |
 | Garou: Mark of the Wolves | 6,000 frames | in step to the end |
 | Waku Waku 7 | 6,000 frames | in step to the end |
