@@ -124,14 +124,22 @@ public:
     static constexpr uint64_t kFrameCycles = kLineCycles * NeoVideo::kLines;
     static constexpr double kFramesPerSecond = static_cast<double>(kCpuHz) / static_cast<double>(kFrameCycles);
     static constexpr uint64_t kFrameNanoseconds = 16896000; // (202,752 cycles at 12 MHz)
-    // The 68000's speed relative to the board's 12 MHz (1: arcade perfect; kOverclock: the Slowdown feature's "None
-    // (overclocked)", eliminating slowdown while video, sound, raster timer and clock stay at the board's 12 MHz rate)
-    static constexpr int kOverclock = 4;
-    int cpuSpeed = 1;
+    // The 68000's speed relative to the board's 12 MHz (1: arcade perfect; more, the Slowdown feature's 2 and 4: no
+    // slowdown, while video, sound, raster timer and clock stay at the board's 12 MHz rate).
+    // A program that has left the watchdog alone since before this frame runs at the board's speed whatever is chosen:
+    // ten of the games (KOF '98 among them) look for a copied board at their first power on by counting to 200,000 with
+    // the watchdog unfed, some 18 frames on the board, which resets it long before the end. At 4x the count ended first,
+    // the game noted a copy in the battery RAM (kCopyNote) and showed its warning at every start from then on. From
+    // the board's own state only, so that a state put back or a match online goes the same way
+    int cpuSpeed = 1; // (this frame's)
     void SetCpuSpeed(int speed) {
-        cpuSpeed = speed > 1 ? speed : 1;
-        SetWaits();
+        m_chosenSpeed = speed > 1 ? speed : 1;
+        ApplySpeed();
     }
+    // A copy noted that way (by a version before this was so) taken out of the battery RAM, where a board that passed
+    // has 0. True if there was one
+    static constexpr uint32_t kCopyNote = 0x100; // (D00100, the word)
+    bool ClearCopyNote();
     // The watchdog (NEO-B1, as the MiSTer core has it): it counts BNKB's rises, at line 16, unless written; 8 unfed rises
     // hold the 68000 in reset, 8 more let it go (the board sim's KOF '97 first boot: the port 8 frames behind it, the
     // power-on reset's, before and after)
@@ -239,6 +247,14 @@ private:
     // advances by cpuSpeed * board cycles when overclocked so sound, video, raster timer and RTC stay at 12 MHz)
     uint64_t m_cpuFrameStart = 0, m_cpuLineStart = 0;
     int m_activeCpuSpeed = 1;
+    int m_chosenSpeed = 1; // (SetCpuSpeed's)
+    void ApplySpeed() {
+        const int speed = l.watchdogEdges ? 1 : m_chosenSpeed;
+        if (speed != cpuSpeed) {
+            cpuSpeed = speed;
+            SetWaits();
+        }
+    }
     // CPU state sampled at the end of line 238, compared at the end of line 239 (just before VBlank) to detect whether
     // the 68000 is idling in a VBlank wait loop or still busy (slowdown)
     uint32_t m_preBlankPc = 0;

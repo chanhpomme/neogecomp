@@ -484,7 +484,17 @@ void NeoGeo::RunLine(int line) {
     }
 }
 
+bool NeoGeo::ClearCopyNote() {
+    if (backup[kCopyNote] != 0 || backup[kCopyNote + 1] != 1) {
+        return false;
+    }
+    backup[kCopyNote + 1] = 0;
+    backupChanged = true;
+    return true;
+}
+
 void NeoGeo::RunFrame() {
+    ApplySpeed();
     const int speed = std::max(cpuSpeed, 1);
     frameLate = false;
     for (int line = 0; line < NeoVideo::kLines; line++) {

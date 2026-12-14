@@ -172,9 +172,8 @@ namespace {
              0, {"Off", "On", "On, with the host's time"}},
             {"slowdown", "Game", "Slowdown",
              "Arcade perfect: the board's 12 MHz 68000, slowing down exactly where the board does. None (2x, 24 MHz): "
-             "overclocks the 68000 to twice the board's speed, eliminating slowdown in most games while keeping "
-             "compatibility with boot checks. None (4x, 48 MHz): four times the board's speed for the heaviest scenes; "
-             "a few games' boot checks may not like 4x. Not arcade accurate.",
+             "runs the 68000 at twice the board's speed, which ends the slowdown in most games. None (4x, 48 MHz): four "
+             "times the board's speed, for the heaviest scenes. Not arcade accurate.",
              0, {"Arcade perfect", "None (2x, 24 MHz)", "None (4x, 48 MHz)"}},
             {"online_ping", "Online", "Ping",
              "In an online match, at the bottom of the picture: the time a packet takes to the other player's machine and back.",

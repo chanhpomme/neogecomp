@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Slowdown off no longer locks games on "This ROM cartridge is for use with original SNK boards only"**: ten games
+  (KOF '96, '97 and '98, Garou, both Last Blades, Art of Fighting 3, Kizuna Encounter, Samurai Shodown V Special and
+  Matrimelee) check for a copied board the first time they start, and with Slowdown on None that check failed and the
+  warning came back at every start. A game already locked on it starts again by itself, its scores and settings kept
+- **Slowdown: None (2x) is now 2x**; it ran at 4x, as None (4x) does
 - **The Last Blade** (`lastblad`), with the full training mode, match replays, a custom soundtrack and online play: player 1
   picks both characters and their Power or Speed, hit boxes on the fighters at every zoom, frame data, the power gauge
   kept full, and Coin taking over the computer's side of a replay
