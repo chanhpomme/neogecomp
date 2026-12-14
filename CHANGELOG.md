@@ -7,6 +7,8 @@
   Matrimelee) check for a copied board the first time they start, and with Slowdown on None that check failed and the
   warning came back at every start. A game already locked on it starts again by itself, its scores and settings kept
 - **Slowdown: None (2x) is now 2x**; it ran at 4x, as None (4x) does
+- **Your own cheats**: the games read FinalBurn Neo's and MAME's cheat files (and Nebula's), put in a `cheats` folder, and
+  list them on the in-game menu's Cheats tab, each off until you switch it on ([how](docs/CHEATS.md), #47)
 - **The Last Blade** (`lastblad`), with the full training mode, match replays, a custom soundtrack and online play: player 1
   picks both characters and their Power or Speed, hit boxes on the fighters at every zoom, frame data, the power gauge
   kept full, and Coin taking over the computer's side of a replay

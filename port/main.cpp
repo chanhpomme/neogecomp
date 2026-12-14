@@ -59,6 +59,7 @@
 #include "gadgets.h"
 #include "side_art.h"
 #include "touch.h"
+#include "user_cheats.h"
 #include "video_record.h"
 #ifdef __ANDROID__
 #include "android.h"
@@ -82,6 +83,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -306,6 +308,61 @@ OwnShaderFolders OwnShaderFoldersOf(const std::string &settingsPath) {
     }
     const std::filesystem::path folder = recomp::shaders::PathOf(settingsPath).parent_path();
     return {recomp::shaders::GameFolder(folder), recomp::shaders::SharedFolder(folder, kLauncherName)};
+}
+
+// The player's own cheats (port/user_cheats.h), for the set this program plays: files in the cheats folder every game
+// shares, in the launcher's folder (made, so that it is there to be found), and in this game's own, beside its
+// settings.ini, which come first. Their rows are the program's own features, on the Cheats page
+neogecomp::cheats::InPlay g_userCheats;
+std::vector<std::string> g_userCheatNames; // (each one's feature)
+
+void LoadUserCheats(const std::string &settingsPath) {
+    if (settingsPath.empty()) {
+        return;
+    }
+    const std::filesystem::path own = recomp::shaders::PathOf(settingsPath).parent_path() / "cheats";
+    std::filesystem::path shared = recomp::shaders::SharedFolder(own.parent_path(), kLauncherName);
+    if (!shared.empty()) {
+        shared = shared.parent_path() / "cheats";
+        std::error_code error;
+        if (std::filesystem::is_directory(shared.parent_path(), error)) {
+            std::filesystem::create_directory(shared, error);
+        }
+    }
+    const std::string set = GameConfigValue("rom_set").empty() ? GameConfigValue("id") : GameConfigValue("rom_set");
+    std::vector<std::string> log;
+    g_userCheats.Set(neogecomp::cheats::ReadFolders({own, shared}, set, log));
+    for (const std::string &line : log) {
+        fprintf(stderr, "cheats: %s\n", line.c_str());
+    }
+    std::vector<recomp::FeatureInfo> rows;
+    std::set<std::string> taken;
+    for (const neogecomp::cheats::Cheat &cheat : g_userCheats.Cheats()) {
+        // (kept in settings.ini by its title's letters and digits)
+        std::string base = "user_";
+        for (const char c : cheat.title) {
+            if (isalnum(static_cast<unsigned char>(c))) {
+                base += static_cast<char>(tolower(static_cast<unsigned char>(c)));
+            } else if (base.back() != '_') {
+                base += '_';
+            }
+        }
+        std::string name = base;
+        for (int n = 2; !taken.insert(name).second; n++) {
+            name = base + "_" + std::to_string(n);
+        }
+        g_userCheatNames.push_back(name);
+        std::vector<std::string> choices;
+        if (cheat.choices.size() > 1) {
+            choices.push_back("Off");
+            for (const neogecomp::cheats::Choice &choice : cheat.choices) {
+                choices.push_back(choice.label);
+            }
+        }
+        // (one that does its work once, as it is chosen, is off again the next time the game starts)
+        rows.push_back({name, recomp::layout::kCheats, cheat.title, cheat.description, cheat.Once() ? +recomp::kFeatureSession : 0u, choices});
+    }
+    AddProgramFeatures(std::move(rows));
 }
 
 // The port's own shaders: beside the program, or in a macOS app its Resources; NEOGECOMP_SHADERS for another folder
@@ -791,6 +848,9 @@ int main(int argc, char **argv) {
     if (port::kInterpretedBuild) {
         fprintf(stderr, "%s\n", port::kInterpretedLog); // (the game runs on the interpreters: port/build_note.h)
     }
+    if (sideArtOut.empty() && !sideArtHere && !titleHere) {
+        LoadUserCheats(settingsPath); // (before the features are first asked for)
+    }
     GameConfig config;
     std::string error;
     auto board = std::make_unique<Board>();
@@ -1157,6 +1217,24 @@ int main(int argc, char **argv) {
         }
         if (ThisGame().beforeFrame) {
             ThisGame().beforeFrame(*board, hooked());
+        }
+        // (the player's own cheats: never in an online match, nor in a Score attack; and not before the BIOS has the game
+        // running, its mode at 10FD80 being 82 then in every game: the board and then the game test the work RAM as they
+        // start, and a value held in it would fail the test and stop the game there)
+        if (!g_userCheatNames.empty() && board->ram[0xFD80] == 0x82 && !scoresOff && !(ThisGame().noCheats && ThisGame().noCheats(*board))) {
+            static const std::vector<size_t> at = [] {
+                std::vector<size_t> places;
+                for (const std::string &name : g_userCheatNames) {
+                    places.push_back(FeatureIndex(name));
+                }
+                return places;
+            }();
+            static std::vector<int> chosen;
+            chosen.clear();
+            for (const size_t i : at) {
+                chosen.push_back(i < features.size() ? features[i] : 0);
+            }
+            g_userCheats.BeforeFrame(board->ram.data(), board->frame, chosen);
         }
     };
     auto saveScores = [&]() {
