@@ -42,7 +42,8 @@ void Soundtrack::FindMusic(const std::vector<uint8_t> &m1, const Config &config)
             break;
         }
         const uint32_t base = static_cast<uint32_t>(m1[config.table]) | (static_cast<uint32_t>(m1[config.table + 1]) << 8);
-        for (uint32_t cmd = 0x20; cmd < 0x80; cmd++) {
+        const uint32_t below = config.musicBelow ? config.musicBelow : 0x80;
+        for (uint32_t cmd = 0x20; cmd < below; cmd++) {
             const uint32_t at = base + (cmd - 0x20) * 4;
             if (at + 3 > m1.size()) {
                 break;

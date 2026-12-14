@@ -6,6 +6,7 @@
 
 #include "hit_boxes.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <string>
@@ -25,6 +26,10 @@ namespace {
         kInfLives,
         kInfBombs,
         kInfTime,
+        kStartPoint,
+        kStartWeapon,
+        kInfAmmo,
+        kCallVehicle,
         kFeatures
     };
     int g_at[kFeatures];
@@ -44,6 +49,8 @@ namespace {
         kBossSkipActive,  // 1 while running unseen through a stage to reach its boss
         kLastStagePlus,   // last stage seen + 1 (so Straight to the boss runs once per stage entry)
         kProtected,       // 1 while invincible (cheat on or running unseen to boss)
+        kPointPlus,       // Start in the stage at: the place chosen (Facts::points) + 1, or 0 for its beginning
+        kWeaponPlus,      // First weapon chosen + 1, or 0 for the game's own
         kWords
     };
     static_assert(kWords <= 64, "Board::featureWords holds 64");
@@ -130,9 +137,34 @@ namespace {
         g_pending = Pending::None;
     }
 
+    // Whether a place further into the stage is chosen (its boss, or one of its checkpoints), and whether it is reached
+    bool WantsPoint(const std::vector<int> &values) {
+        return g_facts.atPoint ? Value(values, kStartPoint) > 0 : g_facts.bossOn && Value(values, kToBoss) > 0;
+    }
+    bool AtPoint(const Board &b, const std::vector<int> &values) {
+        return g_facts.atPoint ? g_facts.atPoint(b, Value(values, kStartPoint) - 1) : g_facts.bossOn(b);
+    }
+    // Each stage, as it begins, is run on to the place chosen. Nothing but the board and the features decides it, before
+    // each frame, so that online play and replays go alike
+    void UpdateSkip(Board &b, const std::vector<int> &values) {
+        if (!WantsPoint(values) || !g_facts.inStage || !g_facts.stage || !g_facts.inStage(b)) {
+            b.featureWords[kBossSkipActive] = 0;
+            b.featureWords[kLastStagePlus] = 0;
+            return;
+        }
+        const uint32_t stageKey = static_cast<uint32_t>(g_facts.stage(b) + 1);
+        if (b.featureWords[kLastStagePlus] != stageKey) {
+            b.featureWords[kLastStagePlus] = stageKey;
+            b.featureWords[kBossSkipActive] = 1;
+        }
+        if (b.featureWords[kBossSkipActive] && AtPoint(b, values)) {
+            b.featureWords[kBossSkipActive] = 0;
+        }
+    }
+
     int OnUnseen(Board &b, const std::vector<int> &values) {
         const bool scoreAttack = b.featureWords[kScoreAttack] != 0;
-        const bool toBoss = !scoreAttack && g_facts.bossOn && Value(values, kToBoss) > 0;
+        const bool toPoint = !scoreAttack && WantsPoint(values);
         if (b.featureWords[kUnseenActive] && g_facts.unseenTo) {
             int target = -1;
             if (!scoreAttack) {
@@ -140,46 +172,17 @@ namespace {
                 target = chosen > 0 ? chosen - 1 : 0;
                 b.featureWords[kTargetStagePlus] = static_cast<uint32_t>(target + 1);
             }
-            b.featureWords[kProtected] = toBoss ? 1u : 0u;
-            const int bits = g_facts.unseenTo(b, target, toBoss);
-            if (bits < 0) {
-                b.featureWords[kUnseenActive] = 0;
-                if (!scoreAttack && g_facts.stage) {
-                    const int s = g_facts.stage(b);
-                    if (s >= 0) {
-                        b.featureWords[kLastStagePlus] = static_cast<uint32_t>(s + 1);
-                    }
-                }
-                return -1;
+            b.featureWords[kProtected] = toPoint ? 1u : 0u;
+            const int bits = g_facts.unseenTo(b, target, toPoint && !g_facts.atPoint);
+            if (bits >= 0) {
+                return bits;
             }
-            return bits;
-        }
-        // Straight to the boss during normal play: once a stage begins, fast-forward unseen & protected until bossOn()
-        if (toBoss && g_facts.inStage && g_facts.stage) {
-            const bool inStage = g_facts.inStage(b);
-            const int curStage = inStage ? g_facts.stage(b) : -1;
-            if (!inStage) {
-                b.featureWords[kBossSkipActive] = 0;
-                b.featureWords[kLastStagePlus] = 0;
-                return -1;
-            }
-            const uint32_t stageKey = static_cast<uint32_t>(curStage + 1);
-            if (b.featureWords[kLastStagePlus] != stageKey) {
-                b.featureWords[kLastStagePlus] = stageKey;
-                if (!g_facts.bossOn(b)) {
-                    b.featureWords[kBossSkipActive] = 1;
-                }
-            }
-            if (b.featureWords[kBossSkipActive]) {
-                if (g_facts.bossOn(b)) {
-                    b.featureWords[kBossSkipActive] = 0;
-                    return -1;
-                }
-                b.featureWords[kProtected] = 1;
-                return 0;
+            b.featureWords[kUnseenActive] = 0;
+            if (!scoreAttack) {
+                UpdateSkip(b, values); // (and on from the stage's beginning, still unseen)
             }
         }
-        return -1;
+        return toPoint && b.featureWords[kBossSkipActive] && !AtPoint(b, values) ? 0 : -1;
     }
 
     void OnBeforeFrame(Board &b, const std::vector<int> &values) {
@@ -188,6 +191,9 @@ namespace {
             b.dips |= 0x40u;
             b.featureWords[kTargetStagePlus] = 0;
             b.featureWords[kProtected] = 0;
+            b.featureWords[kBossSkipActive] = 0;
+            b.featureWords[kPointPlus] = 0;
+            b.featureWords[kWeaponPlus] = 0;
             if (g_facts.invincible) {
                 g_facts.invincible(b, false);
             }
@@ -213,8 +219,12 @@ namespace {
             b.featureWords[kTargetStagePlus] = chosen > 0 ? static_cast<uint32_t>(chosen) : 0u;
         }
 
-        const bool skippingToBoss =
-            (b.featureWords[kUnseenActive] && g_facts.bossOn && Value(values, kToBoss) > 0) || b.featureWords[kBossSkipActive] != 0;
+        if (!b.featureWords[kUnseenActive]) {
+            UpdateSkip(b, values);
+        }
+        b.featureWords[kPointPlus] = static_cast<uint32_t>(std::max(Value(values, kStartPoint), 0));
+        b.featureWords[kWeaponPlus] = static_cast<uint32_t>(std::max(Value(values, kStartWeapon), 0));
+        const bool skippingToBoss = (b.featureWords[kUnseenActive] && WantsPoint(values)) || b.featureWords[kBossSkipActive] != 0;
         const bool inv = skippingToBoss || Value(values, kInvincible) > 0;
         b.featureWords[kProtected] = inv ? 1u : 0u;
 
@@ -232,6 +242,14 @@ namespace {
         }
         if ((skippingToBoss || Value(values, kInfTime) > 0) && g_facts.infiniteTime) {
             g_facts.infiniteTime(b);
+        }
+        if (Value(values, kInfAmmo) > 0 && g_facts.infiniteAmmo) {
+            g_facts.infiniteAmmo(b);
+        }
+        for (int side = 0; side < 2 && Value(values, kCallVehicle) > 0 && !skippingToBoss; side++) {
+            if (g_facts.inStage(b) && g_facts.asks(b, side)) {
+                g_facts.callVehicle(b, side);
+            }
         }
     }
 
@@ -297,6 +315,18 @@ bool Protected(const Board &b) {
     return b.featureWords[kProtected] != 0;
 }
 
+int SkippingTo(const Board &b) {
+    return b.featureWords[kBossSkipActive] ? static_cast<int>(b.featureWords[kPointPlus]) - 1 : -1;
+}
+
+bool PointAhead(const Board &b) {
+    return b.featureWords[kPointPlus] != 0 && (b.featureWords[kBossSkipActive] != 0 || b.featureWords[kLastStagePlus] == 0);
+}
+
+int StartWeapon(const Board &b) {
+    return static_cast<int>(b.featureWords[kWeaponPlus]) - 1;
+}
+
 Game MakeGame(const Facts &facts) {
     g_facts = facts;
     for (int &a : g_at) {
@@ -328,6 +358,29 @@ Game MakeGame(const Facts &facts) {
             {"straight_to_boss", kTrainingPage, "Straight to the boss",
              "Runs the stage unseen with your player out of harm and hands over control right as the stage's boss arrives.",
              0, {}});
+    }
+    if (facts.atPoint && !facts.points.empty()) {
+        std::vector<std::string> choices = {"Beginning"};
+        choices.insert(choices.end(), facts.points.begin(), facts.points.end());
+        add(kStartPoint,
+            {"start_point", kTrainingPage, "Start in the stage at",
+             "Every stage starts at its beginning, at a checkpoint further in, or at its boss: the way there is run unseen, "
+             "and you drop in as after a lost life. With Begin at the stage, jumps there now.",
+             recomp::kFeatureOwn, std::move(choices)});
+    }
+    if (!facts.weapons.empty()) {
+        std::vector<std::string> choices = {"The game's"};
+        choices.insert(choices.end(), facts.weapons.begin(), facts.weapons.end());
+        add(kStartWeapon,
+            {"start_weapon", "Cheats", "First weapon", "The weapon every life begins with.", recomp::kFeatureOwn, std::move(choices)});
+    }
+    if (facts.infiniteAmmo) {
+        add(kInfAmmo, {"infinite_ammo", "Cheats", "Infinite ammo", "Special weapons never run out.", 0, {}});
+    }
+    if (facts.callVehicle && facts.asks && facts.vehicle && facts.vehicleButton) {
+        add(kCallVehicle,
+            {"call_vehicle", "Cheats", std::string("Call the ") + facts.vehicle,
+             std::string(facts.vehicleButton) + " brings in the " + facts.vehicle + ", whenever there is none about.", 0, {}});
     }
     if (facts.boxes && facts.boxKinds) {
         const std::vector<recomp::FeatureInfo> boxFeatures = hitboxes::Features(facts.boxKinds);

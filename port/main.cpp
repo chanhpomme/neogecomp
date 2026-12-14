@@ -275,7 +275,9 @@ void MarkHitBoxes(port::Hud &hud, const Board &board, int degrees, const std::ve
             px1 = px0 + 3;
             py1 = py0 + 3;
         }
-        hud.Mark(px0, py0, px1, py1, fill[b.kind], edge[b.kind]);
+        uint32_t inside = fill[b.kind], outline = edge[b.kind];
+        hitboxes::StyleOf(b, inside, outline);
+        hud.Mark(px0, py0, px1, py1, inside, outline);
     }
 }
 
@@ -3323,13 +3325,15 @@ int main(int argc, char **argv) {
         // (the hit boxes the picture shows, in the board's pixels: each kind in its colour from the Hit boxes page)
         scene.boxes.clear();
         if (hitBoxesAt < features.size() && features[hitBoxesAt] && ThisGame().hitBoxes && boxesAllowed()) {
-            static const char *const kKinds[HitBox::kKinds] = {"hurt", "attack", "guard", "push", "throw", "throwable", "shot-hurt", "shot-attack"};
+            static const char *const kKinds[HitBox::kKinds] = {"hurt", "attack", "guard", "push", "throw", "throwable", "shot-hurt", "shot-attack",
+                                                                  "ship", "bullet", "body", "shot", "ground", "touch", "pickup", "zone"};
             for (const HitBox &b : ShownHitBoxes(*board)) {
                 uint32_t fill = 0, edge = 0;
                 const size_t at = b.kind < HitBox::kKinds ? FeatureIndex(hitboxes::Kind(b.kind).name) : features.size();
                 if (b.kind >= HitBox::kKinds || !hitboxes::Style(b.kind, at < features.size() ? features[at] : 0, fill, edge)) {
                     continue;
                 }
+                hitboxes::StyleOf(b, fill, edge);
                 port::SceneBox box;
                 box.player = -1;
                 box.kind = kKinds[b.kind];

@@ -166,8 +166,11 @@ public:
         m_to = pixels.data();
         m_toW = width;
         m_toH = height;
+        // (one over another: both show, and no outline is under a box)
         for (const MarkBox &m : m_marks) {
-            Box(m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0, Faded(m.fill, m_opacity.ink, 232, 254));
+            Tint(m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0, Faded(m.fill, m_opacity.ink, 232, 254));
+        }
+        for (const MarkBox &m : m_marks) {
             if (m.edge >> 24) {
                 const int t = 2; // (the outline's thickness)
                 Box(m.x0 - t, m.y0 - t, m.x1 - m.x0 + 2 * t, t, m.edge);
@@ -436,6 +439,22 @@ private:
     std::vector<uint32_t> m_upright, m_turned; // (the words upright, and turned: m_turn)
     uint32_t *m_to = nullptr;                  // (where Box draws, m_toW x m_toH)
     int m_toW = 0, m_toH = 0;
+    // A see-through box over what is drawn already (kept under 255, as PlateAlpha)
+    void Tint(int x, int y, int w, int h, uint32_t colour) {
+        const uint32_t a = colour >> 24;
+        for (int py = std::max(y, 0); a && py < std::min(y + h, m_toH); py++) {
+            for (int px = std::max(x, 0); px < std::min(x + w, m_toW); px++) {
+                uint32_t &to = m_to[static_cast<size_t>(py) * m_toW + px];
+                const uint32_t under = (to >> 24) * (255 - a) / 255, both = a + under;
+                if (!under) {
+                    to = colour;
+                    continue;
+                }
+                const auto mix = [&](int shift) { return (((colour >> shift) & 0xFF) * a + ((to >> shift) & 0xFF) * under) / both; };
+                to = std::min<uint32_t>(both, 254) << 24 | mix(16) << 16 | mix(8) << 8 | mix(0);
+            }
+        }
+    }
     void Box(int x, int y, int w, int h, uint32_t colour) {
         for (int py = std::max(y, 0); py < std::min(y + h, m_toH); py++) {
             for (int px = std::max(x, 0); px < std::min(x + w, m_toW); px++) {

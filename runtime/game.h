@@ -35,6 +35,10 @@ struct HitBox {
         Body,       // an enemy's body (collides with ship / takes player shots)
         Shot,       // a player shot's hit box
         Ground,     // a ground enemy's hurt box (can be shot, doesn't collide with ship)
+        // Run-and-gun boxes (runtime/runngun.h)
+        Touch,      // what a soldier, a vehicle and solid things meet with
+        Pickup,     // where a soldier takes an item or gets into a vehicle
+        Zone,       // where a soldier sets something off (an enemy's attack, their own knife)
         kKinds
     };
     float x0, y0, x1, y1; // (from its top left x0, y0 up to x1, y1: those not in it)
