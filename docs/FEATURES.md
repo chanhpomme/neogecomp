@@ -45,7 +45,8 @@ The smaller things the README leaves out:
 
 - **Start up card** (the launcher's Settings): for a computer that does nothing but play. The launcher opens when you
   sign in, full screen, straight into a game you choose, and the in-game menu's System tab can restart or shut the
-  computer down, so a pad or a stick is all it needs.
+  computer down, so a pad or a stick is all it needs. Each game also starts by itself from a command or a frontend:
+  [CABINET.md](CABINET.md).
 - **Portable mode**: a `portable.txt` beside the launcher keeps every setting, save and replay in a `user` folder
   beside it, for a copy on a drive you carry.
 - **Updates**: the launcher says when a newer release is out and updates itself.
