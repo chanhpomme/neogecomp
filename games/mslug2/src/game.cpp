@@ -39,7 +39,7 @@ namespace {
     constexpr uint32_t kMissionObject = 0x101344, kClock = 0x1013B4, kMission = 0x10C31E;
     constexpr uint32_t kBiosMode = 0x10FDAF, kBiosPlayer1 = 0x10FDB6, kBiosPlayer2 = 0x10FDB7;
     constexpr uint32_t kStatus[2] = {0x1011F4, 0x10129C}, kSoldier[2] = {0x101494, 0x10153C};
-    constexpr uint32_t kArms = 0x10C340, kScore1 = 0x10E86E, kVehicle[2] = {0x10E878, 0x10E89C};
+    constexpr uint32_t kArms = 0x10C340, kScore1 = 0x10E86E, kVehicle[2] = {0x10E882, 0x10E8A6};
     constexpr int kMissions = 6, kFullClock = 60, kFullArmour = 0x30, kFullShells = 10, kFullGrenades = 10, kFullLives = 2;
 
     // 08F6D4: the mission's object while the mission is played
@@ -76,6 +76,9 @@ namespace {
     int RomWord(const Board &b, uint32_t address) {
         return static_cast<int16_t>(Rom(b, address) << 8 | Rom(b, address + 1));
     }
+    uint32_t RomLong(const Board &b, uint32_t address) {
+        return static_cast<uint32_t>(static_cast<uint16_t>(RomWord(b, address))) << 16 | static_cast<uint16_t>(RomWord(b, address + 2));
+    }
 
     bool FirstMission(M68K &c) {
         Board &b = static_cast<Board &>(c.bus);
@@ -84,6 +87,47 @@ namespace {
             c.d[0] = (c.d[0] & 0xFFFF0000u) | static_cast<uint32_t>(want);
         }
         return false;
+    }
+
+    // ---- A vehicle on call ----
+    // A soldier coming into a mission in a vehicle has it made beside him (092EA8: the vehicle's first routine by its
+    // number, from the table at 092EF4: 1 the Slug, 2 the Camel Slug, 3 the Slugnoid, 4 the Slug Flyer; made by 2344
+    // under 0x1013EC, put where he is by 2FFA, then he is drawn, 99D74). Called, a soldier standing (093966, the routine's
+    // start) goes there that frame with the Slug's number: it stands empty where he is, to be jumped into, as one met in a
+    // mission. While riding, a player's word at 0x10E882 / 0x10E8A6 is the vehicle's (its address's low word)
+    constexpr uint32_t kStandingPc = 0x093966, kMakeVehiclePc = 0x092ED0, kVehicleFirst = 0x092EF4;
+    constexpr uint32_t kSlugNumber = 1, kSlugCode = 0x087BE8, kSlugCodeEnd = 0x088C40; // (the Slug's routines)
+    constexpr int kCalledWord = 32; // (Board::featureWords: 1 for each side whose call waits)
+    bool SlugAbout(const Board &b) {
+        for (uint32_t object = 0x1010A4; object < 0x105A00; object += 0xA8) {
+            const uint32_t at = Long(b, object);
+            if (at >= kSlugCode && at < kSlugCodeEnd) {
+                return true;
+            }
+        }
+        return false;
+    }
+    bool AsksForVehicle(const Board &b, int side) {
+        return Playing(b, side) && (Byte(b, side ? 0x10FD9D : 0x10FD97) & 0x80) != 0;
+    }
+    void CallVehicle(Board &b, int side) {
+        if (Word(b, kVehicle[side]) == 0 && !SlugAbout(b)) {
+            b.featureWords[kCalledWord + side] = 1;
+        }
+    }
+    bool Standing(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        const int side = c.a[6] == kSoldier[1] ? 1 : c.a[6] == kSoldier[0] ? 0 : -1;
+        if (side < 0 || !b.featureWords[kCalledWord + side]) {
+            return false;
+        }
+        b.featureWords[kCalledWord + side] = 0;
+        if (Word(b, kVehicle[side]) != 0 || !InStage(b) || SlugAbout(b)) {
+            return false;
+        }
+        c.d[0] = RomLong(b, kVehicleFirst + kSlugNumber * 4);
+        c.pc = kMakeVehiclePc;
+        return true;
     }
 
     // ---- Hit boxes ----
@@ -241,11 +285,12 @@ namespace {
         }
     }
 
+    // A vehicle's armour is its rider's word at +0x18 (0D42D8: 0x10 off it a hit; the vehicle's +0x4E is set from it)
     void InfiniteArmour(Board &b) {
         for (int side = 0; side < 2; side++) {
-            const uint32_t armour = kVehicle[side] + 0x23;
-            if (InStage(b) && Byte(b, armour) > 0 && Byte(b, armour) < kFullArmour) {
-                SetByte(b, armour, kFullArmour);
+            const uint32_t armour = kVehicle[side] + 0x18;
+            if (InStage(b) && Word(b, kVehicle[side]) != 0 && SWord(b, armour) > 0 && SWord(b, armour) < kFullArmour) {
+                SetWord(b, armour, kFullArmour);
             }
         }
     }
@@ -264,8 +309,8 @@ namespace {
             if (Playing(b, side) && Byte(b, kArms + 8 + static_cast<uint32_t>(side)) < kFullGrenades) {
                 SetByte(b, kArms + 8 + static_cast<uint32_t>(side), kFullGrenades);
             }
-            const uint32_t shells = kVehicle[side] + 0x29;
-            if (Byte(b, kVehicle[side] + 0x23) > 0 && Byte(b, shells) < kFullShells) {
+            const uint32_t shells = kVehicle[side] + 0x1F;
+            if (Word(b, kVehicle[side]) != 0 && Byte(b, shells) < kFullShells) {
                 SetByte(b, shells, kFullShells);
             }
         }
@@ -307,6 +352,7 @@ namespace {
                 AddHook(kNewLifePc, "new life", NewLife);
                 AddHook(kTestAttackPc, "attack tested", TestAttack);
                 AddHook(kTestPickupPc, "item tested", TestPickup);
+                AddHook(kStandingPc, "standing", Standing);
             }
         };
         f.stage = CurrentStage;
@@ -323,6 +369,10 @@ namespace {
         f.boxes = ReadBoxes;
         f.boxKinds = (1u << HitBox::Ship) | (1u << HitBox::Bullet) | (1u << HitBox::Body) | (1u << HitBox::Shot) |
                      (1u << HitBox::Pickup);
+        f.vehicle = "Slug";
+        f.vehicleButton = "D";
+        f.asks = AsksForVehicle;
+        f.callVehicle = CallVehicle;
         f.score = Score;
         return f;
     }
