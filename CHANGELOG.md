@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The mouse pointer hides while it is still**: two seconds after it last moved, in the game; it comes back as soon as
+  the mouse moves, and stays while the menu, the button setup or the CRT picture adjustment is open
 - **Slowdown off no longer locks games on "This ROM cartridge is for use with original SNK boards only"**: ten games
   (KOF '96, '97 and '98, Garou, both Last Blades, Art of Fighting 3, Kizuna Encounter, Samurai Shodown V Special and
   Matrimelee) check for a copied board the first time they start, and with Slowdown on None that check failed and the
