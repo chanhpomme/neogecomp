@@ -509,7 +509,18 @@ namespace {
             way = way == kRecords ? static_cast<Way>(w[kWayBefore]) : kRecords;
         } else if (taps == 1 && since > kTapWindow) {
             taps = 0;
-            way = (way == kReplays || way == kReplaysAny) ? static_cast<Way>(w[kWayBefore]) : kReplays;
+            if (way == kReplays || way == kReplaysAny) {
+                way = static_cast<Way>(w[kWayBefore]);
+            } else if (way == kRecords || Length(0) || Length(1) || Length(2)) { // (recording: stopped, and what it made played)
+                way = kReplays;
+            } else {
+                SetNote(b, kNoteNothing); // (nothing to replay: the dummy goes on as it was, jumping, crouching or its own)
+                static uint64_t saidAt = ~0ull;
+                if (ReportsDummy() && !Looking() && b.frame != saidAt) {
+                    fprintf(stderr, "dummy: nothing to replay, still %u\n", static_cast<unsigned>(way));
+                    saidAt = b.frame;
+                }
+            }
         }
         w[kTaps] = since | taps << 16;
         w[kWay] = way;
@@ -1340,6 +1351,7 @@ Game MakeGame(const Facts &facts) {
     game.keepPoint = KeepPoint;
     game.pointKeys = [](const Board &b, const std::vector<int> &) { return Training(b); };
     game.inTraining = [](const Board &b) { return Training(b); };
+    game.menuOpened = [](Board &b) { b.featureWords[kTaps] = 0; }; // (a Coin tap waiting to be one or two: dropped)
     game.playing = [](Board &b) { return Fighting(b); };
     game.round = facts.round;
     game.roundIsMatch = facts.roundIsMatch;

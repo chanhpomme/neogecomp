@@ -3071,6 +3071,9 @@ int main(int argc, char **argv) {
         menuConfigured = true;
         menu.Open();
         menuRepeat.Step(menuHeld()); // (what opened it is not also a press in it)
+        if (ThisGame().menuOpened) {
+            ThisGame().menuOpened(*board); // (the Select of Start and Select together, if it came a frame first)
+        }
     };
     // Where the menu's picture (menuW x menuH, turned by menuTurn onto the picture as shown, frozenW x frozenH) is in
     // the window: place(), in the window's pixels, as show() puts it there on every path (SDL's renderer, the GPU's, a
