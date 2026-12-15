@@ -1106,10 +1106,12 @@ int main(int argc, char **argv) {
     const size_t systemModeAt = FeatureIndex("system_mode");
     const bool aesAtStart = !online.wanted && systemModeAt < features.size() && features[systemModeAt] == 1 && board->HasAesBios();
     // Start in (Training: the game's command begun at once, as the menu's Start training), unless the program was
-    // started for something else: online play, AES home console mode, a replay, a state, a check's own command
-    if (ThisGame().startCommand && !online.wanted && !aesAtStart && !replayPlayAt && !replayRecordAt && startState.empty() && !commandAt &&
+    // started for something else: online play, AES home console mode (unless the command's board is an MVS's), a replay,
+    // a state, a check's own command
+    if (ThisGame().startCommand && !online.wanted && !replayPlayAt && !replayRecordAt && startState.empty() && !commandAt &&
         !beginNowAt) {
-        if (const int which = ThisGame().startCommand(features); which >= 0) {
+        if (const int which = ThisGame().startCommand(features);
+            which >= 0 && (!aesAtStart || (ThisGame().commandOnMvs && ThisGame().commandOnMvs(which)))) {
             commandAt = 1;
             commandAtWhich = which;
         }
@@ -3678,6 +3680,7 @@ int main(int argc, char **argv) {
     };
     bool resetWanted = false, beginWanted = false, paused = false, matchRetryHeld = false;
     int gameCommandWanted = -1;
+    bool commandOnMvs = false; // (the board made for the command begun is an MVS whatever the System mode: Game::commandOnMvs)
     // Stopped (P, the Training mode page's Frame advance): `steps` frames still to go on by one at a time (O; Tab or a
     // gamepad's right trigger, fast forward's controls, held: frame after frame after a moment); the picture shown
     // again with the frame's number once stopped (pauseShown)
@@ -5768,6 +5771,7 @@ int main(int argc, char **argv) {
         beginWanted = false;
         if (gameCommandWanted >= 0 && !netOn) {
             ThisGame().command(gameCommandWanted); // (an alternative mode begun: the board made anew is run to it)
+            commandOnMvs = ThisGame().commandOnMvs && ThisGame().commandOnMvs(gameCommandWanted);
             if (ThisGame().commandValues) {
                 // (the features the mode switches on, kept as the player's)
                 for (const auto &[name, value] : ThisGame().commandValues(gameCommandWanted)) {
@@ -5792,7 +5796,8 @@ int main(int argc, char **argv) {
         if (resetWanted) {
             resetWanted = false;
             controls.testFrames = 0; // (a press still under way is not the new board's)
-            resetBoard();
+            resetBoard(commandOnMvs);
+            commandOnMvs = false;
         }
         if (exportAt && frameCount == exportAt && hasPictures) {
             wantExport();

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Start training works with the System mode on AES**: it ran unseen for three minutes and fell back to the attract mode
+  (a home console's game stops at its own mode select). A training session now runs on the arcade board, as online play
+  does, and Start in: Training works in AES mode too; Reset goes back to the home console
 - **Slowdown off no longer locks games on "This ROM cartridge is for use with original SNK boards only"**: ten games
   (KOF '96, '97 and '98, Garou, both Last Blades, Art of Fighting 3, Kizuna Encounter, Samurai Shodown V Special and
   Matrimelee) check for a copied board the first time they start, and with Slowdown on None that check failed and the
