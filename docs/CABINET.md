@@ -67,6 +67,7 @@ the in-game menu.
 | Kizuna Encounter | `kizuna` |
 | Magical Drop III | `magdrop3` |
 | Metal Slug | `mslug` |
+| Metal Slug 2 | `mslug2` |
 | Neo Drift Out: New Technology | `neodrift` |
 | Neo Turf Masters | `turfmast` |
 | Power Instinct Matrimelee | `matrim` |

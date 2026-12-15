@@ -28,12 +28,12 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the thirty games](docs/screenshots/titles.png)
+![The title screens of the thirty-one games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All thirty games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All thirty-one games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
-> bosses in Metal Slug), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
+> bosses in the Metal Slugs), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
 > match replays. Magical Drop III, the first puzzle game, has a choice of opponent, practice aids and match replays,
 > and Twinkle Star Sprites, a two-player shooter, has those and hit boxes.
 > There will be bugs, I'm very responsive to fixing them so please report.
@@ -68,6 +68,7 @@ more.
 | **Strikers 1945 Plus** | 1999 | Psikyo | `s1945p` |
 | **Shock Troopers** | 1997 | Saurus | `shocktro` |
 | **Metal Slug** | 1996 | Nazca, SNK | `mslug` |
+| **Metal Slug 2** | 1998 | SNK | `mslug2` |
 | **Windjammers** | 1994 | Data East | `wjammers` |
 | **Street Hoop** | 1994 | Data East | `strhoop` |
 | **Magical Drop III** | 1997 | Data East | `magdrop3` |
