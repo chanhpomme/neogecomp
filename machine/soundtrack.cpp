@@ -96,6 +96,12 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
         if (!IsMusic(song)) {
             return code;
         }
+        // (Samurai Shodown V Special asks for its win song on every frame for 3 seconds: a song already playing that is
+        // asked for again on the next frame or two plays on, where starting it again would hold its file at its start)
+        if (Replaced(song) && state.song == song && frame >= m_lastStart && frame - m_lastStart <= 2) {
+            m_lastStart = frame;
+            return replacement;
+        }
         if (log) {
             fprintf(stderr, "soundtrack: frame %llu %s %02X\n", static_cast<unsigned long long>(frame),
                     Replaced(song) ? "music (file)" : "music", song);
@@ -104,6 +110,7 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
             state.song = -1; // (the board's own)
             return code;
         }
+        m_lastStart = frame;
         state.song = song;
         state.serial++;
         state.frames = 0;

@@ -114,6 +114,7 @@ private:
     Config m_config;
     std::vector<bool> m_music, m_replaced;
     std::vector<uint16_t> m_songs;
+    uint64_t m_lastStart = 0; // (the frame a replaced song was last asked for: Request)
 };
 
 } // namespace neogecomp

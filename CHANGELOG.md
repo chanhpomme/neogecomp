@@ -11,6 +11,8 @@
   music plays on
 - Fixed: with a custom soundtrack on, a fighter's voice or a sound effect could be taken for a piece of music and start,
   restart or stop a song (the games with SNK's sound driver)
+- Fixed: Samurai Shodown V Special's custom win song stayed at its first moment for 3 seconds (the game asks for it on
+  every frame)
 
 ## 0.2.0-beta.1
 
