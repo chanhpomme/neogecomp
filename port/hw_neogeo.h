@@ -112,8 +112,8 @@ struct Hw {
     }
     void SelfTest() {}
     void SetTiming(int choice) {
-        // (the Slowdown feature's choices: the board's 12 MHz, 24 and 48)
-        board->SetCpuSpeed(choice == 2 ? 4 : choice == 1 ? 2 : 1);
+        // (the Slowdown feature's choices: the board's 12 MHz, 24, 48 and 96)
+        board->SetCpuSpeed(choice == 3 ? 8 : choice == 2 ? 4 : choice == 1 ? 2 : 1);
     }
     // (GPU only) the window in real pixels; and a picture made by the program (the menu) shown
     // (GPU only) the window drawn into from now on; none while the picture goes through a shader (port/shading.h)

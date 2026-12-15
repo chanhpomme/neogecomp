@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Slowdown: None (8x, 96 MHz)**: the 68000 at eight times the board's speed, for the few late frames 4x still leaves
+  in Metal Slug's heaviest scenes
 - **Quit to launcher, one key or button**: the launcher's Controllers page has a new row for it, empty until you give it
   one. Pressed, the game quits at once and the launcher is back, as the menu's Quit game does
 - **The training dummy keeps jumping or crouching after the menu**: opening the menu with Start and Select could reach
