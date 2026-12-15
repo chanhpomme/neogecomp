@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Quit to launcher, one key or button**: the launcher's Controllers page has a new row for it, empty until you give it
+  one. Pressed, the game quits at once and the launcher is back, as the menu's Quit game does
 - **The training dummy keeps jumping or crouching after the menu**: opening the menu with Start and Select could reach
   the game as one tap of Select (Replay), and with nothing recorded the dummy stood still until its row was chosen again.
   The menu's Select is no longer a tap, and a tap with nothing recorded leaves the dummy as it was
