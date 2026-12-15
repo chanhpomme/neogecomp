@@ -48,6 +48,12 @@
 - Fixed: Samurai Shodown V Special's custom win song stayed at its first moment for 3 seconds (the game asks for it on
   every frame)
 
+### Fixed
+
+- **A black window with a shader on, once the picture or the menu grew past a size**, on PCs whose graphics driver
+  forces antialiasing (an override in the NVIDIA control panel): the picture is now drawn to the window, never copied,
+  which such a window refuses at any size but its own.
+
 ## 0.2.0-beta.1
 
 Fourteen more games, twenty-five in all: three more King of Fighters, Samurai Shodown V Special, Art of Fighting 3 and
