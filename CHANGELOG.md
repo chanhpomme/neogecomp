@@ -5,6 +5,9 @@
 - **The training dummy keeps jumping or crouching after the menu**: opening the menu with Start and Select could reach
   the game as one tap of Select (Replay), and with nothing recorded the dummy stood still until its row was chosen again.
   The menu's Select is no longer a tap, and a tap with nothing recorded leaves the dummy as it was
+- **The King of Fighters 2000** (`kof2000`), with the full training mode, match replays, a custom soundtrack and online
+  play: player 1 picks both teams of four and their order (the last of each team its striker), hit boxes, frame data, the
+  gauge kept full (Counter and Armor modes still run out) and the strikers' stocks kept
 - **The King of Fighters '99** (`kof99`), with the full training mode, match replays, a custom soundtrack and online
   play: player 1 picks both teams of four and their order (the last of each team its striker), hit boxes, frame data, the
   gauge kept full (Counter and Armor modes still run out) and the strike bombs kept
