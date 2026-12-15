@@ -121,6 +121,9 @@ struct Game {
     // where the mode begins; -1: the board is being made anew for something else (Reset, Begin at the stage: no mode)
     std::vector<recomp::MenuCommand> commands;
     void (*command)(int which) = nullptr;
+    // True where the board made for that command is an MVS whatever the System mode says (a home console's game goes to
+    // its own menus, not the arcade's start the command's run presses for: a training session)
+    bool (*commandOnMvs)(int which) = nullptr;
     // Online (port/netplay.h's kResetTraining): the next board made is a training session for two players, each their
     // own side (no dummy, no choosing for both), run on unseen to the first choice of the match as `command`'s is
     void (*trainingTogether)() = nullptr;

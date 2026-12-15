@@ -1314,6 +1314,9 @@ Game MakeGame(const Facts &facts) {
         g_run.on = which == 0;
         g_run.pending = which == 0 ? 1 : 0;
     };
+    // (a training session's run presses Start for both players, as an MVS takes them: an AES's game goes to its own mode
+    // select instead, so the session's board is an MVS; a Reset makes the System mode's again)
+    game.commandOnMvs = [](int which) { return which == 0; };
     game.trainingTogether = []() {
         g_run = Run{};
         g_run.on = true;
