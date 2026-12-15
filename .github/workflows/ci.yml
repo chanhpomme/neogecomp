@@ -25,7 +25,12 @@ concurrency:
 env:
   SDL_VERSION: 3.4.16
   SDL_SHA256: 7322236cd12090c3eb40b9728be4d49c76f66ad17d04369584d4ecad5cf77c68
+  # (every game's build compiles the same boards and libraries: an object made for one is every other's, whatever its
+  # folder, and they are kept between runs)
+  CMAKE_C_COMPILER_LAUNCHER: ccache
   CMAKE_CXX_COMPILER_LAUNCHER: ccache
+  CCACHE_NOHASHDIR: 1
+  CCACHE_MAXSIZE: 400M
 
 jobs:
   audit:
@@ -79,9 +84,10 @@ jobs:
           restore-keys: ccache-${{ matrix.os }}-
       - name: Build every game's program (no translated code) and the launcher
         run: |
-          export CMAKE_PREFIX_PATH="$HOME/sdl3"
+          export CMAKE_PREFIX_PATH="$HOME/sdl3" CCACHE_BASEDIR="$PWD"
           make games
           make launcher
+          ccache -s
       - name: Start them
         run: tools/ci_smoke.sh
       - name: The 68000 interpreter's self-test (no game data)
@@ -115,10 +121,17 @@ jobs:
           install: >-
             make mingw-w64-x86_64-gcc mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-ccache
             mingw-w64-x86_64-python mingw-w64-x86_64-sdl3 mingw-w64-x86_64-zlib
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-windows-${{ github.run_id }}
+          restore-keys: ccache-windows-
       - name: Build every game's program (no translated code) and the launcher
         run: |
+          export CCACHE_DIR="$(cygpath -m "$PWD/.ccache")" CCACHE_BASEDIR="$(cygpath -m "$PWD")"
           make games
           make launcher
+          ccache -s
       - name: Start them
         run: tools/ci_smoke.sh
       - name: The 68000 interpreter's self-test (no game data)
