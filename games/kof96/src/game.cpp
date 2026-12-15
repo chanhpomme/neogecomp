@@ -108,6 +108,41 @@ const Game &ThisGame() {
     static const Game game = [] {
         Game g = fight::MakeGame(Facts());
         g.soundtrack = {Soundtrack::Driver::SnkTable, 0x2E6C, 0x20, 0, 0, 0x20, 0x0A};
+        // (the driver takes the byte after each of these as a voice's or a sound's number or a setting, not as music)
+        g.soundtrack.paramCmds = 1u << 0x0E | 1u << 0x18 | 1u << 0x19 | 1u << 0x1A | 1u << 0x1B | 1u << 0x1C | 1u << 0x1D | 1u << 0x1E;
+        g.soundtrack.twoParamCmds = 1u << 0x14 | 1u << 0x15; // (a bank's command and its voice, both)
+        // Each song's number was matched to its title by its length: the driver run on its own with each number, its intro
+        // and loop timed, against the soundtrack's (VGMRips' list of the game's music, after Pony Canyon PCCB-00223)
+        g.songs = {
+            {0x40, "in_1996", "\"In 1996\" (title)", true},
+            {0x46, "roulette", "Roulette (player select)"},
+            {0x41, "challenger", "Here Comes Challenger (another player joins)"},
+            {0x21, "esaka", "Esaka? (Hero Team)"},
+            {0x22, "big_shot", "Big Shot! \"Mellow\" (Fatal Fury Team)"},
+            {0x23, "long_horned_beetle", "Long-horned Beetle (Art of Fighting Team)"},
+            {0x24, "rumbling_on_the_city", "Rumbling on the City (New Ikari Team)"},
+            {0x25, "psycho_soldier", "Psycho Soldier Remix '96 (Psycho Soldier Team)"},
+            {0x26, "seoul_road", "Seoul Road (Kim Team)"},
+            {0x27, "getn_up", "Get'n Up (New Women Fighters Team)"},
+            {0x28, "stormy_saxophone_2", "Stormy Saxophone 2 (Yagami Team)"},
+            {0x2A, "stiff_shoulders", "Stiff Shoulders for Geese (Geese)"},
+            {0x2B, "dust_man", "Dust Man (Mr. Big)"},
+            {0x29, "dies_irae", "Requiem in D Minor K.626 Dies Irae (Krauser)"},
+            {0x2C, "fairy", "Fairy (Chizuru)"},
+            {0x2D, "trash_head", "Trash Head (Goenitz)"},
+            {0x42, "oraora", "Oraora (victory)", true},
+            {0x43, "protector", "Protector (demo 1)"},
+            {0x44, "wind", "Wind (demo 2)"},
+            {0x45, "to_the_sky", "To the Sky (demo 3)"},
+            {0x47, "den_1", "Den! (ending 1)"},
+            {0x48, "den_2", "Den! Den! (ending 2)"},
+            {0x49, "den_3", "Den! Den! Den! (ending 3)"},
+            {0x4B, "self", "Self (Hero Team ending)"},
+            {0x2E, "rising_red", "Rising Red (staff roll)"},
+            {0x4A, "sound_loop", "A two-second sound loop (not on the soundtrack album)"},
+            {0x4C, "sound_1", "A short sound (not on the soundtrack album)", true},
+            {0x4D, "sound_2", "A short sound (not on the soundtrack album)", true},
+        };
         return g;
     }();
     return game;

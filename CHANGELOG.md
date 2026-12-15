@@ -4,6 +4,9 @@
 
 - **The mouse pointer hides while it is still**: two seconds after it last moved, in the game; it comes back as soon as
   the mouse moves, and stays while the menu, the button setup or the CRT picture adjustment is open
+- **Start training works with the System mode on AES**: it ran unseen for three minutes and fell back to the attract mode
+  (a home console's game stops at its own mode select). A training session now runs on the arcade board, as online play
+  does, and Start in: Training works in AES mode too; Reset goes back to the home console
 - **Slowdown off no longer locks games on "This ROM cartridge is for use with original SNK boards only"**: ten games
   (KOF '96, '97 and '98, Garou, both Last Blades, Art of Fighting 3, Kizuna Encounter, Samurai Shodown V Special and
   Matrimelee) check for a copied board the first time they start, and with Slowdown on None that check failed and the
@@ -14,11 +17,20 @@
 - **The Last Blade** (`lastblad`), with the full training mode, match replays, a custom soundtrack and online play: player 1
   picks both characters and their Power or Speed, hit boxes on the fighters at every zoom, frame data, the power gauge
   kept full, and Coin taking over the computer's side of a replay
+- **The King of Fighters 2001** (`kof2001`), with the full training mode, match replays, a custom soundtrack and online
+  play: player 1 picks both teams of four, their order and their strikers, and every power stock the strikers allow is kept
 - **The King of Fighters 2003** (`kof2003`, the NEO-PVC cartridge), with the full training mode, match replays, a custom
   soundtrack and online play: player 1 picks both teams, their leaders and their order, hit boxes as the game's own
   drawing of them has them (throws' and projectiles' too), frame data, every power stock kept, and Coin taking over the
   computer's side of a replay
-- **Custom soundtrack, KOF 2002 and Sengoku 3**: a sound effect's number is no longer taken for a song
+- **Custom soundtrack**: `songs.txt` lists the songs by title in every game but The Last Blade and KOF 2003 (a file can be named
+  `esaka.flac` as well as `21.flac`). A few pieces no title could be settled for are listed as untitled, with their length
+- Fixed: a custom song went silent a second or so into a round in the games with SNK's sound driver, where the board's
+  music plays on
+- Fixed: with a custom soundtrack on, a fighter's voice or a sound effect could be taken for a piece of music and start,
+  restart or stop a song (the games with SNK's sound driver)
+- Fixed: Samurai Shodown V Special's custom win song stayed at its first moment for 3 seconds (the game asks for it on
+  every frame)
 
 ## 0.2.0-beta.1
 

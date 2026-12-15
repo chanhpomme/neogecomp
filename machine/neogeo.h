@@ -307,7 +307,7 @@ private:
     void PvcWrite(uint32_t address, uint16_t value, bool high, bool low);
 
 public:
-    // (machine/neogeo_cart.cpp: decrypts a cartridge's ROMs at load: "" plain, "cmc42", "garou", "kof98", "matrim", "kof2002",
+    // (machine/neogeo_cart.cpp: decrypts a cartridge's ROMs at load: "" plain, "cmc42", "cmc50", "garou", "kof98", "matrim", "kof2002",
     // "samsh5sp", "kof2003";
     // spriteCheck: game.cfg's sprite_check, the CRC-32 of a slice of the decrypted sprites by which the sprite key is
     // found; sampleCheck: its sample_check, two CRC-32s of the samples as heard, by which the NEO-PCM2's values are. False: not known, or no key found)

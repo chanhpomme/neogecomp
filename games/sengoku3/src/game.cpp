@@ -17,6 +17,7 @@
 //   0x10FDB6 / 0x10FDB7 : MVS BIOS player 1 / player 2 active flags (1 in game, 0 at title / game over)
 #include "../../../runtime/beat.h"
 #include "../../../runtime/native68k.h"
+#include "songs.h"
 
 namespace neogecomp {
 
@@ -225,8 +226,11 @@ namespace {
 const Game &ThisGame() {
     static const Game game = [] {
         Game g = beat::MakeGame(Facts());
-        // (a byte follows each of 15 to 1E: the number of a sound or a voice of that kind)
-        g.soundtrack = {Soundtrack::Driver::SnkTable, 0x3038, 0x20, 0, 0, 0x20, 0x0A, 0x7FE00000u};
+        g.soundtrack = {Soundtrack::Driver::SnkTable, 0x3038, 0x20, 0, 0, 0x20, 0x0A};
+        // (the driver takes the byte after each of these as a voice's or a sound's number or a setting, not as music)
+        g.soundtrack.paramCmds = 1u << 0x0E | 1u << 0x15 | 1u << 0x16 | 1u << 0x17 | 1u << 0x18 | 1u << 0x19 | 1u << 0x1A | 1u << 0x1B | 1u << 0x1C | 1u << 0x1D | 1u << 0x1E;
+        g.soundtrack.twoParamCmds = 1u << 0x14; // (a bank's command and its voice, both)
+        g.songs = GameSongs();
         return g;
     }();
     return game;

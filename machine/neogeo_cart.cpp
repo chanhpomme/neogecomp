@@ -533,6 +533,20 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         cart = Cart::Plain;
         return true;
     }
+    if (kind == "cmc50") {
+        // Plain 68000 program and samples with SNK's CMC50: the sprites and the Z80's program encrypted, the fix tiles the
+        // sprites' last 128 KB, not banked (KOF 2001: MAME's fixed_layer_bank_type 0; the core's romsets.xml names no cmc)
+        const int key = CmcSolveKey(kCmc50, sprites, check);
+        if (key < 0 || m1.size() < 0x10000) {
+            return false;
+        }
+        CmcGfxDecrypt(kCmc50, sprites, key);
+        CmcFixFromSprites(sprites, fix, 0x20000);
+        video.fixBankType = 0;
+        Cmc50M1Decrypt(m1);
+        cart = Cart::Plain;
+        return true;
+    }
     if (kind == "samsh5sp") {
         // Samurai Shodown V Special (MAME src/devices/bus/neogeo/kof2k2.cpp): its 8 MB program in 512 KB parts out of
         // order, the NEO-PCM2's samples (their values found here), and the CMC50's sprites and Z80 program. Its fix
