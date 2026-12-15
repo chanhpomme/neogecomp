@@ -149,7 +149,7 @@ and the pictures are the same pixels.
 - **A launcher** with your games as a grid of covers (downloaded for you from
   [libretro-thumbnails](https://github.com/libretro-thumbnails) and kept on your machine, or your own pictures), Play,
   the features and the controls of each game; LB/RB through its tabs, and **Add to Steam** on Linux.
-- **An in-game menu** (Esc, F1, or Start and Select together): save states, reset and quit in its top row, every
+- **An in-game menu** (Esc, F1, or Start and Select together): save states (on a gamepad button too, each slot says what it holds), reset and quit in its top row, every
   option under the same tabs in every game, for a keyboard, a gamepad or the mouse.
 - **Controls**: keyboard, gamepad or arcade stick, every button changeable per player and per game, **Set up buttons**
   on a picture of an AES control panel, and autofire.
