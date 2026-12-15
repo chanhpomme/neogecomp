@@ -173,8 +173,9 @@ namespace {
             {"slowdown", "Game", "Slowdown",
              "Arcade perfect: the board's 12 MHz 68000, slowing down exactly where the board does. None (2x, 24 MHz): "
              "runs the 68000 at twice the board's speed, which ends the slowdown in most games. None (4x, 48 MHz): four "
-             "times the board's speed, for the heaviest scenes. Not arcade accurate.",
-             0, {"Arcade perfect", "None (2x, 24 MHz)", "None (4x, 48 MHz)"}},
+             "times the board's speed, for the heaviest scenes. None (8x, 96 MHz): eight times, for the few frames 4x still "
+             "leaves late (Metal Slug). Not arcade accurate.",
+             0, {"Arcade perfect", "None (2x, 24 MHz)", "None (4x, 48 MHz)", "None (8x, 96 MHz)"}},
             {"online_ping", "Online", "Ping",
              "In an online match, at the bottom of the picture: the time a packet takes to the other player's machine and back.",
              recomp::kFeatureEnhanced, {}},

@@ -127,7 +127,7 @@ public:
     static constexpr uint64_t kFrameCycles = kLineCycles * NeoVideo::kLines;
     static constexpr double kFramesPerSecond = static_cast<double>(kCpuHz) / static_cast<double>(kFrameCycles);
     static constexpr uint64_t kFrameNanoseconds = 16896000; // (202,752 cycles at 12 MHz)
-    // The 68000's speed relative to the board's 12 MHz (1: arcade perfect; more, the Slowdown feature's 2 and 4: no
+    // The 68000's speed relative to the board's 12 MHz (1: arcade perfect; more, the Slowdown feature's 2, 4 and 8: no
     // slowdown, while video, sound, raster timer and clock stay at the board's 12 MHz rate).
     // A program that has left the watchdog alone since before this frame runs at the board's speed whatever is chosen:
     // ten of the games (KOF '98 among them) look for a copied board at their first power on by counting to 200,000 with
