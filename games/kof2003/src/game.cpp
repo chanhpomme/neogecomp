@@ -10,6 +10,7 @@
 
 #include "../../../runtime/fight.h"
 #include "../../../runtime/native68k.h"
+#include "songs.h"
 
 namespace neogecomp {
 
@@ -294,6 +295,7 @@ const Game &ThisGame() {
         // (the driver takes the byte after each of these as a voice's or a sound's number or a setting, not as music)
         g.soundtrack.paramCmds = 1u << 0x0E | 1u << 0x15 | 1u << 0x16 | 1u << 0x17 | 1u << 0x18 | 1u << 0x19 | 1u << 0x1A | 1u << 0x1B | 1u << 0x1C | 1u << 0x1D | 1u << 0x1E | 1u << 0x1F;
         g.soundtrack.twoParamCmds = 1u << 0x14; // (a bank's command and its voice, both)
+        g.songs = GameSongs();
         return g;
     }();
     return game;

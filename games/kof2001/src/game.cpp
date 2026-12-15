@@ -10,6 +10,7 @@
 // routine that tests the boxes (0024E6).
 #include "../../../runtime/fight.h"
 #include "../../../runtime/native68k.h"
+#include "songs.h"
 
 namespace neogecomp {
 
@@ -145,6 +146,7 @@ const Game &ThisGame() {
         Game g = fight::MakeGame(Facts());
         // (a byte follows each of 15 to 1F: the number of a sound or a voice of that kind; the driver's own table, 0D7B)
         g.soundtrack = {Soundtrack::Driver::SnkTable, 0x307C, 0x20, 0, 0, 0x20, 0x0A, 0xFFE00000u};
+        g.songs = GameSongs();
         return g;
     }();
     return game;
