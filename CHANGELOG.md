@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The mouse pointer hides while it is still**: two seconds after it last moved, in the game; it comes back as soon as
+  the mouse moves, and stays while the menu, the button setup or the CRT picture adjustment is open
 - **Start training works with the System mode on AES**: it ran unseen for three minutes and fell back to the attract mode
   (a home console's game stops at its own mode select). A training session now runs on the arcade board, as online play
   does, and Start in: Training works in AES mode too; Reset goes back to the home console
