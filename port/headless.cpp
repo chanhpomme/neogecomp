@@ -30,7 +30,7 @@
 //   --dump-program FILE / --dump-bios FILE   the translators' images (the program's first MB; the BIOS): then quits
 //   --z80-ramlog FILE F1-F2            after each frame F1..F2: the Z80's RAM (F800-FFFF, 2 KB), for timing songs
 //   --only-song NN                     the first piece of music the game asks for played as song NN (hex) instead, and
-//                                      every sound command after it sent as FF: the song heard on its own, to time it
+//                                      every sound command after it sent as one the driver does nothing for: the song heard on its own, to time it
 //                                      (the custom soundtrack's song lists; NEOGECOMP_SOUNDTRACK_LOG lists the music)
 //   --dump-set DIR                     the cartridge as loaded (decrypted), a file a region, and DIR/set.txt, for the
 //                                      MiSTer core's simulation: then quits
@@ -256,7 +256,7 @@ int main(int argc, char **argv) {
         for (uint16_t song : board->soundtrack.MusicSongs()) {
             fprintf(stderr, " %02X", song);
         }
-        fprintf(stderr, "\n");
+        fprintf(stderr, " (--only-song sends %02X after it)\n", board->soundtrack.Nothing());
     }
     if (const char *watch = getenv("NEOGECOMP_WATCH")) {
         // (NEOGECOMP_WATCH=low:high, hex: the interpreter's writes there reported)

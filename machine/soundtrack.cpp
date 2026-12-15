@@ -13,6 +13,7 @@ namespace neogecomp {
 void Soundtrack::FindMusic(const std::vector<uint8_t> &m1, const Config &config) {
     m_config = config;
     m_music.assign(256, false);
+    m_nothing = 0xFF;
     m_songs.clear();
     if (m1.empty() || config.driver == Driver::None) {
         return;
@@ -27,6 +28,11 @@ void Soundtrack::FindMusic(const std::vector<uint8_t> &m1, const Config &config)
             if (at < m1.size() && m1[at] == 2) {
                 m_music[cmd] = true;
                 m_songs.push_back(static_cast<uint16_t>(cmd));
+            }
+            // (a command the table gives nothing to do, for --only-song: FF is a sound in The Last Blade, 00 plays
+            // the song again in KOF 2003)
+            if (at < m1.size() && m1[at] == 0 && m_nothing == 0xFF) {
+                m_nothing = static_cast<uint8_t>(cmd);
             }
         }
         break;
@@ -92,7 +98,7 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
     }
     static const bool log = getenv("NEOGECOMP_SOUNDTRACK_LOG") != nullptr;
     if (onlySong >= 0 && m_onlyStarted) {
-        return 0xFF; // (--only-song: nothing after the song, so it is heard alone. SNK's driver takes 00 as play again)
+        return m_nothing; // (--only-song: nothing after the song, so it is heard alone)
     }
 
     auto startSong = [&](uint16_t song, uint8_t replacement) -> uint8_t {

@@ -26,6 +26,7 @@ if n - last > 50 * 20:
 mean = sum(e) / n
 e = [x - mean for x in e]
 W = 50 * 15
+TH = float(sys.argv[3]) if len(sys.argv) > 3 else 0.97
 tail = e[n - W:]
 tt = math.sqrt(sum(x * x for x in tail)) or 1
 def corr(P, t=None):
@@ -35,11 +36,11 @@ def corr(P, t=None):
     return sum(x * y for x, y in zip(seg, ref)) / ss / rr
 best = None
 for P in range(50 * 2, n - W):
-    if corr(P) > 0.97:
+    if corr(P) > TH:
         # (the local best near it)
         best = max(range(P, min(P + 10, n - W)), key=corr); break
 if best is None:
     print('noloop'); sys.exit()
 P = best
-intro = next((t for t in range(begin, n - P - W) if corr(P, t + P) > 0.97), begin) - begin
+intro = next((t for t in range(begin, n - P - W) if corr(P, t + P) > TH), begin) - begin
 print('loop=%.2f intro=%.2f total=%.2f' % (P / 50, intro / 50, (intro + P) / 50))
