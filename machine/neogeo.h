@@ -64,6 +64,9 @@ public:
     // A cartridge's protection or banking that is not the plain one (machine/neogeo_cart.cpp; none: plain)
     enum class Cart : uint8_t { Plain, Sma, Kof98, Pvc };
     Cart cart = Cart::Plain;
+    // (an SMA cartridge's: which game's chip it is, for its registers' places and its bank table, neogeo_cart.cpp)
+    enum class Sma : uint8_t { Garou, Kof99, Kof2000 };
+    Sma sma = Sma::Garou;
     // (KOF '98's: the program's words at 000100 and 000102 as its ROM has them, which its overlay covers; neogeo_cart.cpp)
     uint16_t overlaidRom[2] = {};
     bool overlayOff = false; // (as the MiSTer core, which has no overlay: neogecomp-headless --no-overlay)
@@ -307,7 +310,7 @@ private:
     void PvcWrite(uint32_t address, uint16_t value, bool high, bool low);
 
 public:
-    // (machine/neogeo_cart.cpp: decrypts a cartridge's ROMs at load: "" plain, "cmc42", "garou", "kof98", "matrim", "kof2002",
+    // (machine/neogeo_cart.cpp: decrypts a cartridge's ROMs at load: "" plain, "cmc42", "cmc50", "garou", "kof99", "kof2000", "kof98", "matrim", "kof2002",
     // "samsh5sp", "kof2003";
     // spriteCheck: game.cfg's sprite_check, the CRC-32 of a slice of the decrypted sprites by which the sprite key is
     // found; sampleCheck: its sample_check, two CRC-32s of the samples as heard, by which the NEO-PCM2's values are. False: not known, or no key found)

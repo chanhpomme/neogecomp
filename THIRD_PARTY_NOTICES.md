@@ -13,7 +13,7 @@ License, at commit `fdb0fa7`:
 - `third_party/neogeo-launcher/cart_prot_tables.inc`: its copy of MAME's CMC42/CMC50 tables (MAME's
   src/devices/bus/neogeo/prot_cmc.cpp), kept as published.
 - `third_party/neogeo-launcher/LICENSE`: its licence, the text below.
-- `machine/neogeo_cart.cpp`: Garou's, Matrimelee's, KOF 2002's, KOF 2003's and Samurai Shodown V Special's decryption (CMC42/CMC50, the CMC50's Z80 program,
+- `machine/neogeo_cart.cpp`: Garou's, Matrimelee's, KOF '99's, KOF 2000's, KOF 2001's, KOF 2002's, KOF 2003's and Samurai Shodown V Special's decryption (CMC42/CMC50, the CMC50's Z80 program,
   NEO-PCM2, the program order) and the SMA's banking ported from its `src/cart_prot.c` (itself a port of MAME's,
   below); about 7% of the file's lines are the same as that file's (the permutation and XOR tables).
 - `machine/neogeo_video.cpp`, `machine/neogeo_video.h`, `machine/neogeo.cpp` and `machine/neogeo.h`: the Neo Geo board

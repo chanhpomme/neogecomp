@@ -29,6 +29,7 @@
 #include "../recomp-common/borderless.h"
 #include "../recomp-common/crt_picture.h"
 #include "../recomp-common/hotkey.h"
+#include "../recomp-common/idle_cursor.h"
 #include "../recomp-common/button_panel.h"
 #include "../recomp-common/menu.h"
 #include "../recomp-common/menu_layout.h"
@@ -1106,10 +1107,12 @@ int main(int argc, char **argv) {
     const size_t systemModeAt = FeatureIndex("system_mode");
     const bool aesAtStart = !online.wanted && systemModeAt < features.size() && features[systemModeAt] == 1 && board->HasAesBios();
     // Start in (Training: the game's command begun at once, as the menu's Start training), unless the program was
-    // started for something else: online play, AES home console mode, a replay, a state, a check's own command
-    if (ThisGame().startCommand && !online.wanted && !aesAtStart && !replayPlayAt && !replayRecordAt && startState.empty() && !commandAt &&
+    // started for something else: online play, AES home console mode (unless the command's board is an MVS's), a replay,
+    // a state, a check's own command
+    if (ThisGame().startCommand && !online.wanted && !replayPlayAt && !replayRecordAt && startState.empty() && !commandAt &&
         !beginNowAt) {
-        if (const int which = ThisGame().startCommand(features); which >= 0) {
+        if (const int which = ThisGame().startCommand(features);
+            which >= 0 && (!aesAtStart || (ThisGame().commandOnMvs && ThisGame().commandOnMvs(which)))) {
             commandAt = 1;
             commandAtWhich = which;
         }
@@ -3069,6 +3072,9 @@ int main(int argc, char **argv) {
         menuConfigured = true;
         menu.Open();
         menuRepeat.Step(menuHeld()); // (what opened it is not also a press in it)
+        if (ThisGame().menuOpened) {
+            ThisGame().menuOpened(*board); // (the Select of Start and Select together, if it came a frame first)
+        }
     };
     // Where the menu's picture (menuW x menuH, turned by menuTurn onto the picture as shown, frozenW x frozenH) is in
     // the window: place(), in the window's pixels, as show() puts it there on every path (SDL's renderer, the GPU's, a
@@ -3679,6 +3685,7 @@ int main(int argc, char **argv) {
     };
     bool resetWanted = false, beginWanted = false, paused = false, matchRetryHeld = false;
     int gameCommandWanted = -1;
+    bool commandOnMvs = false; // (the board made for the command begun is an MVS whatever the System mode: Game::commandOnMvs)
     // Stopped (P, the Training mode page's Frame advance): `steps` frames still to go on by one at a time (O; Tab or a
     // gamepad's right trigger, fast forward's controls, held: frame after frame after a moment); the picture shown
     // again with the frame's number once stopped (pauseShown)
@@ -5418,7 +5425,10 @@ int main(int argc, char **argv) {
         }
         netScreen.OpenMenu(*net, hostedFromMenu, compactMenu(), std::move(own), menuConfig.muted, menuConfig.setMuted, menuConfig);
     };
+    // The mouse pointer hidden while it is still (recomp-common's idle_cursor.h), and kept while something takes the mouse
+    recomp::sdl::IdleMouse idleMouse;
     while (running) {
+        idleMouse.Frame(menu.IsOpen() || buttonSetup.IsOpen() || crtPicture.IsOpen() || (net && (netScreen.MenuOpen() || netScreen.Typing())));
         if (matches.recording && matches.made.online && (!netOn || net.get() != matchNet)) {
             matchFinish(); // (the online session is over: its match kept)
         }
@@ -5457,6 +5467,7 @@ int main(int argc, char **argv) {
         }
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
+            idleMouse.Event(e);
             if (net && e.type != SDL_EVENT_QUIT && e.type != SDL_EVENT_GAMEPAD_ADDED && e.type != SDL_EVENT_GAMEPAD_REMOVED) {
                 // (online: the chat and the match's menu in a match; Esc gives up the wait, or closes after it)
                 if (netOn && buttonSetup.IsOpen() && buttonSetupEvent(e)) {
@@ -5769,6 +5780,7 @@ int main(int argc, char **argv) {
         beginWanted = false;
         if (gameCommandWanted >= 0 && !netOn) {
             ThisGame().command(gameCommandWanted); // (an alternative mode begun: the board made anew is run to it)
+            commandOnMvs = ThisGame().commandOnMvs && ThisGame().commandOnMvs(gameCommandWanted);
             if (ThisGame().commandValues) {
                 // (the features the mode switches on, kept as the player's)
                 for (const auto &[name, value] : ThisGame().commandValues(gameCommandWanted)) {
@@ -5793,7 +5805,8 @@ int main(int argc, char **argv) {
         if (resetWanted) {
             resetWanted = false;
             controls.testFrames = 0; // (a press still under way is not the new board's)
-            resetBoard();
+            resetBoard(commandOnMvs);
+            commandOnMvs = false;
         }
         if (exportAt && frameCount == exportAt && hasPictures) {
             wantExport();

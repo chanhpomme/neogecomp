@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the twenty-seven games](docs/screenshots/titles.png)
+![The title screens of the thirty games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All twenty-seven games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All thirty games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in Metal Slug), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -47,6 +47,9 @@ more.
 | **The King of Fighters '96** | 1996 | SNK | `kof96` |
 | **The King of Fighters '97** | 1997 | SNK | `kof97` |
 | **The King of Fighters '98: The Slugfest** | 1998 | SNK | `kof98` |
+| **The King of Fighters '99: Millennium Battle** | 1999 | SNK | `kof99` |
+| **The King of Fighters 2000** | 2000 | SNK | `kof2000` |
+| **The King of Fighters 2001** | 2001 | Eolith, SNK | `kof2001` |
 | **The King of Fighters 2002** | 2002 | Eolith, Playmore | `kof2002` |
 | **The King of Fighters 2003** | 2003 | SNK Playmore | `kof2003` |
 | **The Last Blade** | 1997 | SNK | `lastblad` |
@@ -186,7 +189,7 @@ While playing, Esc or `F1` opens the in-game menu (on a gamepad: Start and Selec
   beside it: the MVS board's own ROMs (its BIOS `sp-s2.sp1`, `sfix.sfix`, `sm1.sm1` and `000-lo.lo`), which every game
   runs on, as the real board does. Dump them from your own cartridges and board. The launcher checks every file and
   says which is missing or different.
-- Some cartridges are encrypted or protected (Garou, KOF '98, KOF 2002, KOF 2003, Matrimelee); the program undoes that as the
+- Some cartridges are encrypted or protected (Garou, KOF '98, KOF '99, KOF 2000, KOF 2001, KOF 2002, KOF 2003, Matrimelee); the program undoes that as the
   set loads, from the set itself.
 - macOS 13 or later (Apple silicon or Intel), Linux x86_64 (SteamOS included) or Windows 10 or 11, 64-bit.
 - A gamepad or stick is recommended (four buttons).

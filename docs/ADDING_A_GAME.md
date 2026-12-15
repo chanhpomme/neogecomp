@@ -159,8 +159,8 @@ sound_program      the M1's file:crc
 And only where the cartridge needs them:
 
 ```
-cart               the chips undone at load: "garou" (SMA + CMC42), "kof98", "matrim", "kof2002", "samsh5sp" (CMC50 + PCM2),
-                   "kof2003" (PVC + CMC50 + PCM2)
+cart               the chips undone at load: "cmc50" (the CMC50 alone: KOF 2001), "garou" (SMA + CMC42),
+                   "kof99" (SMA + CMC42), "kof2000" (SMA + CMC50), "kof98", "matrim", "kof2002", "samsh5sp" (CMC50 + PCM2), "kof2003" (PVC + CMC50 + PCM2)
 sprite_check       for CMC sprites: the CRC-32 of the decrypted 4 KB slice 64 KB before the sprites' end. The key
                    itself is never stored: it is found at load by trying all 256 (machine/neogeo_cart.cpp CmcSolveKey)
 port_wait = 1      the cartridge's PWAIT, only where romsets.xml gives p_wait and the core comparison agrees
@@ -176,6 +176,8 @@ lines are comments.
 A plain cartridge needs nothing here. Otherwise, in `machine/neogeo_cart.cpp` (`NeoGeo::Protect`, which undoes a cartridge's chips at
 load, and `CartRead`/`CartWrite`/`CartOverlay` for its live banking and protection):
 
+- `sprite_check`, for a new CMC game: the right key is the one of the 256 whose fix tiles (the sprites' last 128 KB) have
+  the letters where the board's own `sfix` has them; every key gives the same tiles, only in another order.
 - A chip another game already has (CMC42, CMC50, SMA, PCM2, PVC, KOF '98's overlay): add your game's kind beside theirs,
   chosen by `cart =`. A PCM2's values are found at load, as `samsh5sp`'s are (`Pcm2Solve`, by game.cfg's
   `sample_check`), never added to the table. The kind names go in the list in `machine/neogeo.h`'s comment.

@@ -21,6 +21,7 @@
 //   0x10FDB6 / 0x10FDB7 : MVS BIOS P1 / P2 active flags
 #include "../../../runtime/native68k.h"
 #include "../../../runtime/shmup.h"
+#include "songs.h"
 
 namespace neogecomp {
 
@@ -237,7 +238,8 @@ namespace {
 const Game &ThisGame() {
     static const Game game = [] {
         Game g = shmup::MakeGame(Facts());
-        g.soundtrack = {Soundtrack::Driver::Range, 0, 0, 0x20, 0x40, 0x0C, 0};
+        g.soundtrack = {Soundtrack::Driver::Range, 0, 0, 0x20, 0x32, 0x0C, 0};
+        g.songs = GameSongs();
         return g;
     }();
     return game;

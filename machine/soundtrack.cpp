@@ -96,6 +96,12 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
         if (!IsMusic(song)) {
             return code;
         }
+        // (Samurai Shodown V Special asks for its win song on every frame for 3 seconds: a song already playing that is
+        // asked for again on the next frame or two plays on, where starting it again would hold its file at its start)
+        if (Replaced(song) && state.song == song && frame >= m_lastStart && frame - m_lastStart <= 2) {
+            m_lastStart = frame;
+            return replacement;
+        }
         if (log) {
             fprintf(stderr, "soundtrack: frame %llu %s %02X\n", static_cast<unsigned long long>(frame),
                     Replaced(song) ? "music (file)" : "music", song);
@@ -104,6 +110,7 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
             state.song = -1; // (the board's own)
             return code;
         }
+        m_lastStart = frame;
         state.song = song;
         state.serial++;
         state.frames = 0;
@@ -153,8 +160,14 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
         if (code == 0x00) {
             return code;
         }
-        if (code == 0x04 || code == 0x06 || code == m_config.stopCmd) {
+        // (06, which the games send as a round begins, leaves the music playing)
+        if (code == 0x04 || code == 0x05 || code == m_config.stopCmd) {
             stopMusic();
+            return code;
+        }
+        if (code < 0x20 && (m_config.twoParamCmds >> code & 1u)) {
+            state.pending = 2;
+            state.prefix = code;
             return code;
         }
         // SNK Ver 1.x / MAKOTO 3.0 control commands that consume a following parameter byte

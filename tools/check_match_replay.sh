@@ -50,13 +50,17 @@ if [ -n "$CUT" ]; then
         [ -x $BUILDS/$g/$g ] || { echo "$g cut: not built"; continue; }
         # (the rounds a file lists are the times Game::playing began: Matrimelee's goes off and on in some moves)
         case $g in kof*|wakuwak7|kizuna) most=1 ;; matrim) most=6 ;; *) most=3 ;; esac
+        # (the side that loses each round in turn, counted from the attract mode's fights too: in the team battles of KOF
+        # '99, 2000 and 2001 (teams of three and a striker; 2001's may be one fighter and three strikers) and 2002 player 1
+        # loses fewer, or wins too few to cut)
+        case $g in kof99|kof2000|kof2001|kof2002) ko=1,2,2,2,2 ;; *) ko=1,2,2 ;; esac
         out=work/$g/match-cut
         rm -rf $out
         mkdir -p $out
         play=$(awk -v n=$CUT_FRAMES -v pl=$PLAYERS 'BEGIN { srand(7)
             for (p = 1; p <= pl; p++) { f = 4200 + 100 * p; while (f < n) { k = 2 + int(rand() * 8); printf " --press %d:%d:%d:%d", f, k, 2 ^ int(rand() * 8), p; f += k + 1 + int(rand() * 3) } }
             for (f = 4100; f < n; f += 300) { printf " --system %d:5:0x10", f; if (pl == 2) printf " --system %d:5:0x20", f + 20 } }')
-        NEOGECOMP_TEST_KO=1,2,2 NEOGECOMP_HIDDEN_WINDOW=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames $CUT_FRAMES $play > $out/record.log 2>&1 || true
+        NEOGECOMP_TEST_KO=$ko NEOGECOMP_HIDDEN_WINDOW=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames $CUT_FRAMES $play > $out/record.log 2>&1 || true
         kept=$(grep -c '^replay: kept' $out/record.log || true)
         rounds=$(grep '^replay: kept' $out/record.log | sed 's/.*, \([0-9]*\) rounds,.*/\1/' | tr '\n' ' ')
         over=$(for r in $rounds; do [ $r -le $most ] || echo $r; done)
@@ -66,7 +70,7 @@ if [ -n "$CUT" ]; then
             echo "$g cut: FAIL: $kept kept, $won won by player 1, rounds: $rounds(at most $most each) ($out/record.log)"; fail=1; continue
         fi
         file=$(ls $out/replays/*.ngr | sed -n 2p)
-        NEOGECOMP_TEST_KO=1,2,2 NEOGECOMP_HIDDEN_WINDOW=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames 12000 --match-replay "$file" > $out/play.log 2>&1 || true
+        NEOGECOMP_TEST_KO=$ko NEOGECOMP_HIDDEN_WINDOW=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames 12000 --match-replay "$file" > $out/play.log 2>&1 || true
         if grep -q '^replay: over after [0-9]* frames, in step' $out/play.log && ! grep -q 'out of step' $out/play.log; then
             echo "$g cut: ok: $kept matches kept ($won won by player 1), rounds: $rounds; the second $(grep '^replay: over' $out/play.log | sed 's/^replay: //')"
         else

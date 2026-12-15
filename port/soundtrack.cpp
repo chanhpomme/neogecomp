@@ -433,11 +433,20 @@ std::string NamedSongs() {
 }
 
 std::string SongList(const Soundtrack &tap) {
+    // (a game with titles lists only those: the numbers left out make no sound)
+    const bool named = !ThisGame().songs.empty();
+    int width = 22;
+    for (const neogecomp::Song &song : ThisGame().songs) {
+        width = std::max(width, static_cast<int>(std::string(song.name).size()));
+    }
     std::string text;
     for (uint16_t number : tap.MusicSongs()) {
         const neogecomp::Song *song = SongNamed(number);
+        if (named && !song) {
+            continue;
+        }
         char line[256];
-        snprintf(line, sizeof(line), "%-22s %-4s %s%s\n", song ? song->name : "", Hex(number).c_str(), song ? song->title : "",
+        snprintf(line, sizeof(line), "%-*s %-4s %s%s\n", width, song ? song->name : "", Hex(number).c_str(), song ? song->title : "",
                  song && song->once ? " (played once)" : "");
         text += line;
     }
