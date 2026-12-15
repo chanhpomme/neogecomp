@@ -89,6 +89,164 @@ namespace {
         return false;
     }
 
+    // ---- Checkpoints: the mission's own script is run on, with the camera as fast as the game ever moves it ----
+    // The script (the object at 0x1013EC, at its +0x6C: a byte of what to do and one of how long the step is) waits for
+    // the camera to have been as far as a place (0, 090764: setting how far it may go), for a time (1, 09078A) or for a
+    // group of what it brought in to be gone (2, 0907A8), and does all else at once: brings in enemies, prisoners and
+    // scenery (7, 090876), or starts a script of their own for waves (8, 09094A; 17, 090972: its steps follow, and are
+    // passed over, 090AD2; they bring things in as 7 does)
+    constexpr uint32_t kCameraFurthest = 0x10E7A0, kScriptObject = 0x1013EC;
+    constexpr uint32_t kWaitTimePc = 0x09078A, kWaitGroupPc = 0x0907A8, kWaitDonePc = 0x0907D0;
+    constexpr uint32_t kBringInPc = 0x090876;
+    // 09AE3C: how far the camera is to move (16.16) is in D0 and D1
+    constexpr uint32_t kMoveCameraPc = 0x09AE3C;
+    // 092C60: a soldier waits to come in (as a mission begins, or a life is lost)
+    constexpr uint32_t kSoldierWaitsPc = 0x092C60;
+    // The scripts, one for each part of a mission, end to end from the first named at 0x0E0000 (a long each, by number)
+    constexpr uint32_t kScripts = 0x0E0000;
+    constexpr int kScriptCount = 16;
+    // The number of the script being run, or -1
+    int CurrentScript(const Board &b) {
+        if (!InStage(b) || Long(b, kScriptObject) == 0x214A) {
+            return -1;
+        }
+        const uint32_t at = Long(b, kScriptObject + 0x6C);
+        int found = -1;
+        for (int n = 0; n < kScriptCount; n++) {
+            const uint32_t start = RomLong(b, kScripts + static_cast<uint32_t>(n) * 4);
+            if (start <= at && (found < 0 || start > RomLong(b, kScripts + static_cast<uint32_t>(found) * 4))) {
+                found = n;
+            }
+        }
+        return found;
+    }
+    // Where each mission's checkpoints and its boss are: its script, and how far the camera has been in it
+    struct Place {
+        int script, x;
+    };
+    constexpr int kPlaces = 4;
+    constexpr Place kPlace[kMissions][kPlaces] = {
+        {{0, 1312}, {0, 2344}, {0, 3216}, {0, 3520}},  // the market, the Camel Slug, the helicopters; the bomber
+        {{2, 1008}, {2, 2048}, {3, 2912}, {3, 3888}},  // in the sand, the mummies' houses, the tomb; its machine
+        {{4, 1544}, {4, 3944}, {4, 5980}, {4, 6496}},  // the train: the first tanks, nightfall, the jets; the last carriage
+        {{5, 1256}, {5, 2408}, {5, 4408}, {5, 5552}},  // the bus, the armoured car, the rooftops; the battleship
+        {{6, 1208}, {7, 688}, {8, 1056}, {8, 2560}},   // the rooftops, the underground, the sewer; the great tank
+        {{9, 2352}, {10, 1568}, {10, 3856}, {11, 0}},  // the harbour, the base, its far end; the mothership
+    };
+    bool AtPlace(const Board &b, int point) {
+        const int mission = InStage(b) ? Word(b, kMission) : -1;
+        if (mission < 0 || mission >= kMissions || point < 0 || point >= kPlaces) {
+            return true;
+        }
+        const Place &to = kPlace[mission][point];
+        const int script = CurrentScript(b);
+        return script > to.script || (script == to.script && Word(b, kCameraFurthest) >= to.x);
+    }
+    // How far the camera is to have been, in the script being run (beyond it, while the place is in a later one), or -1
+    int Going(const Board &b) {
+        const int point = runngun::SkippingTo(b), mission = InStage(b) ? Word(b, kMission) : -1;
+        if (point < 0 || point >= kPlaces || mission < 0 || mission >= kMissions) {
+            return -1;
+        }
+        const Place &to = kPlace[mission][point];
+        const int script = CurrentScript(b);
+        return script < to.script ? 0x7FFF : to.x;
+    }
+    // The camera goes the way the map has it go (0x10E7B8: 0 right, 1 left, 2 down, 3 up), how far it has been in that
+    // way kept at 0x10E7A0; across that way it may go between two bounds from a line the map sets (0x10E7B0 / B2 / B4 / B6:
+    // the left, top, right and bottom bounds, 0x8000 none; the line, 0x10E7A8 for x and 0x10E7AC for y). The soldiers
+    // follow it there in play; run on without them, it goes to the bound the way is open (the rooftops above, the slope
+    // below), where they come in
+    constexpr uint32_t kCameraX = 0x10E790, kCameraY = 0x10E794, kCameraWay = 0x10E7B8, kCameraBounds = 0x10E7B0;
+    constexpr uint32_t kCameraLineX = 0x10E7A8, kCameraLineY = 0x10E7AC;
+    int Across(const Board &b, uint32_t low, uint32_t high, uint32_t line) {
+        const int lo = SWord(b, kCameraBounds + low), hi = SWord(b, kCameraBounds + high);
+        const int open = lo != -0x8000 && lo != 0 ? lo : hi != -0x8000 ? hi : 0;
+        return SWord(b, line) + open;
+    }
+    bool MoveCamera(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        const int to = Going(b);
+        if (to < 0) {
+            return false;
+        }
+        const int by = std::clamp(to - Word(b, kCameraFurthest), 0, 8);
+        const auto step = [](int d) { return static_cast<uint32_t>(std::clamp(d, -8, 8)) << 16; };
+        switch (Word(b, kCameraWay)) {
+        case 1:
+            c.d[0] = step(-by);
+            c.d[1] = step(Across(b, 2, 6, kCameraLineY) - SWord(b, kCameraY));
+            break;
+        case 2:
+            c.d[0] = step(Across(b, 0, 4, kCameraLineX) - SWord(b, kCameraX));
+            c.d[1] = step(by);
+            break;
+        case 3:
+            c.d[0] = step(Across(b, 0, 4, kCameraLineX) - SWord(b, kCameraX));
+            c.d[1] = step(-by);
+            break;
+        default:
+            c.d[0] = step(by);
+            c.d[1] = step(Across(b, 2, 6, kCameraLineY) - SWord(b, kCameraY));
+            break;
+        }
+        return false;
+    }
+    bool SoldierWaits(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        if (!runngun::PointAhead(b) || !InStage(b)) {
+            return false;
+        }
+        Return(c);
+        return true;
+    }
+    // A wait on the way there is over before it begins
+    bool Wait(M68K &c) {
+        if (Going(static_cast<Board &>(c.bus)) < 0) {
+            return false;
+        }
+        c.pc = kWaitDonePc;
+        return true;
+    }
+    // A part of a mission ends when something there the soldiers reach says so (0x10C31D), with a soldier about (08F714
+    // tests it): on the way to a later part, at its script's end, it ends as if they had
+    constexpr uint32_t kPartOverPc = 0x08F714, kPartEndsPc = 0x08F71C, kPartOver = 0x10C31D;
+    bool PartOver(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        if (Going(b) != 0x7FFF || Rom(b, Long(b, kScriptObject + 0x6C)) != 3) {
+            return false;
+        }
+        SetByte(b, kPartOver, 0xFF);
+        c.pc = kPartEndsPc;
+        return true;
+    }
+    // The map's own script (from 0x10E766: what the camera may do, piece by piece) waits for the soldiers to be standing in
+    // a box (09B462); on the way, with them not yet come, it goes on (09B3B8)
+    constexpr uint32_t kMapWaitsPc = 0x09B462, kMapGoesOnPc = 0x09B3B8;
+    // (once a frame: the map's script may go round to the same wait, and would go round for ever)
+    constexpr int kMapWentOnWord = 34; // (Board::featureWords: the frame it last went on, + 1)
+    bool MapWaits(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        const uint32_t now = static_cast<uint32_t>(b.frame) + 1;
+        if (Going(b) < 0 || b.featureWords[kMapWentOnWord] == now) {
+            return false;
+        }
+        b.featureWords[kMapWentOnWord] = now;
+        c.pc = kMapGoesOnPc;
+        return true;
+    }
+    // What would be out of sight behind the player by then does not come
+    bool BringIn(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        const int to = Going(b);
+        if (to < 0 || to - Word(b, kCameraFurthest) < 0x140) {
+            return false;
+        }
+        c.a[0] += Rom(b, c.a[0] + 1);
+        Return(c);
+        return true;
+    }
+
     // ---- A vehicle on call ----
     // A soldier coming into a mission in a vehicle has it made beside him (092EA8: the vehicle's first routine by its
     // number, from the table at 092EF4: 1 the Slug, 2 the Camel Slug, 3 the Slugnoid, 4 the Slug Flyer; made by 2344
@@ -353,6 +511,13 @@ namespace {
                 AddHook(kTestAttackPc, "attack tested", TestAttack);
                 AddHook(kTestPickupPc, "item tested", TestPickup);
                 AddHook(kStandingPc, "standing", Standing);
+                AddHook(kMoveCameraPc, "camera moves", MoveCamera);
+                AddHook(kSoldierWaitsPc, "soldier waits", SoldierWaits);
+                AddHook(kWaitTimePc, "script waits a time", Wait);
+                AddHook(kWaitGroupPc, "script waits for a group", Wait);
+                AddHook(kBringInPc, "brought in", BringIn);
+                AddHook(kPartOverPc, "part over", PartOver);
+                AddHook(kMapWaitsPc, "map waits", MapWaits);
             }
         };
         f.stage = CurrentStage;
@@ -369,6 +534,8 @@ namespace {
         f.boxes = ReadBoxes;
         f.boxKinds = (1u << HitBox::Ship) | (1u << HitBox::Bullet) | (1u << HitBox::Body) | (1u << HitBox::Shot) |
                      (1u << HitBox::Pickup);
+        f.points = {"Checkpoint 1", "Checkpoint 2", "Checkpoint 3", "Boss"};
+        f.atPoint = AtPlace;
         f.vehicle = "Slug";
         f.vehicleButton = "D";
         f.asks = AsksForVehicle;
