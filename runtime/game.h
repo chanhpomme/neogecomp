@@ -109,6 +109,9 @@ struct Game {
     // Begin a new game now (the in-game menu's "Begin at the stage"): asked just before the board is made anew, it
     // has `unseen` run the new board through its start-up, a coin and Start, to the beginning of the stage chosen
     void (*beginNow)() = nullptr;
+    // The in-game menu opened (Start and Select together, Guide, the bar's button): a tap of Coin that came just before is
+    // the menu's, not the game's
+    void (*menuOpened)(Board &board) = nullptr;
     // After each frame, before its picture is shown
     void (*afterFrame)(Board &board, const std::vector<int> &values) = nullptr;
     // The hit boxes as the board is now (the feature "hit_boxes": the game's own test, read from its memory)
