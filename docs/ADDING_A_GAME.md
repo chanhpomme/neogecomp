@@ -160,7 +160,7 @@ And only where the cartridge needs them:
 
 ```
 cart               the chips undone at load: "cmc50" (the CMC50 alone: KOF 2001), "garou" (SMA + CMC42),
-                   "kof98", "matrim", "kof2002", "samsh5sp" (CMC50 + PCM2), "kof2003" (PVC + CMC50 + PCM2)
+                   "kof99" (SMA + CMC42), "kof2000" (SMA + CMC50), "kof98", "matrim", "kof2002", "samsh5sp" (CMC50 + PCM2), "kof2003" (PVC + CMC50 + PCM2)
 sprite_check       for CMC sprites: the CRC-32 of the decrypted 4 KB slice 64 KB before the sprites' end. The key
                    itself is never stored: it is found at load by trying all 256 (machine/neogeo_cart.cpp CmcSolveKey)
 port_wait = 1      the cartridge's PWAIT, only where romsets.xml gives p_wait and the core comparison agrees
