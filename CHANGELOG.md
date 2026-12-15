@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Shader settings while playing**: Display > Shader settings lists the shader's own settings (scanline strength, mask,
+  curve, brightness and the rest, as its maker named them) and changes the picture as you step them. Each shader keeps
+  its own, and Default puts a row back to the shader's value
 - **Metal Slug 2** (`mslug2`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
   (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
   Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op
