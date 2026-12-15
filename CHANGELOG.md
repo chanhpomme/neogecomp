@@ -16,7 +16,14 @@
   soundtrack and online play: player 1 picks both teams, their leaders and their order, hit boxes as the game's own
   drawing of them has them (throws' and projectiles' too), frame data, every power stock kept, and Coin taking over the
   computer's side of a replay
-- **Custom soundtrack, KOF 2002 and Sengoku 3**: a sound effect's number is no longer taken for a song
+- **Custom soundtrack**: `songs.txt` lists the songs by title in every game but The Last Blade and KOF 2003 (a file can be named
+  `esaka.flac` as well as `21.flac`). A few pieces no title could be settled for are listed as untitled, with their length
+- Fixed: a custom song went silent a second or so into a round in the games with SNK's sound driver, where the board's
+  music plays on
+- Fixed: with a custom soundtrack on, a fighter's voice or a sound effect could be taken for a piece of music and start,
+  restart or stop a song (the games with SNK's sound driver)
+- Fixed: Samurai Shodown V Special's custom win song stayed at its first moment for 3 seconds (the game asks for it on
+  every frame)
 
 ## 0.2.0-beta.1
 

@@ -32,6 +32,7 @@
 //   ROM 0x040000 + an object's picture : the picture's pointer; its box is the four words before what it points to
 #include "../../../runtime/native68k.h"
 #include "../../../runtime/sports.h"
+#include "songs.h"
 
 #include <algorithm>
 #include <iterator>
@@ -367,6 +368,7 @@ const Game &ThisGame() {
         Game g = sports::MakeGame(Facts());
         // ADK's own driver (Ver. 8.8.11): the commands after FC are in the table at M1 5EC0 (its pointer at 2E12)
         g.soundtrack = {Soundtrack::Driver::Adk, 0x5EC0, 0, 0, 0, 0xFF, 0};
+        g.songs = GameSongs();
         return g;
     }();
     return game;
