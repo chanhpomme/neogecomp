@@ -51,8 +51,9 @@ if [ -n "$CUT" ]; then
         # (the rounds a file lists are the times Game::playing began: Matrimelee's goes off and on in some moves)
         case $g in kof*|wakuwak7|kizuna) most=1 ;; matrim) most=6 ;; *) most=3 ;; esac
         # (the side that loses each round in turn, counted from the attract mode's fights too: in the team battles of KOF
-        # 2001 (whose teams may be one fighter and three strikers) and 2002 player 1 loses fewer, or wins too few to cut)
-        case $g in kof2001|kof2002) ko=1,2,2,2,2 ;; *) ko=1,2,2 ;; esac
+        # '99, 2000 and 2001 (teams of three and a striker; 2001's may be one fighter and three strikers) and 2002 player 1
+        # loses fewer, or wins too few to cut)
+        case $g in kof99|kof2000|kof2001|kof2002) ko=1,2,2,2,2 ;; *) ko=1,2,2 ;; esac
         out=work/$g/match-cut
         rm -rf $out
         mkdir -p $out

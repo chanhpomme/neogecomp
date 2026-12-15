@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **The King of Fighters '99** (`kof99`), with the full training mode, match replays, a custom soundtrack and online
+  play: player 1 picks both teams of four and their order (the last of each team its striker), hit boxes, frame data, the
+  gauge kept full (Counter and Armor modes still run out) and the strike bombs kept
 - **The mouse pointer hides while it is still**: two seconds after it last moved, in the game; it comes back as soon as
   the mouse moves, and stays while the menu, the button setup or the CRT picture adjustment is open
 - **Start training works with the System mode on AES**: it ran unseen for three minutes and fell back to the attract mode

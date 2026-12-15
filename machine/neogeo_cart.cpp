@@ -25,8 +25,10 @@
 #include "neogeo.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <vector>
 
 #include <zlib.h>
@@ -419,6 +421,36 @@ namespace {
         }
     }
 
+    // KOF '99's and KOF 2000's (MAME src/devices/bus/neogeo/sma.cpp): their banks' words' data lines, the banks' address
+    // lines in blocks of 2 KB, and the fixed part, 000000-0BFFFF, moved from the banks' end (KOF '99's from 700000,
+    // KOF 2000's from 73A000). Checked by the cartridge's header, "NEO-GEO" at 000100, as the fixed part's place
+    void SmaDecrypt68k(std::vector<uint8_t> &p, std::initializer_list<int> data, uint32_t banked,
+                       std::initializer_list<int> blocks, uint32_t fixedFrom, std::initializer_list<int> fixed) {
+        for (uint32_t i = 0x100000 / 2; i < (0x100000 + 0x800000) / 2; i++) {
+            Spw(p, i, static_cast<uint16_t>(Bitswap(Pw(p, i), data)));
+        }
+        std::vector<uint16_t> block(0x800 / 2);
+        for (uint32_t i = 0; i < banked / 2; i += 0x800 / 2) {
+            for (uint32_t j = 0; j < 0x800 / 2; j++) {
+                block[j] = Pw(p, 0x100000 / 2 + i + j);
+            }
+            for (uint32_t j = 0; j < 0x800 / 2; j++) {
+                Spw(p, 0x100000 / 2 + i + j, block[Bitswap(j, blocks)]);
+            }
+        }
+        for (uint32_t i = 0; i < 0x0C0000 / 2; i++) {
+            Spw(p, i, Pw(p, fixedFrom / 2 + Bitswap(i, fixed)));
+        }
+    }
+    void Kof99Decrypt68k(std::vector<uint8_t> &p) {
+        SmaDecrypt68k(p, {13, 7, 3, 0, 9, 4, 5, 6, 1, 12, 8, 14, 10, 11, 2, 15}, 0x600000, {10, 6, 2, 4, 9, 8, 3, 1, 7, 0, 5}, 0x700000,
+                      {18, 11, 6, 14, 17, 16, 5, 8, 10, 12, 0, 4, 3, 2, 7, 9, 15, 13, 1});
+    }
+    void Kof2000Decrypt68k(std::vector<uint8_t> &p) {
+        SmaDecrypt68k(p, {12, 8, 11, 3, 15, 14, 7, 0, 10, 13, 6, 5, 9, 2, 1, 4}, 0x63A000, {10, 4, 1, 3, 8, 6, 2, 7, 0, 9, 5},
+                      0x73A000, {18, 8, 4, 15, 13, 3, 14, 16, 2, 6, 17, 7, 12, 10, 0, 5, 11, 1, 9});
+    }
+
     uint32_t GarouBank(uint16_t select) {
         static constexpr uint32_t kOffsets[64] = {
             0x000000, 0x100000, 0x200000, 0x300000, 0x280000, 0x380000, 0x2d0000, 0x3d0000, 0x2f0000, 0x3f0000, 0x400000,
@@ -427,6 +459,26 @@ namespace {
             0x558000, 0x460000, 0x560000, 0x468000, 0x568000, 0x470000, 0x570000, 0x478000, 0x578000, 0x480000, 0x580000,
             0x488000, 0x588000, 0x490000, 0x590000, 0x5d0000, 0x5d8000, 0x5e0000, 0x5e8000, 0x5f0000, 0x5f8000, 0x600000};
         return 0x100000 + kOffsets[Bitswap(select, {12, 14, 6, 7, 9, 5})];
+    }
+
+    // (KOF '99's and KOF 2000's banks, as the MiSTer core's neo_sma.sv has them: the place each 6 bits of the written word
+    // choose, from 100000; past the table's end, the first)
+    uint32_t Kof99Bank(uint16_t select) {
+        static constexpr uint32_t kOffsets[] = {
+            0x000000, 0x100000, 0x200000, 0x300000, 0x3cc000, 0x4cc000, 0x3f2000, 0x4f2000, 0x407800, 0x507800, 0x40d000,
+            0x50d000, 0x417800, 0x517800, 0x420800, 0x520800, 0x424800, 0x524800, 0x429000, 0x529000, 0x42e800, 0x52e800,
+            0x431800, 0x531800, 0x54d000, 0x551000, 0x567000, 0x592800, 0x588800, 0x581800, 0x599800, 0x594800, 0x598000};
+        const uint32_t i = Bitswap(select, {5, 12, 10, 8, 6, 14});
+        return 0x100000 + (i < std::size(kOffsets) ? kOffsets[i] : 0);
+    }
+    uint32_t Kof2000Bank(uint16_t select) {
+        static constexpr uint32_t kOffsets[] = {
+            0x000000, 0x100000, 0x200000, 0x300000, 0x3f7800, 0x4f7800, 0x3ff800, 0x4ff800, 0x407800, 0x507800, 0x40f800,
+            0x50f800, 0x416800, 0x516800, 0x41d800, 0x51d800, 0x424000, 0x524000, 0x523800, 0x623800, 0x526000, 0x626000,
+            0x528000, 0x628000, 0x52a000, 0x62a000, 0x52b800, 0x62b800, 0x52d000, 0x62d000, 0x52e800, 0x62e800, 0x618000,
+            0x619000, 0x61a000, 0x61a800};
+        const uint32_t i = Bitswap(select, {5, 10, 3, 7, 14, 15});
+        return 0x100000 + (i < std::size(kOffsets) ? kOffsets[i] : 0);
     }
 
     // ---- KOF '98's ----
@@ -599,18 +651,42 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         PvcReset();
         return true;
     }
-    if (kind != "garou" || program.size() < 0x900000) {
+    if ((kind != "garou" && kind != "kof99" && kind != "kof2000") || program.size() < 0x900000) {
         return false;
     }
-    const int key = CmcSolveKey(kCmc42, sprites, check);
-    if (key < 0) {
+    // (KOF 2000's sprites and Z80 program are the CMC50's; Garou's and KOF '99's sprites the CMC42's, their Z80's plain)
+    const bool kof2000 = kind == "kof2000";
+    const int key = CmcSolveKey(kof2000 ? kCmc50 : kCmc42, sprites, check);
+    if (key < 0 || (kof2000 && m1.size() < 0x10000)) {
         return false;
     }
-    GarouDecrypt68k(program);
-    CmcGfxDecrypt(kCmc42, sprites, key);
-    // (Garou's larger fix set, banked a line at a time: 512 KB from the sprites' end)
-    CmcFixFromSprites(sprites, fix, 0x80000);
-    video.fixBankType = 1;
+    if (kind == "garou") {
+        GarouDecrypt68k(program);
+        sma = Sma::Garou;
+    } else if (kind == "kof99") {
+        Kof99Decrypt68k(program);
+        sma = Sma::Kof99;
+    } else {
+        Kof2000Decrypt68k(program);
+        sma = Sma::Kof2000;
+    }
+    if (std::memcmp(&program[0x100], "NEO-GEO", 7) != 0) { // (every cartridge's header: the fixed part is in its place)
+        return false;
+    }
+    CmcGfxDecrypt(kof2000 ? kCmc50 : kCmc42, sprites, key);
+    if (kind == "kof99") {
+        // (KOF '99's fix tiles: the sprites' last 128 KB, not banked; the core's romsets.xml names no cmc for it)
+        CmcFixFromSprites(sprites, fix, 0x20000);
+        video.fixBankType = 0;
+    } else {
+        // (Garou's larger fix set, banked a line at a time, and KOF 2000's, banked as KOF 2003's (the core's cmc 2): 512 KB
+        // from the sprites' end)
+        CmcFixFromSprites(sprites, fix, 0x80000);
+        video.fixBankType = kof2000 ? 2 : 1;
+    }
+    if (kof2000) {
+        Cmc50M1Decrypt(m1);
+    }
     cart = Cart::Sma;
     return true;
 }
@@ -736,7 +812,11 @@ bool NeoGeo::CartRead(uint32_t a, uint16_t &value) {
         value = 0x9A37; // (the chip's own word, which the game checks)
         return true;
     }
-    if (a == 0x2FFFCC || a == 0x2FFFF0) {
+    // (the generator's two places: Garou's 2FFFCC and 2FFFF0, KOF '99's 2FFFF8 and 2FFFFA, KOF 2000's 2FFFD8 and 2FFFDA)
+    const bool random = sma == Sma::Kof99     ? (a == 0x2FFFF8 || a == 0x2FFFFA)
+                        : sma == Sma::Kof2000 ? (a == 0x2FFFD8 || a == 0x2FFFDA)
+                                              : (a == 0x2FFFCC || a == 0x2FFFF0);
+    if (random) {
         value = r;
         return true;
     }
@@ -771,8 +851,10 @@ bool NeoGeo::CartWrite(uint32_t a, uint16_t value) {
     if (cart != Cart::Sma) {
         return false;
     }
-    if ((a & ~1u) == 0x2FFFC0) {
-        const uint32_t base = GarouBank(value);
+    // (the bank's register: Garou's 2FFFC0, KOF '99's 2FFFF0, KOF 2000's 2FFFEC)
+    const uint32_t bankAt = sma == Sma::Kof99 ? 0x2FFFF0 : sma == Sma::Kof2000 ? 0x2FFFEC : 0x2FFFC0;
+    if ((a & ~1u) == bankAt) {
+        const uint32_t base = sma == Sma::Kof99 ? Kof99Bank(value) : sma == Sma::Kof2000 ? Kof2000Bank(value) : GarouBank(value);
         l.bankBase = base < program.size() ? base : 0x100000;
         return true;
     }
@@ -790,3 +872,4 @@ void NeoGeo::CartOverlay() {
 }
 
 } // namespace neogecomp
+
