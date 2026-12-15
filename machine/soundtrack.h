@@ -110,10 +110,15 @@ public:
     }
     void Serialize(Archive &ar);
 
+    // (tools: the first piece of music asked for played as this one instead, and every command after it sent as FF, so
+    // that the song is heard alone; -1: none. Not kept with save states. For SNK's driver: ADK's stops at FF)
+    int onlySong = -1;
+
 private:
     Config m_config;
     std::vector<bool> m_music, m_replaced;
     std::vector<uint16_t> m_songs;
+    bool m_onlyStarted = false;
     uint64_t m_lastStart = 0; // (the frame a replaced song was last asked for: Request)
 };
 

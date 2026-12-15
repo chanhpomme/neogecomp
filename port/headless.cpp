@@ -28,6 +28,10 @@
 //                                      (NeoVideo::spriteOwners: the checks' tools/check_zoom_boxes.py)
 //   --no-overlay                       KOF '98's cartridge as the MiSTer core has it: no overlay at 000100
 //   --dump-program FILE / --dump-bios FILE   the translators' images (the program's first MB; the BIOS): then quits
+//   --z80-ramlog FILE F1-F2            after each frame F1..F2: the Z80's RAM (F800-FFFF, 2 KB), for timing songs
+//   --only-song NN                     the first piece of music the game asks for played as song NN (hex) instead, and
+//                                      every sound command after it sent as FF: the song heard on its own, to time it
+//                                      (the custom soundtrack's song lists; NEOGECOMP_SOUNDTRACK_LOG lists the music)
 //   --dump-set DIR                     the cartridge as loaded (decrypted), a file a region, and DIR/set.txt, for the
 //                                      MiSTer core's simulation: then quits
 #include "../machine/neogeo.h"
@@ -55,9 +59,10 @@ int main(int argc, char **argv) {
     uint64_t frames = 600, lateCount = 0;
     int cpuSpeed = 1;
     bool features = false, noOverlay = false, aesMode = false;
-    std::string programPath, biosPath, setFolder, ramLogPath, boxLogPath;
-    uint64_t ramFrom = 0, ramTo = 0, boxFrom = 0, boxTo = 0;
+    std::string programPath, biosPath, setFolder, ramLogPath, boxLogPath, z80LogPath;
+    uint64_t ramFrom = 0, ramTo = 0, boxFrom = 0, boxTo = 0, z80From = 0, z80To = 0;
     bool training = false;
+    int onlySong = -1;
     uint32_t autoSeed = 0;
     std::vector<std::pair<std::string, int>> setFeatures;
     std::map<uint64_t, std::string> shots, dumps, saveStates;
@@ -87,6 +92,11 @@ int main(int argc, char **argv) {
             const std::string range = next();
             ramFrom = strtoull(range.c_str(), nullptr, 10);
             ramTo = strtoull(range.substr(range.find('-') + 1).c_str(), nullptr, 10);
+        } else if (a == "--z80-ramlog") {
+            z80LogPath = next();
+            const std::string range = next();
+            z80From = strtoull(range.c_str(), nullptr, 10);
+            z80To = strtoull(range.substr(range.find('-') + 1).c_str(), nullptr, 10);
         } else if (a == "--box-log") {
             boxLogPath = next();
             const std::string range = next();
@@ -130,6 +140,8 @@ int main(int argc, char **argv) {
             loadState = next();
         } else if (a == "--hash-log") {
             hashLog = next();
+        } else if (a == "--only-song") {
+            onlySong = static_cast<int>(strtol(next().c_str(), nullptr, 16));
         } else if (a == "--wav") {
             wavPath = next();
         } else if (a == "--record-entries") {
@@ -236,6 +248,16 @@ int main(int argc, char **argv) {
         return 0;
     }
     board->cpu.keepHistory = getenv("NEOGECOMP_HISTORY") != nullptr;
+    // (the game's pieces of music, as the program finds them: NEOGECOMP_SOUNDTRACK_LOG and --only-song)
+    board->soundtrack.FindMusic(board->m1, ThisGame().soundtrack);
+    board->soundtrack.onlySong = onlySong;
+    if (getenv("NEOGECOMP_SOUNDTRACK_LOG")) {
+        fprintf(stderr, "soundtrack: music");
+        for (uint16_t song : board->soundtrack.MusicSongs()) {
+            fprintf(stderr, " %02X", song);
+        }
+        fprintf(stderr, "\n");
+    }
     if (const char *watch = getenv("NEOGECOMP_WATCH")) {
         // (NEOGECOMP_WATCH=low:high, hex: the interpreter's writes there reported)
         board->cpu.watchLow = static_cast<uint32_t>(strtoul(watch, nullptr, 16));
@@ -286,6 +308,7 @@ int main(int argc, char **argv) {
     }
     FILE *hashes = hashLog.empty() ? nullptr : fopen(hashLog.c_str(), "w");
     FILE *ramLog = ramLogPath.empty() ? nullptr : fopen(ramLogPath.c_str(), "wb");
+    FILE *z80Log = z80LogPath.empty() ? nullptr : fopen(z80LogPath.c_str(), "wb");
     FILE *states = stateLog.empty() ? nullptr : fopen(stateLog.c_str(), "w");
     FILE *boxLog = boxLogPath.empty() ? nullptr : fopen(boxLogPath.c_str(), "wb");
     std::vector<HitBox> boxesBefore, boxesNow, boxesFull;
@@ -442,6 +465,11 @@ int main(int argc, char **argv) {
                 fwrite(board->video.spriteOwners.data(), 2, board->video.spriteOwners.size(), boxLog);
             }
         }
+        if (z80Log && done >= z80From && done <= z80To) {
+            std::vector<uint8_t> image;
+            board->sound.Image(image);
+            fwrite(image.data() + 0xF800, 1, 0x800, z80Log);
+        }
         if (ramLog && done >= ramFrom && done <= ramTo) {
             fwrite(board->ram.data(), 1, board->ram.size(), ramLog);
         }
@@ -463,6 +491,9 @@ int main(int argc, char **argv) {
     }
     if (hashes) {
         fclose(hashes);
+    }
+    if (z80Log) {
+        fclose(z80Log);
     }
     if (ramLog) {
         fclose(ramLog);

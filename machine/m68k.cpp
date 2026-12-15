@@ -109,6 +109,13 @@ void M68K::Write(uint32_t address, unsigned size, uint32_t value) {
             reports--;
             fprintf(stderr, "watch: %06X writes %0*X to %06X (cycle %llu)\n", instruction, static_cast<int>(kBytes[size] * 2),
                     value & kMask[size], address & 0xFFFFFF, static_cast<unsigned long long>(cycles));
+            if (keepHistory) { // (NEOGECOMP_HISTORY: and the places the 68000 went through before it)
+                fprintf(stderr, "watch: before it:");
+                for (unsigned n = 0; n < 64; n++) {
+                    fprintf(stderr, " %06X", history[(historyAt + n) & 63]);
+                }
+                fprintf(stderr, "\n");
+            }
         }
     }
     switch (size) {
