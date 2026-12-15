@@ -1171,6 +1171,10 @@ int main(int argc, char **argv) {
         uint8_t *saved = hw.Saved(size);
         if (ReadWholeFile(eepromPath, data) && data.size() == size) {
             std::memcpy(saved, data.data(), size);
+            // (a game locked on its copied board warning by 0.2.0's overclock at its first start: let go)
+            if (board->ClearCopyNote()) {
+                printf("battery RAM: the game's note of a copied board taken out (its first start was overclocked)\n");
+            }
         }
     }
     // ... and a board's flash memory, the blocks the game has written (Hw::kFlashFile: none on the Neo Geo)
