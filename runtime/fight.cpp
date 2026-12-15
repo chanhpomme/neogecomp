@@ -88,8 +88,8 @@ namespace {
         kShownAt1, kShownAt2,                         // the frame (+1) each fighter's numbers were made (shown for kShownFor)
         kContact,       // each fighter's attack landing this frame (kOutAttack bits): out as the game tested it, gone after
         kGuardedAt,     // the frame (+1) the dummy last guarded an attack that landed
-        kTestRounds,    // (checks, NEOGECOMP_TEST_KO: rounds begun, whether one was fought last frame and a life was not
-        kTestFrames,    //   whole in it; the frames of this one)
+        kTestRounds,    // (checks, NEOGECOMP_TEST_KO: rounds begun, whether one was fought last frame, both lives were whole
+        kTestFrames,    //   in it and one was not since; the frames of this one)
         kWords
     };
     static_assert(kWords <= 64, "Board::featureWords holds 64");
@@ -346,14 +346,17 @@ namespace {
         // (a round begins as a round is fought again, or as both fighters' life is made whole again while it is: some
         // games go from one round to the next, or KOF from one fighter to the next, without a frame out of rounds)
         uint32_t &w = b.featureWords[kTestRounds], &frames = b.featureWords[kTestFrames];
-        const bool before = (w & 1) != 0, hurtBefore = (w & 2) != 0;
+        const bool before = (w & 1) != 0, hurtBefore = (w & 2) != 0, wholeSeen = (w & 4) != 0;
         const bool whole = g_facts.life(b, 0) >= g_facts.lifeFull && g_facts.life(b, 1) >= g_facts.lifeFull;
-        uint32_t rounds = w >> 2;
+        uint32_t rounds = w >> 3;
         const bool begins = fighting && (!before || (hurtBefore && whole));
         if (begins) {
             rounds++;
         }
-        w = rounds << 2 | (fighting && !whole ? 2u : 0u) | (fighting ? 1u : 0u);
+        // (hurt: a life down after both were whole in this round; not the frames before a game fills them, as KOF 2001's
+        // fight begins three frames before its fighters have their life)
+        const bool seen = fighting && (whole || (wholeSeen && !begins));
+        w = rounds << 3 | (seen ? 4u : 0u) | (seen && !whole ? 2u : 0u) | (fighting ? 1u : 0u);
         frames = begins || !fighting ? 0 : frames + 1;
         if (!fighting || !rounds) {
             return;
