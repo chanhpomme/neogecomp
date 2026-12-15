@@ -62,7 +62,7 @@ public:
     bool backupChanged = false;
 
     // A cartridge's protection or banking that is not the plain one (machine/neogeo_cart.cpp; none: plain)
-    enum class Cart : uint8_t { Plain, Sma, Kof98 };
+    enum class Cart : uint8_t { Plain, Sma, Kof98, Pvc };
     Cart cart = Cart::Plain;
     // (KOF '98's: the program's words at 000100 and 000102 as its ROM has them, which its overlay covers; neogeo_cart.cpp)
     uint16_t overlaidRom[2] = {};
@@ -232,6 +232,13 @@ public:
         uint32_t frameLength = 768 * NeoVideo::kLines;
     } l;
 
+    // A NEO-PVC's own state (neogeo_cart.cpp; kept in a save state only with such a cartridge, so that the other games'
+    // states are as they were): its 8 KB of RAM at 2FE000, the colour it last took apart, the one it last put together
+    struct Pvc {
+        uint8_t ram[0x2000];
+        uint16_t greenBlue, shadowRed, packed;
+    } pvc{};
+
 private:
     std::vector<uint32_t> m_picture;
     std::vector<uint8_t> m_kept[4], m_traded;
@@ -279,10 +286,13 @@ private:
     bool CartWrite(uint32_t address, uint16_t value);
     // (KOF '98's overlay put into the program's words at 000100, which translated code reads directly)
     void CartOverlay();
+    // (the NEO-PVC at the reset: its RAM filled, its bank the first)
+    void PvcReset();
+    void PvcWrite(uint32_t address, uint16_t value, bool high, bool low);
 
 public:
     // (machine/neogeo_cart.cpp: decrypts a cartridge's ROMs at load: "" plain, "cmc42", "garou", "kof98", "matrim", "kof2002",
-    // "samsh5sp";
+    // "samsh5sp", "kof2003";
     // spriteCheck: game.cfg's sprite_check, the CRC-32 of a slice of the decrypted sprites by which the sprite key is
     // found; sampleCheck: its sample_check, two CRC-32s of the samples as heard, by which the NEO-PCM2's values are. False: not known, or no key found)
     bool Protect(const std::string &kind, const std::string &spriteCheck = "", const std::string &sampleCheck = "");

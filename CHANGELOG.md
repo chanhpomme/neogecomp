@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+- **Your own cheats**: the games read FinalBurn Neo's and MAME's cheat files (and Nebula's), put in a `cheats` folder, and
+  list them on the in-game menu's Cheats tab, each off until you switch it on ([how](docs/CHEATS.md), #47)
 - **The Last Blade** (`lastblad`), with the full training mode, match replays, a custom soundtrack and online play: player 1
   picks both characters and their Power or Speed, hit boxes on the fighters at every zoom, frame data, the power gauge
   kept full, and Coin taking over the computer's side of a replay
-- **Custom soundtrack**: `songs.txt` lists the songs by title in every game but The Last Blade (a file can be named
+- **The King of Fighters 2003** (`kof2003`, the NEO-PVC cartridge), with the full training mode, match replays, a custom
+  soundtrack and online play: player 1 picks both teams, their leaders and their order, hit boxes as the game's own
+  drawing of them has them (throws' and projectiles' too), frame data, every power stock kept, and Coin taking over the
+  computer's side of a replay
+- **Custom soundtrack**: `songs.txt` lists the songs by title in every game but The Last Blade and KOF 2003 (a file can be named
   `esaka.flac` as well as `21.flac`). A few pieces no title could be settled for are listed as untitled, with their length
 - Fixed: a custom song went silent a second or so into a round in the games with SNK's sound driver, where the board's
   music plays on

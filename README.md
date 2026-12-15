@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the twenty-six games](docs/screenshots/titles.png)
+![The title screens of the twenty-seven games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All twenty-six games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All twenty-seven games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in Metal Slug), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -48,6 +48,7 @@ more.
 | **The King of Fighters '97** | 1997 | SNK | `kof97` |
 | **The King of Fighters '98: The Slugfest** | 1998 | SNK | `kof98` |
 | **The King of Fighters 2002** | 2002 | Eolith, Playmore | `kof2002` |
+| **The King of Fighters 2003** | 2003 | SNK Playmore | `kof2003` |
 | **The Last Blade** | 1997 | SNK | `lastblad` |
 | **The Last Blade 2** | 1998 | SNK | `lastbld2` |
 | **Garou: Mark of the Wolves** | 1999 | SNK | `garou` |
@@ -101,6 +102,12 @@ Every match you play, offline or online, is kept as a file of its own (the lates
 tab lists them). Watch one again from a bar of controls on the screen: stop, a frame on or back, rewind, fast forward,
 slow motion, the round before or after, and a loop over one moment, with the training mode's hit boxes, input display
 and frame data on. **Take over either player** from any frame and play on against what the other did.
+
+## Cheats
+
+Use the cheat files you have for **FinalBurn Neo** and **MAME**: put a game's file in the `cheats` folder and its cheats
+are on the in-game menu's **Cheats** tab, to switch on and off as you play. Never in online matches.
+**[How →](docs/CHEATS.md)**
 
 ## Online play
 
@@ -179,7 +186,7 @@ While playing, Esc or `F1` opens the in-game menu (on a gamepad: Start and Selec
   beside it: the MVS board's own ROMs (its BIOS `sp-s2.sp1`, `sfix.sfix`, `sm1.sm1` and `000-lo.lo`), which every game
   runs on, as the real board does. Dump them from your own cartridges and board. The launcher checks every file and
   says which is missing or different.
-- Some cartridges are encrypted or protected (Garou, KOF '98, KOF 2002, Matrimelee); the program undoes that as the
+- Some cartridges are encrypted or protected (Garou, KOF '98, KOF 2002, KOF 2003, Matrimelee); the program undoes that as the
   set loads, from the set itself.
 - macOS 13 or later (Apple silicon or Intel), Linux x86_64 (SteamOS included) or Windows 10 or 11, 64-bit.
 - A gamepad or stick is recommended (four buttons).
