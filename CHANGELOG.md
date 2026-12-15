@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Quit to launcher, one key or button**: the launcher's Controllers page has a new row for it, empty until you give it
+  one. Pressed, the game quits at once and the launcher is back, as the menu's Quit game does
 - **Slowdown off no longer locks games on "This ROM cartridge is for use with original SNK boards only"**: ten games
   (KOF '96, '97 and '98, Garou, both Last Blades, Art of Fighting 3, Kizuna Encounter, Samurai Shodown V Special and
   Matrimelee) check for a copied board the first time they start, and with Slowdown on None that check failed and the

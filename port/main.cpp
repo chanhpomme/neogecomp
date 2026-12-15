@@ -3034,6 +3034,7 @@ int main(int argc, char **argv) {
     // Set up buttons (recomp-common's button_panel.h; the menu's command): the panel over the picture, the menu open beneath;
     // drawn each frame (what is held lights up, the button asked for blinks)
     recomp::sdl::ButtonSetup buttonSetup;
+    recomp::QuitPress quitPress; // (Quit to launcher's press: recomp-common's bindings.h)
     auto drawSetup = [&]() {
         if (menuTurnNow() != menuTurn) {
             standMenu();
@@ -5956,6 +5957,16 @@ int main(int argc, char **argv) {
         }
         if (buttonSetup.IsOpen() && !(net ? netScreen.MenuOpen() : menu.IsOpen())) {
             buttonSetup = recomp::sdl::ButtonSetup(); // (the menu gone from under it: a match begun, say)
+        }
+        // Quit to launcher, a key or button of the Controllers page's (nothing until chosen): quits as the menu's Quit game does
+        {
+            int keyCount = 0;
+            const bool *quitKeys = SDL_GetKeyboardState(&keyCount);
+            if (quitPress.Step(!netScreen.Typing() && !buttonSetup.IsOpen() &&
+                               recomp::QuitHeld(bindings, table.table, quitKeys, keyCount, controls.pads))) {
+                keepPicture();
+                running = false;
+            }
         }
         if (crtPicture.IsOpen()) {
             recomp::sdl::CrtGeometry due;

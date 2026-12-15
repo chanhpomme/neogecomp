@@ -50,6 +50,7 @@ inline constexpr BoundAction kBoundActions[] = {
     {"fast_forward", "Fast forward (hold)", kFastBit},
     {"point_replay", "Replay the last attempt", kReplayBit},
     {"rapid", "Rapid shot (hold)", kRapidBit},
+    {recomp::kQuitAction.name, recomp::kQuitAction.title, 0}, // (no bit: it quits the game, recomp::QuitHeld; last in the table)
 };
 inline constexpr int kBoundActionCount = static_cast<int>(sizeof(kBoundActions) / sizeof(kBoundActions[0]));
 inline constexpr int kFirstButton = 4, kButtons = 4;
@@ -74,7 +75,7 @@ inline const BoundTable &MakeBoundTable(int players, const std::string &buttons)
         SDL_SCANCODE_UP, SDL_SCANCODE_DOWN, SDL_SCANCODE_LEFT, SDL_SCANCODE_RIGHT, SDL_SCANCODE_Z,
         SDL_SCANCODE_X,  SDL_SCANCODE_C,    SDL_SCANCODE_V,    SDL_SCANCODE_RETURN, SDL_SCANCODE_5,
         SDL_SCANCODE_R,  SDL_SCANCODE_BACKSPACE, SDL_SCANCODE_BACKSLASH, SDL_SCANCODE_TAB, SDL_SCANCODE_RIGHTBRACKET,
-        SDL_SCANCODE_S,
+        SDL_SCANCODE_S,      SDL_SCANCODE_UNKNOWN, // (Quit to launcher: no key until one is chosen)
     };
     static const recomp::PadInput kPad[kBoundActionCount] = {
         {SDL_GAMEPAD_BUTTON_DPAD_UP, -1},    {SDL_GAMEPAD_BUTTON_DPAD_DOWN, -1}, {SDL_GAMEPAD_BUTTON_DPAD_LEFT, -1},
@@ -84,6 +85,7 @@ inline const BoundTable &MakeBoundTable(int players, const std::string &buttons)
         {-1, SDL_GAMEPAD_AXIS_LEFT_TRIGGER}, {SDL_GAMEPAD_BUTTON_LEFT_SHOULDER, -1}, {SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER, -1},
         {-1, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER}, {SDL_GAMEPAD_BUTTON_RIGHT_STICK, -1},
         {-1, -1},
+        {},
     };
     std::vector<std::string> names;
     for (size_t from = 0; !buttons.empty();) {
