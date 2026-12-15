@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Metal Slug 2** (`mslug2`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
+  (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
+  Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op
 - **Slowdown: None (8x, 96 MHz)**: the 68000 at eight times the board's speed, for the few late frames 4x still leaves
   in Metal Slug's heaviest scenes
 - **Quit to launcher, one key or button**: the launcher's Controllers page has a new row for it, empty until you give it
