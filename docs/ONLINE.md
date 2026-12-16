@@ -25,7 +25,8 @@ the sidebar). The launcher's **Online** page has it all, as in the user's other 
   first one's match instead of hosting its own, so the two connect.
 
 Each game's own page has the same in its **Online** card. Nothing needs setting up on either router. The host is player
-1.
+1, unless **Preferred side** (each player's own, on the Online page) says otherwise: a player who picks Player 1 or
+Player 2 gets it, and if both pick the same one it is chosen at random (the chat says so).
 
 **Hosting from the game**: the in-game menu's **Online** page has **Host a match**. The game goes on as you play it (the
 menu, the training tools, save states), with "HOSTING  CODE K7Q-M2X" at the bottom of the picture: the code to give the

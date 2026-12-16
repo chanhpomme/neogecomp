@@ -137,7 +137,7 @@ constexpr const char *kInLauncher[] = {
 };
 // ... and those both have: the shader, chosen in the menu while playing and on the launcher's Settings page, where
 // Your own's preset is chosen from the shaders folder it opens (a tester, 2026-12-07: "impossible to find" there)
-constexpr const char *kInBoth[] = {"shader", "slowdown", "start_in", "online_stats", "system_mode"};
+constexpr const char *kInBoth[] = {"shader", "slowdown", "start_in", "online_stats", "system_mode", "online_side"};
 bool InGameMenu(const recomp::FeatureInfo &feature) {
     const std::string name = feature.name, category = feature.category;
     if (category == recomp::layout::kBoard || category == "Arcade monitor") {
@@ -608,6 +608,10 @@ std::vector<recomp::FeatureInfo> OnlineFeatures() {
              "Casual, the games each has won). When a set is won its winner is shown; the match's menu (Esc) then has "
              "Rematch, which starts the set again from 0-0 once both players have chosen it. Offline play is unchanged.",
              0, {"Casual", "FT3", "FT5", "FT10"}},
+            {"online_side", "Online", "Preferred side",
+             "The side you play in a match of two, hosting or joining. If only one player picks a side, they get it; if both "
+             "pick the same one, it's chosen at random. With No preference on both, the host is player 1.",
+             0, {"No preference", "Player 1", "Player 2"}},
             {"online_hide_streak", "Online", "Hide win streak",
              "In an online match, a player who has won two or more games in a row against the other has it said by their "
              "name (STREAK 3): this hides it.",
@@ -4824,7 +4828,7 @@ int main(int argc, char **argv) {
             const std::string item = text.substr(from, comma - from);
             from = comma + 1;
             const size_t eq = item.find('='), colon = item.find(':');
-            if (player != 0 || item.compare(0, eq, "set") != 0 || eq == std::string::npos || colon == std::string::npos || colon < eq) {
+            if (!net || player != net->HostPlayer() || item.compare(0, eq, "set") != 0 || eq == std::string::npos || colon == std::string::npos || colon < eq) {
                 continue;
             }
             const std::string name = item.substr(eq + 1, colon - eq - 1);
@@ -5502,7 +5506,7 @@ int main(int argc, char **argv) {
         // (the Training tab: the training session's options, the host's for both, sent as events ("set=NAME:VALUE",
         // netGame.event) so both games take a change at the same frame; the other player sees the host's. The input
         // display stays each player's own)
-        const bool host = !net->Watching() && net->Local() == 0;
+        const bool host = !net->Watching() && net->Hosting();
         for (const char *name : kOnlineTrainingRows) {
             const size_t i = FeatureIndex(name);
             if (i >= features.size()) {
@@ -6015,6 +6019,12 @@ int main(int argc, char **argv) {
                     localIn = false;
                 }
                 frameCount = 0;
+                // (this player wanted a side and hasn't it: the other wanted it too, and the host picked at random)
+                if (const int wanted = net->SideWanted(); wanted && !net->Watching() && net->SidesTied() && net->Local() != wanted - 1) {
+                    netScreen.Told(recomp::i18n::Tr(wanted == 1 ? "Both players wanted player 1, so the sides were picked at random: you're player 2."
+                                                                : "Both players wanted player 2, so the sides were picked at random: you're player 1."),
+                                   tick);
+                }
                 fprintf(stderr, "online: player 1 %s, player 2 %s\n", net->Name(0).empty() ? "(no name)" : net->Name(0).c_str(),
                         net->Name(1).empty() ? "(no name)" : net->Name(1).c_str());
             }

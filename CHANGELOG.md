@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Preferred side online**: the Online page's **Preferred side** (No preference, Player 1, Player 2) picks the side you
+  play, hosting or joining. A player with a preference gets it; both wanting the same side, it is picked at random and
+  the chat says so; neither, the host is player 1 as before. Online play's protocol changes with it: both players need
+  this version
 - **One frame less** no longer garbles sprites in games still writing them after vertical blank begins (Blazing Star's
   charged shot flashed as white shapes; Metal Slug 2 as it slows down): the picture is now the board's own next one,
   pixel for pixel. It takes about twice the processor time a frame
