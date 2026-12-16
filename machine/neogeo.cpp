@@ -502,6 +502,7 @@ bool NeoGeo::ClearCopyNote() {
 }
 
 void NeoGeo::RunFrame() {
+    aheadPending = false;
     ApplySpeed();
     const int speed = std::max(cpuSpeed, 1);
     frameLate = false;
@@ -530,9 +531,7 @@ void NeoGeo::RunFrame() {
     l.blankPending = 1;
     frame++;
     pictures++;
-    if (oneFrameLess && !noPicture) {
-        RedrawAhead();
-    }
+    aheadPending = oneFrameLess && !noPicture;
     soundtrack.Frame();
     if (soundtrack.state.owed) {
         // (once the Z80 has taken the command before it; its reply to this one is turned into the song's)
@@ -619,6 +618,7 @@ void NeoGeo::Serialize(Archive &ar) {
         ar.Pod(pvc);
     }
     if (!ar.Saving()) {
+        aheadPending = false; // (a state put on the board: its picture is drawn by Redraw, or by the next frame)
         const bool wantAes = modeAes != 0;
         if (wantAes && !HasAesBios()) {
             ar.Fail();
@@ -675,6 +675,7 @@ void NeoGeo::RedrawAhead() {
     PutBack(kRedrawSlot);
     sound.held = soundHeld;
     frameLate = late;
+    aheadPending = false;
 }
 
 void NeoGeo::KeepNow(bool exact, int which) {
@@ -688,6 +689,7 @@ void NeoGeo::KeepNow(bool exact, int which) {
 
 void NeoGeo::PutBack(int which) {
     sound.held = false;
+    aheadPending = false;
     Archive ar(m_kept[which], false);
     Serialize(ar);
     ar.Pod(inputs);
@@ -704,6 +706,7 @@ void NeoGeo::SetAside(Aside &to) {
 }
 
 void NeoGeo::Trade(Aside &with, bool hold) {
+    aheadPending = false;
     m_traded.clear();
     {
         Archive out(m_traded, true);

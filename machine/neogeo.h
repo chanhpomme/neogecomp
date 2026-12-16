@@ -179,9 +179,12 @@ public:
         return m_picture;
     }
     bool noPicture = false;
-    // One frame less (Input latency): draw the picture after vertical blank from the VRAM the game just wrote,
-    // showing the next frame's picture a frame sooner without changing any board state (CPU, RAM, VRAM, audio).
+    // One frame less (Input latency): the next frame's picture shown a frame sooner (RedrawAhead), without changing
+    // any board state (CPU, RAM, VRAM, audio).
     bool oneFrameLess = false;
+    // ... a frame has run and its picture is still owed: made (RedrawAhead) only for a frame that is shown, not for the
+    // frames run unseen, nor run-ahead's frames before the one it shows. Cleared by the next frame or a state put back
+    bool aheadPending = false;
     // Frames the game gave the video something new in (always: the Neo Geo's picture is made every frame)
     uint32_t pictures = 0;
     // True on a frame where the 68000 was still busy (not waiting for vertical blank) when vertical blank arrived:

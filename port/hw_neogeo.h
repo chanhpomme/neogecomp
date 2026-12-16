@@ -144,11 +144,20 @@ struct Hw {
     }
     // The frame the video handed on, drawn by the GPU when there is something new in it
     void Render() {
-        if (!useGpu || board->pictures == framePictures) {
-            return;
+        if (!useGpu || board->aheadPending || board->pictures == framePictures) {
+            return; // (One frame less's picture still owed: given the GPU once it is made, ResolvePicture)
         }
         framePictures = board->pictures;
         gpu.Render(board->PictureData().data());
+    }
+    // The picture about to be shown: One frame less's made now, if it is owed (machine/neogeo.h, aheadPending)
+    void ResolvePicture() {
+        if (!board->aheadPending) {
+            return;
+        }
+        board->RedrawAhead();
+        framePictures = ~0u;
+        Render();
     }
 
     // ---- The scene export (port/scene.h): the frame on show taken apart, from what it was drawn from ----
@@ -303,6 +312,9 @@ struct Hw {
     }
     void LookFrame(int read) {
         board->RunFrame();
+        if (board->aheadPending) {
+            board->RedrawAhead(); // (One frame less: the picture shown, as the look measures it)
+        }
         if (useGpu) {
             // (drawn whether or not the frame made a new picture: the one drawn last may be another moment's)
             framePictures = board->pictures;
