@@ -164,9 +164,10 @@ namespace {
 
     fight::Facts Facts() {
         fight::Facts f;
-        // (Start training: its How to play, then the team select, frames after both players joined, nothing pressed: both
-        // sides' cursors are there 635 after)
-        f.selectAfterJoin = 640;
+        // (Start training: player 2 can join only once the team select is up (its How to play is player 1's alone), and the
+        // select's clock (16 seconds, 107D62) is running from then: the cursors take a press 60 frames after both joined.
+        // Later, the clock ran out as player 2's team was being picked, and the game picked the rest itself)
+        f.selectAfterJoin = 60;
         // (a side's choice is done once its team is picked; or its one fighter, in a home console's single modes and for the
         // ones that fight alone, 22 and 23, or the pair, 24 its second)
         f.chosen = [](const Board &b, int p) {
