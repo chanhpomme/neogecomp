@@ -72,4 +72,6 @@ The smaller things the README leaves out:
   before each frame (Light) to give back battery life on a Steam Deck, or left to rest (Off).
 - **Countdown after the menu**: up to 5 seconds, counted down over the picture, to get your hands back on the stick
   before play resumes.
+- **Countdown after rewind** (Training page): Off, 1, 3 or 5 seconds, counted down over the rewound picture after you let
+  go of rewind, before play goes on from there.
 - **Add to Steam** on Linux (the Steam Deck and Steam Machine): a game's launcher page puts it in Steam's library.
