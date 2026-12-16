@@ -659,20 +659,22 @@ void NeoGeo::Redraw() {
 }
 
 void NeoGeo::RedrawAhead() {
-    // One frame less: the picture drawn as the frame ends, from the video memory the game wrote in its vertical blank.
-    // A game may go on writing the sprites into the next frame's top border, unseen (Blazing Star's vertical blank
-    // ends about line 10): drawn before then, the picture would show its sprites half changed (new tiles in old
-    // colours, cut short). So the board is kept, run on through the border's lines with the controls as they are and
-    // the sound held, the picture drawn as line 16 begins, as the chip would start to draw it, and the board put back
-    const bool soundHeld = sound.held;
+    // One frame less: as the frame ends, the picture the board will show in the next one, made now. A game may go on
+    // writing the sprites past the vertical blank: into the next frame's top border, unseen (Blazing Star's ends about
+    // line 10), or, as it slows down, while the picture is being drawn (Metal Slug 2), which the board shows line by
+    // line as each is drawn. Drawn from the video memory as the frame ends, the picture showed its sprites half changed
+    // (new tiles in old colours, cut short). So the board is kept, its next frame run on to the vertical blank with the
+    // controls as they are and the sound held, each line drawn as the chip draws it, and the board put back: the
+    // picture is the board's next one, as long as the controls stay as they are
+    const bool soundHeld = sound.held, late = frameLate;
     KeepNow(false, kRedrawSlot);
     ApplySpeed();
-    for (int line = 0; line < NeoVideo::kFirstLine; line++) {
+    for (int line = 0; line < NeoVideo::kBlankLine; line++) {
         RunLine(line);
     }
-    Redraw();
     PutBack(kRedrawSlot);
     sound.held = soundHeld;
+    frameLate = late;
 }
 
 void NeoGeo::KeepNow(bool exact, int which) {

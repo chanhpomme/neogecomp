@@ -147,7 +147,7 @@ public:
     // hold the 68000 in reset, 8 more let it go (the board sim's KOF '97 first boot: the port 8 frames behind it, the
     // power-on reset's, before and after)
     static constexpr int kWatchdogLine = 16;
-    static constexpr int kRedrawSlot = 4; // (m_kept: One frame less's look past the top border, RedrawAhead)
+    static constexpr int kRedrawSlot = 4; // (m_kept: One frame less's look at the next frame, RedrawAhead)
     // The 68000 and the interrupt lines, as on the MiSTer core (fx68k; measured with its whole-board simulation
     // in Verilator, the port's bus cycles against the board's, each starting a quarter cycle before the board's
     // address strobe): a level is taken after the first instruction whose last prefetch begins kIrqDelay cycles after

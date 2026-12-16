@@ -86,13 +86,12 @@ namespace {
              "What is pressed together, buttons and directions, is read together, as on the board. Online too, each player's "
              "own, where the input delay is 0. With VSync off only (with it on, the frame still waits for the screen).",
              0, {}},
-            // (one_frame_less: machine/neogeo.cpp, drawn after VBlank from the VRAM the game just wrote)
+            // (one_frame_less: machine/neogeo.cpp's RedrawAhead, the board's next picture made unseen)
             {"one_frame_less", kInputLatencyPage, "One frame less (experimental)",
              "The board normally draws each frame's picture before vertical blank, so the sprites and tiles the game writes "
-             "during vertical blank are not shown until the next frame. On, the picture is drawn right after vertical blank "
-             "instead: a full frame (16.9 ms) less input lag at no extra processor cost, and the game itself runs identically. "
-             "Mid-frame raster effects (per-line palette or scroll splits) are drawn as the frame left them. Online too, each "
-             "player's own.",
+             "during vertical blank are not shown until the next frame. On, that next picture is made as soon as vertical "
+             "blank begins, by running the board on unseen and putting it back: a full frame (16.9 ms) less input lag, and the "
+             "game itself runs identically. It takes about twice the processor time a frame. Online too, each player's own.",
              0, {}},
             // (port/keep_awake.h. The first choice, 0, is the default, Full, as Slowdown's On; each machine's own
             // online, port/netplay.cpp. Kept by name: before Full was the default, 0 was Light, the default, 1 Off and
