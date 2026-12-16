@@ -438,10 +438,25 @@ namespace {
         }
         return g_facts.chosen(b, p);
     }
+    // (checks, tools/check_select.sh: NEOGECOMP_REPORT_SELECT=1 says the frame each side's choice is made: "select: 1 F"
+    // once player 1's controls go over to player 2, "select: 2 F" once both have chosen; run with run-ahead off)
+    void ReportSelect(const Board &b, bool at) {
+        static const bool on = getenv("NEOGECOMP_REPORT_SELECT") != nullptr;
+        static int before = 0;
+        if (!on) {
+            return;
+        }
+        const int now = !at ? 0 : Chosen(b, 0) && Chosen(b, 1) ? 2 : Chosen(b, 0) ? 1 : 0;
+        if (now > before) {
+            fprintf(stderr, "select: %d %llu\n", now, static_cast<unsigned long long>(b.frame));
+        }
+        before = now;
+    }
     void Choose(Board &b) {
         uint32_t *w = b.featureWords;
         const bool at = g_facts.chosen && (!g_facts.selecting || g_facts.selecting(b));
         const uint32_t side = at && Chosen(b, 0) && !Chosen(b, 1) ? 2 : 1;
+        ReportSelect(b, at);
         if (!at && !w[kChoosing]) {
             return;
         }

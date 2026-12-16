@@ -15,6 +15,9 @@
   in Metal Slug's heaviest scenes
 - **Quit to launcher, one key or button**: the launcher's Controllers page has a new row for it, empty until you give it
   one. Pressed, the game quits at once and the launcher is back, as the menu's Quit game does
+- **The King of Fighters 2003's training select**: Start training reached the team select with 5 of its 16 seconds
+  left, so the clock ran out while player 2's team was being picked and the game picked the rest at once. It now hands
+  the select over as the cursors appear, with the clock almost full
 - **The training dummy keeps jumping or crouching after the menu**: opening the menu with Start and Select could reach
   the game as one tap of Select (Replay), and with nothing recorded the dummy stood still until its row was chosen again.
   The menu's Select is no longer a tap, and a tap with nothing recorded leaves the dummy as it was
