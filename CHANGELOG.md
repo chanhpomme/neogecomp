@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **One frame less** no longer garbles sprites in games that are still writing them after the vertical blank ends
+  (Blazing Star's charged shot flashed as white shapes, sprites cut short): the picture now matches the board's own
 - **Blazing Star** (`blazstar`), with the shoot-'em-up feature set: Start at stage (all seven, with Begin at the stage) and
   Straight to the boss, Hit boxes (ships, enemy bullets, enemies, player shots, items), Cheats (invincibility, infinite
   ships, max power and Full charge, the shot charged at once), a custom soundtrack and online co-op

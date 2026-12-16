@@ -147,6 +147,7 @@ public:
     // hold the 68000 in reset, 8 more let it go (the board sim's KOF '97 first boot: the port 8 frames behind it, the
     // power-on reset's, before and after)
     static constexpr int kWatchdogLine = 16;
+    static constexpr int kRedrawSlot = 4; // (m_kept: One frame less's look past the top border, RedrawAhead)
     // The 68000 and the interrupt lines, as on the MiSTer core (fx68k; measured with its whole-board simulation
     // in Verilator, the port's bus cycles against the board's, each starting a quarter cycle before the board's
     // address strobe): a level is taken after the first instruction whose last prefetch begins kIrqDelay cycles after
@@ -196,6 +197,7 @@ public:
     uint64_t StateHashPart(uint32_t part, uint32_t parts) const;
     void Serialize(Archive &ar);
     void Redraw();
+    void RedrawAhead();
     // Run-ahead and online play's rollback: the board kept and put back (`which`: one of two moments kept at once)
     void KeepNow(bool exact = false, int which = 0);
     void PutBack(int which = 0);
@@ -252,7 +254,7 @@ public:
 
 private:
     std::vector<uint32_t> m_picture;
-    std::vector<uint8_t> m_kept[4], m_traded;
+    std::vector<uint8_t> m_kept[5], m_traded;
     // The 68000's own cycle origin for the current frame and line (equals l.frameStart / l.lineStart at cpuSpeed == 1;
     // advances by cpuSpeed * board cycles when overclocked so sound, video, raster timer and RTC stay at 12 MHz)
     uint64_t m_cpuFrameStart = 0, m_cpuLineStart = 0;

@@ -522,9 +522,6 @@ void NeoGeo::RunFrame() {
         sound.RunTo(boardEnd);
     }
     video.FrameEnd();
-    if (oneFrameLess && !noPicture) {
-        Redraw();
-    }
     rtc.Advance(RtcTime(l.frameStart + l.frameLength));
     l.frameStart += l.frameLength;
     m_cpuFrameStart += static_cast<uint64_t>(l.frameLength) * static_cast<uint64_t>(speed);
@@ -533,6 +530,9 @@ void NeoGeo::RunFrame() {
     l.blankPending = 1;
     frame++;
     pictures++;
+    if (oneFrameLess && !noPicture) {
+        RedrawAhead();
+    }
     soundtrack.Frame();
     if (soundtrack.state.owed) {
         // (once the Z80 has taken the command before it; its reply to this one is turned into the song's)
@@ -656,6 +656,23 @@ void NeoGeo::Redraw() {
     if (!video.spriteOwners.empty()) {
         video.spriteOwners.swap(copy.spriteOwners);
     }
+}
+
+void NeoGeo::RedrawAhead() {
+    // One frame less: the picture drawn as the frame ends, from the video memory the game wrote in its vertical blank.
+    // A game may go on writing the sprites into the next frame's top border, unseen (Blazing Star's vertical blank
+    // ends about line 10): drawn before then, the picture would show its sprites half changed (new tiles in old
+    // colours, cut short). So the board is kept, run on through the border's lines with the controls as they are and
+    // the sound held, the picture drawn as line 16 begins, as the chip would start to draw it, and the board put back
+    const bool soundHeld = sound.held;
+    KeepNow(false, kRedrawSlot);
+    ApplySpeed();
+    for (int line = 0; line < NeoVideo::kFirstLine; line++) {
+        RunLine(line);
+    }
+    Redraw();
+    PutBack(kRedrawSlot);
+    sound.held = soundHeld;
 }
 
 void NeoGeo::KeepNow(bool exact, int which) {
