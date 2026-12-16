@@ -72,6 +72,7 @@ Fight runs from power-on against the core:
 | Magical Drop III | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 4,632 of 6,000 frames' work RAM the same, none differing for more than 9 frames in a row (below) |
 | Twinkle Star Sprites | 6,000 frames | in step to the end, every picture compared the same (30): 5,947 of 5,992 frames' work RAM the same, none differing for more than 3 frames in a row |
 | Metal Slug 2 | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 5,888 of 5,992 frames' work RAM the same, none differing for more than 1 frame in a row |
+| Blazing Star | 5,000 frames | in step to the end, every picture compared the same (25): outside the 68000's stack, 4,890 of 4,992 frames' work RAM the same, none differing for more than 5 frames in a row |
 
 "In step" means the two runs never part: the same random numbers, the same fight, the same rounds, from power-on to
 the end of the run. Nothing builds up and nothing drifts.

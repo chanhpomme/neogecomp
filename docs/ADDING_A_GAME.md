@@ -69,7 +69,7 @@ A shoot-'em-up gives `runtime/shmup.h`'s `Facts` and returns `shmup::MakeGame(Fa
 | --- | --- |
 | Hit boxes with customizable colours (`Training mode → Hit boxes`): Player, Enemy bullets, Enemies, Player shots, and Ground enemies (where applicable) | `boxes`, `boxKinds` (`runtime/hit_boxes.h`) |
 | Start at stage, **Straight to the boss**, and **Begin at the stage** (runs unseen with the ship out of harm to the stage's start or its boss) | `stages`, `start` hook (reading `shmup::TargetStage`), `stage`, `inStage`, `bossOn`, `unseenTo` |
-| Cheats page: Invincibility, Infinite ships, Infinite bombs, and Max power | `invincible`, `infiniteShips`, `infiniteBombs`, `maxPower` |
+| Cheats page: Invincibility, Infinite ships, Infinite bombs (where the game has bombs), Max power, and Full charge (where a shot is charged) | `invincible`, `infiniteShips`, `infiniteBombs`, `maxPower`, `fullCharge` and a hook reading `shmup::FullCharge` |
 
 ### Run-and-guns (`runtime/runngun.h`)
 

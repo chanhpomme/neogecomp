@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Blazing Star** (`blazstar`), with the shoot-'em-up feature set: Start at stage (all seven, with Begin at the stage) and
+  Straight to the boss, Hit boxes (ships, enemy bullets, enemies, player shots, items), Cheats (invincibility, infinite
+  ships, max power and Full charge, the shot charged at once), a custom soundtrack and online co-op
 - **Shader settings while playing**: Display > Shader settings lists the shader's own settings (scanline strength, mask,
   curve, brightness and the rest, as its maker named them) and changes the picture as you step them. Each shader keeps
   its own, and Default puts a row back to the shader's value

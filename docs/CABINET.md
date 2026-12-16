@@ -62,6 +62,7 @@ the in-game menu.
 | Game | Id |
 | --- | --- |
 | Art of Fighting 3 | `aof3` |
+| Blazing Star | `blazstar` |
 | Breakers Revenge | `breakrev` |
 | Garou: Mark of the Wolves | `garou` |
 | Kizuna Encounter | `kizuna` |
