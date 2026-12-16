@@ -63,6 +63,7 @@ someone with their ROM sets can run:
   interpreters must give the same state, and two runs must be alike;
 - `tools/check_video.sh ROMS`: the GPU's picture against the software model's, pixel for pixel;
 - `tools/check_tools.sh ROMS`: the practice point and rewind put the game back exactly;
+- `tools/check_one_frame_less.sh ROMS`: One frame less shows the board's next picture, pixel for pixel;
 - `tools/check_online.sh ROMS`: two copies in an online match stay the same;
 - `tools/lag.sh ROMS`: the frames from a press to the picture;
 - `tools/gate.sh ROMS [GAME...]`: the translation, picture and training tools checks for every game built.

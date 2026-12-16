@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **One frame less** no longer garbles sprites in games still writing them after vertical blank begins (Blazing Star's
+  charged shot flashed as white shapes; Metal Slug 2 as it slows down): the picture is now the board's own next one,
+  pixel for pixel. It takes about twice the processor time a frame
 - **Blazing Star** (`blazstar`), with the shoot-'em-up feature set: Start at stage (all seven, with Begin at the stage) and
   Straight to the boss, Hit boxes (ships, enemy bullets, enemies, player shots, items), Cheats (invincibility, infinite
   ships, max power and Full charge, the shot charged at once), a custom soundtrack and online co-op
