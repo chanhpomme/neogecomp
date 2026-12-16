@@ -61,6 +61,10 @@ inline constexpr recomp::i18n::Entry kPortuguese[] = {
     {"Record clip", "Gravar clipe"},
     {"Clip length", "Duração do clipe"},
     {"How long Record clip records for.", "Quanto tempo Gravar clipe grava."},
+    // (the Training page's Countdown after rewind)
+    {"Countdown after rewind", "Contagem após retroceder"},
+    {"When you let go of rewind, the game waits this long with a countdown over it before it goes on from there, so you are ready. Off: it goes on at once.", "Ao soltar o retrocesso, o jogo espera este tempo com uma contagem regressiva por cima antes de continuar dali, para você estar pronto. Desligado: continua na hora."},
+    {"1 second", "1 segundo"},
     {"3 seconds", "3 segundos"},
     {"5 seconds", "5 segundos"},
     {"10 seconds", "10 segundos"},
