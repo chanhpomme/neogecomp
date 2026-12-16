@@ -62,8 +62,11 @@ public:
     bool backupChanged = false;
 
     // A cartridge's protection or banking that is not the plain one (machine/neogeo_cart.cpp; none: plain)
-    enum class Cart : uint8_t { Plain, Sma, Kof98 };
+    enum class Cart : uint8_t { Plain, Sma, Kof98, Pvc };
     Cart cart = Cart::Plain;
+    // (an SMA cartridge's: which game's chip it is, for its registers' places and its bank table, neogeo_cart.cpp)
+    enum class Sma : uint8_t { Garou, Kof99, Kof2000 };
+    Sma sma = Sma::Garou;
     // (KOF '98's: the program's words at 000100 and 000102 as its ROM has them, which its overlay covers; neogeo_cart.cpp)
     uint16_t overlaidRom[2] = {};
     bool overlayOff = false; // (as the MiSTer core, which has no overlay: neogecomp-headless --no-overlay)
@@ -124,14 +127,22 @@ public:
     static constexpr uint64_t kFrameCycles = kLineCycles * NeoVideo::kLines;
     static constexpr double kFramesPerSecond = static_cast<double>(kCpuHz) / static_cast<double>(kFrameCycles);
     static constexpr uint64_t kFrameNanoseconds = 16896000; // (202,752 cycles at 12 MHz)
-    // The 68000's speed relative to the board's 12 MHz (1: arcade perfect; kOverclock: the Slowdown feature's "None
-    // (overclocked)", eliminating slowdown while video, sound, raster timer and clock stay at the board's 12 MHz rate)
-    static constexpr int kOverclock = 4;
-    int cpuSpeed = 1;
+    // The 68000's speed relative to the board's 12 MHz (1: arcade perfect; more, the Slowdown feature's 2, 4 and 8: no
+    // slowdown, while video, sound, raster timer and clock stay at the board's 12 MHz rate).
+    // A program that has left the watchdog alone since before this frame runs at the board's speed whatever is chosen:
+    // ten of the games (KOF '98 among them) look for a copied board at their first power on by counting to 200,000 with
+    // the watchdog unfed, some 18 frames on the board, which resets it long before the end. At 4x the count ended first,
+    // the game noted a copy in the battery RAM (kCopyNote) and showed its warning at every start from then on. From
+    // the board's own state only, so that a state put back or a match online goes the same way
+    int cpuSpeed = 1; // (this frame's)
     void SetCpuSpeed(int speed) {
-        cpuSpeed = speed > 1 ? speed : 1;
-        SetWaits();
+        m_chosenSpeed = speed > 1 ? speed : 1;
+        ApplySpeed();
     }
+    // A copy noted that way (by a version before this was so) taken out of the battery RAM, where a board that passed
+    // has 0. True if there was one
+    static constexpr uint32_t kCopyNote = 0x100; // (D00100, the word)
+    bool ClearCopyNote();
     // The watchdog (NEO-B1, as the MiSTer core has it): it counts BNKB's rises, at line 16, unless written; 8 unfed rises
     // hold the 68000 in reset, 8 more let it go (the board sim's KOF '97 first boot: the port 8 frames behind it, the
     // power-on reset's, before and after)
@@ -232,6 +243,13 @@ public:
         uint32_t frameLength = 768 * NeoVideo::kLines;
     } l;
 
+    // A NEO-PVC's own state (neogeo_cart.cpp; kept in a save state only with such a cartridge, so that the other games'
+    // states are as they were): its 8 KB of RAM at 2FE000, the colour it last took apart, the one it last put together
+    struct Pvc {
+        uint8_t ram[0x2000];
+        uint16_t greenBlue, shadowRed, packed;
+    } pvc{};
+
 private:
     std::vector<uint32_t> m_picture;
     std::vector<uint8_t> m_kept[4], m_traded;
@@ -239,6 +257,14 @@ private:
     // advances by cpuSpeed * board cycles when overclocked so sound, video, raster timer and RTC stay at 12 MHz)
     uint64_t m_cpuFrameStart = 0, m_cpuLineStart = 0;
     int m_activeCpuSpeed = 1;
+    int m_chosenSpeed = 1; // (SetCpuSpeed's)
+    void ApplySpeed() {
+        const int speed = l.watchdogEdges ? 1 : m_chosenSpeed;
+        if (speed != cpuSpeed) {
+            cpuSpeed = speed;
+            SetWaits();
+        }
+    }
     // CPU state sampled at the end of line 238, compared at the end of line 239 (just before VBlank) to detect whether
     // the 68000 is idling in a VBlank wait loop or still busy (slowdown)
     uint32_t m_preBlankPc = 0;
@@ -279,10 +305,13 @@ private:
     bool CartWrite(uint32_t address, uint16_t value);
     // (KOF '98's overlay put into the program's words at 000100, which translated code reads directly)
     void CartOverlay();
+    // (the NEO-PVC at the reset: its RAM filled, its bank the first)
+    void PvcReset();
+    void PvcWrite(uint32_t address, uint16_t value, bool high, bool low);
 
 public:
-    // (machine/neogeo_cart.cpp: decrypts a cartridge's ROMs at load: "" plain, "cmc42", "garou", "kof98", "matrim", "kof2002",
-    // "samsh5sp";
+    // (machine/neogeo_cart.cpp: decrypts a cartridge's ROMs at load: "" plain, "cmc42", "cmc50", "garou", "kof99", "kof2000", "kof98", "matrim", "kof2002",
+    // "samsh5sp", "kof2003";
     // spriteCheck: game.cfg's sprite_check, the CRC-32 of a slice of the decrypted sprites by which the sprite key is
     // found; sampleCheck: its sample_check, two CRC-32s of the samples as heard, by which the NEO-PCM2's values are. False: not known, or no key found)
     bool Protect(const std::string &kind, const std::string &spriteCheck = "", const std::string &sampleCheck = "");

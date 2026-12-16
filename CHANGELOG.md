@@ -5,9 +5,61 @@
 - **Blazing Star** (`blazstar`), with the shoot-'em-up feature set: Start at stage (all seven, with Begin at the stage) and
   Straight to the boss, Hit boxes (ships, enemy bullets, enemies, player shots, items), Cheats (invincibility, infinite
   ships, max power and Full charge, the shot charged at once), a custom soundtrack and online co-op
+- **Shader settings while playing**: Display > Shader settings lists the shader's own settings (scanline strength, mask,
+  curve, brightness and the rest, as its maker named them) and changes the picture as you step them. Each shader keeps
+  its own, and Default puts a row back to the shader's value
+- **Metal Slug 2** (`mslug2`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
+  (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
+  Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op
+- **Slowdown: None (8x, 96 MHz)**: the 68000 at eight times the board's speed, for the few late frames 4x still leaves
+  in Metal Slug's heaviest scenes
+- **Quit to launcher, one key or button**: the launcher's Controllers page has a new row for it, empty until you give it
+  one. Pressed, the game quits at once and the launcher is back, as the menu's Quit game does
+- **The training dummy keeps jumping or crouching after the menu**: opening the menu with Start and Select could reach
+  the game as one tap of Select (Replay), and with nothing recorded the dummy stood still until its row was chosen again.
+  The menu's Select is no longer a tap, and a tap with nothing recorded leaves the dummy as it was
+- **The King of Fighters 2000** (`kof2000`), with the full training mode, match replays, a custom soundtrack and online
+  play: player 1 picks both teams of four and their order (the last of each team its striker), hit boxes, frame data, the
+  gauge kept full (Counter and Armor modes still run out) and the strikers' stocks kept
+- **The King of Fighters '99** (`kof99`), with the full training mode, match replays, a custom soundtrack and online
+  play: player 1 picks both teams of four and their order (the last of each team its striker), hit boxes, frame data, the
+  gauge kept full (Counter and Armor modes still run out) and the strike bombs kept
+- **The mouse pointer hides while it is still**: two seconds after it last moved, in the game; it comes back as soon as
+  the mouse moves, and stays while the menu, the button setup or the CRT picture adjustment is open
+- **Start training works with the System mode on AES**: it ran unseen for three minutes and fell back to the attract mode
+  (a home console's game stops at its own mode select). A training session now runs on the arcade board, as online play
+  does, and Start in: Training works in AES mode too; Reset goes back to the home console
+- **Slowdown off no longer locks games on "This ROM cartridge is for use with original SNK boards only"**: ten games
+  (KOF '96, '97 and '98, Garou, both Last Blades, Art of Fighting 3, Kizuna Encounter, Samurai Shodown V Special and
+  Matrimelee) check for a copied board the first time they start, and with Slowdown on None that check failed and the
+  warning came back at every start. A game already locked on it starts again by itself, its scores and settings kept
+- **Slowdown: None (2x) is now 2x**; it ran at 4x, as None (4x) does
+- **Your own cheats**: the games read FinalBurn Neo's and MAME's cheat files (and Nebula's), put in a `cheats` folder, and
+  list them on the in-game menu's Cheats tab, each off until you switch it on ([how](docs/CHEATS.md), #47)
 - **The Last Blade** (`lastblad`), with the full training mode, match replays, a custom soundtrack and online play: player 1
   picks both characters and their Power or Speed, hit boxes on the fighters at every zoom, frame data, the power gauge
   kept full, and Coin taking over the computer's side of a replay
+- **The King of Fighters 2001** (`kof2001`), with the full training mode, match replays, a custom soundtrack and online
+  play: player 1 picks both teams of four, their order and their strikers, and every power stock the strikers allow is kept
+- **The King of Fighters 2003** (`kof2003`, the NEO-PVC cartridge), with the full training mode, match replays, a custom
+  soundtrack and online play: player 1 picks both teams, their leaders and their order, hit boxes as the game's own
+  drawing of them has them (throws' and projectiles' too), frame data, every power stock kept, and Coin taking over the
+  computer's side of a replay
+- **Custom soundtrack**: `songs.txt` lists the songs by title in every game (a file can be named `esaka.flac` as well as
+  `21.flac`). A few pieces no title could be settled for are listed as untitled, with their length
+- Fixed: a custom song went silent a second or so into a round in the games with SNK's sound driver, where the board's
+  music plays on
+- Fixed: KOF 2000's custom soundtrack took some of its sounds for music and missed its songs
+- Fixed: with a custom soundtrack on, a fighter's voice or a sound effect could be taken for a piece of music and start,
+  restart or stop a song (the games with SNK's sound driver)
+- Fixed: Samurai Shodown V Special's custom win song stayed at its first moment for 3 seconds (the game asks for it on
+  every frame)
+
+### Fixed
+
+- **A black window with a shader on, once the picture or the menu grew past a size**, on PCs whose graphics driver
+  forces antialiasing (an override in the NVIDIA control panel): the picture is now drawn to the window, never copied,
+  which such a window refuses at any size but its own.
 
 ## 0.2.0-beta.1
 

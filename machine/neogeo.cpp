@@ -31,6 +31,8 @@ void NeoGeo::SelectBios() {
 void NeoGeo::Reset() {
     SelectBios();
     l = Latches{};
+    pvc = Pvc{};
+    PvcReset();
     CartOverlay();
     std::fill(ram.begin(), ram.end(), 0);
     video.sprites = sprites.data();
@@ -102,6 +104,7 @@ void NeoGeo::SoftReset() {
     l.watchdogEdges = 0;
     l.resetHeld = 0;
     l.bankBase = 0x100000;
+    PvcReset();
     video.s.shadow = 0;
     video.s.paletteBank = 0;
     video.s.useBoardFix = aes ? 0 : 1;
@@ -272,6 +275,11 @@ void NeoGeo::Write8(uint32_t address, uint8_t value) {
         if (cart == Cart::Sma) {
             // (an SMA cartridge banks only through its own register)
             CartWrite(a, static_cast<uint16_t>(value << 8 | value));
+            return;
+        }
+        if (cart == Cart::Pvc) {
+            // (and a NEO-PVC's: each byte of its RAM and registers written alone)
+            PvcWrite(a, static_cast<uint16_t>(value << 8 | value), !(a & 1), (a & 1) != 0);
             return;
         }
         if (cart == Cart::Kof98 && CartWrite(a, static_cast<uint16_t>((a & 1) ? value : value << 8))) {
@@ -484,7 +492,17 @@ void NeoGeo::RunLine(int line) {
     }
 }
 
+bool NeoGeo::ClearCopyNote() {
+    if (backup[kCopyNote] != 0 || backup[kCopyNote + 1] != 1) {
+        return false;
+    }
+    backup[kCopyNote + 1] = 0;
+    backupChanged = true;
+    return true;
+}
+
 void NeoGeo::RunFrame() {
+    ApplySpeed();
     const int speed = std::max(cpuSpeed, 1);
     frameLate = false;
     for (int line = 0; line < NeoVideo::kLines; line++) {
@@ -569,6 +587,10 @@ uint64_t NeoGeo::StateHash() const {
     mix(backup.data(), backup.size());
     const uint8_t modeAes = aes ? 1 : 0;
     mix(&modeAes, sizeof modeAes);
+    if (cart == Cart::Pvc) {
+        mix(&pvc, sizeof pvc);
+        mix(&l.bankBase, sizeof l.bankBase);
+    }
     if (hashSound) {
         sound.Hash(mix);
     }
@@ -593,6 +615,9 @@ void NeoGeo::Serialize(Archive &ar) {
     ar.Pod(featureWords);
     uint8_t modeAes = aes ? 1 : 0;
     ar.Pod(modeAes);
+    if (cart == Cart::Pvc) {
+        ar.Pod(pvc);
+    }
     if (!ar.Saving()) {
         const bool wantAes = modeAes != 0;
         if (wantAes && !HasAesBios()) {

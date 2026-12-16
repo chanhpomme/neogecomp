@@ -28,12 +28,12 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the twenty-seven games](docs/screenshots/titles.png)
+![The title screens of the thirty-two games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All twenty-seven games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All thirty-two games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
-> bosses in Metal Slug), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
+> bosses in the Metal Slugs), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
 > match replays. Magical Drop III, the first puzzle game, has a choice of opponent, practice aids and match replays,
 > and Twinkle Star Sprites, a two-player shooter, has those and hit boxes.
 > There will be bugs, I'm very responsive to fixing them so please report.
@@ -47,7 +47,11 @@ more.
 | **The King of Fighters '96** | 1996 | SNK | `kof96` |
 | **The King of Fighters '97** | 1997 | SNK | `kof97` |
 | **The King of Fighters '98: The Slugfest** | 1998 | SNK | `kof98` |
+| **The King of Fighters '99: Millennium Battle** | 1999 | SNK | `kof99` |
+| **The King of Fighters 2000** | 2000 | SNK | `kof2000` |
+| **The King of Fighters 2001** | 2001 | Eolith, SNK | `kof2001` |
 | **The King of Fighters 2002** | 2002 | Eolith, Playmore | `kof2002` |
+| **The King of Fighters 2003** | 2003 | SNK Playmore | `kof2003` |
 | **The Last Blade** | 1997 | SNK | `lastblad` |
 | **The Last Blade 2** | 1998 | SNK | `lastbld2` |
 | **Garou: Mark of the Wolves** | 1999 | SNK | `garou` |
@@ -65,6 +69,7 @@ more.
 | **Blazing Star** | 1998 | Yumekobo | `blazstar` |
 | **Shock Troopers** | 1997 | Saurus | `shocktro` |
 | **Metal Slug** | 1996 | Nazca, SNK | `mslug` |
+| **Metal Slug 2** | 1998 | SNK | `mslug2` |
 | **Windjammers** | 1994 | Data East | `wjammers` |
 | **Street Hoop** | 1994 | Data East | `strhoop` |
 | **Magical Drop III** | 1997 | Data East | `magdrop3` |
@@ -103,6 +108,12 @@ tab lists them). Watch one again from a bar of controls on the screen: stop, a f
 slow motion, the round before or after, and a loop over one moment, with the training mode's hit boxes, input display
 and frame data on. **Take over either player** from any frame and play on against what the other did.
 
+## Cheats
+
+Use the cheat files you have for **FinalBurn Neo** and **MAME**: put a game's file in the `cheats` folder and its cheats
+are on the in-game menu's **Cheats** tab, to switch on and off as you play. Never in online matches.
+**[How →](docs/CHEATS.md)**
+
 ## Online play
 
 Two players on two machines with **rollback** netcode. Any mix of macOS, Linux, the Steam Deck and Windows can play
@@ -140,7 +151,7 @@ and the pictures are the same pixels.
 - **A launcher** with your games as a grid of covers (downloaded for you from
   [libretro-thumbnails](https://github.com/libretro-thumbnails) and kept on your machine, or your own pictures), Play,
   the features and the controls of each game; LB/RB through its tabs, and **Add to Steam** on Linux.
-- **An in-game menu** (Esc, F1, or Start and Select together): save states, reset and quit in its top row, every
+- **An in-game menu** (Esc, F1, or Start and Select together): save states (on a gamepad button too, each slot says what it holds), reset and quit in its top row, every
   option under the same tabs in every game, for a keyboard, a gamepad or the mouse.
 - **Controls**: keyboard, gamepad or arcade stick, every button changeable per player and per game, **Set up buttons**
   on a picture of an AES control panel, and autofire.
@@ -180,7 +191,7 @@ While playing, Esc or `F1` opens the in-game menu (on a gamepad: Start and Selec
   beside it: the MVS board's own ROMs (its BIOS `sp-s2.sp1`, `sfix.sfix`, `sm1.sm1` and `000-lo.lo`), which every game
   runs on, as the real board does. Dump them from your own cartridges and board. The launcher checks every file and
   says which is missing or different.
-- Some cartridges are encrypted or protected (Garou, KOF '98, KOF 2002, Matrimelee); the program undoes that as the
+- Some cartridges are encrypted or protected (Garou, KOF '98, KOF '99, KOF 2000, KOF 2001, KOF 2002, KOF 2003, Matrimelee); the program undoes that as the
   set loads, from the set itself.
 - macOS 13 or later (Apple silicon or Intel), Linux x86_64 (SteamOS included) or Windows 10 or 11, 64-bit.
 - A gamepad or stick is recommended (four buttons).

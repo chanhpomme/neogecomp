@@ -53,7 +53,11 @@ Fight runs from power-on against the core:
 | The King of Fighters '96 | 5,000 frames | in step to the end, every picture compared the same: 4,746 of 4,992 frames' work RAM the same, none differing for more than 7 frames in a row |
 | The King of Fighters '97 | 10,000 frames | in step to the end |
 | The King of Fighters '98 | fight run | in step to the end |
+| The King of Fighters '99 | 5,000 frames | in step to the end, every picture compared the same: 4,847 of 4,992 frames' work RAM the same, none differing for more than 4 frames in a row |
+| The King of Fighters 2000 | 5,000 frames | in step to the end: 4,749 of 4,992 frames' work RAM the same, none differing for more than 6 frames in a row; 19 of the 24 pictures compared the same and the other five but for the fix layer's last columns (36 to 38), where the simulator loses the tile banks as in KOF 2003's run |
+| The King of Fighters 2001 | 5,000 frames | in step to the end, every picture compared the same: 4,586 of 4,992 frames' work RAM the same, none differing for more than 6 frames in a row |
 | The King of Fighters 2002 | 6,000 frames | in step to the end, every picture compared the same |
+| The King of Fighters 2003 | 5,000 frames | in step to the end: 4,807 of 4,992 frames' work RAM the same, none differing for more than 3 frames in a row; the 25 pictures compared the same but for two columns of the fix layer (36 and 37), where the simulator, not the core, loses the tile banks (it drops a write that runs past a register's end, of which a chip keeps the part that fits) |
 | The Last Blade | 5,000 frames | in step to the end, every picture compared the same (25): 4,885 of 4,992 frames' work RAM the same, none differing for more than 4 frames in a row |
 | The Last Blade 2 | 6,000 frames | in step to the end: 5,548 of 5,992 frames' work RAM the same, none differing for more than 3 frames in a row |
 | Garou: Mark of the Wolves | 6,000 frames | in step to the end |
@@ -67,6 +71,7 @@ Fight runs from power-on against the core:
 | Neo Drift Out: New Technology | 6,000 frames | in step to the end, every picture compared the same: 5,050 of 5,992 frames' work RAM the same, none differing for more than 6 frames in a row |
 | Magical Drop III | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 4,632 of 6,000 frames' work RAM the same, none differing for more than 9 frames in a row (below) |
 | Twinkle Star Sprites | 6,000 frames | in step to the end, every picture compared the same (30): 5,947 of 5,992 frames' work RAM the same, none differing for more than 3 frames in a row |
+| Metal Slug 2 | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 5,888 of 5,992 frames' work RAM the same, none differing for more than 1 frame in a row |
 | Blazing Star | 5,000 frames | in step to the end, every picture compared the same (25): outside the 68000's stack, 4,890 of 4,992 frames' work RAM the same, none differing for more than 5 frames in a row |
 
 "In step" means the two runs never part: the same random numbers, the same fight, the same rounds, from power-on to

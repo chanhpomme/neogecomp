@@ -109,6 +109,9 @@ struct Game {
     // Begin a new game now (the in-game menu's "Begin at the stage"): asked just before the board is made anew, it
     // has `unseen` run the new board through its start-up, a coin and Start, to the beginning of the stage chosen
     void (*beginNow)() = nullptr;
+    // The in-game menu opened (Start and Select together, Guide, the bar's button): a tap of Coin that came just before is
+    // the menu's, not the game's
+    void (*menuOpened)(Board &board) = nullptr;
     // After each frame, before its picture is shown
     void (*afterFrame)(Board &board, const std::vector<int> &values) = nullptr;
     // The hit boxes as the board is now (the feature "hit_boxes": the game's own test, read from its memory)
@@ -121,6 +124,9 @@ struct Game {
     // where the mode begins; -1: the board is being made anew for something else (Reset, Begin at the stage: no mode)
     std::vector<recomp::MenuCommand> commands;
     void (*command)(int which) = nullptr;
+    // True where the board made for that command is an MVS whatever the System mode says (a home console's game goes to
+    // its own menus, not the arcade's start the command's run presses for: a training session)
+    bool (*commandOnMvs)(int which) = nullptr;
     // Online (port/netplay.h's kResetTraining): the next board made is a training session for two players, each their
     // own side (no dummy, no choosing for both), run on unseen to the first choice of the match as `command`'s is
     void (*trainingTogether)() = nullptr;
@@ -144,6 +150,9 @@ struct Game {
     // aids that change the game or show their readouts work only then (while a match replay is watched, those that only
     // show things also: Watching below), and the hit boxes are drawn only then. None: not a game with a training mode
     bool (*inTraining)(const Board &board) = nullptr;
+    // Whether the game is played as the board has it, for a score to be kept (a Score attack): the player's own cheats
+    // (port/user_cheats.h) are not made then. None: never
+    bool (*noCheats)(const Board &board) = nullptr;
     // True while a game is being played (the ship is the player's), where the game's facts say so: the input lag
     // readout measures only then
     bool (*playing)(Board &board) = nullptr;

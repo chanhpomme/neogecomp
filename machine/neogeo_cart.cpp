@@ -4,26 +4,31 @@
 // SMA chip (its program scrambled, its own banking and a random number generator); KOF '98's, its program scrambled and
 // an ALTERA chip (EPM7128S) beside 242-P1 that lays other words over 000100-000103 when told to; and Matrimelee's, with
 // the CMC50 (sprites, fix tiles and the Z80's program encrypted), the NEO-PCM2 (its samples scrambled) and its
-// program's banks out of order, and KOF 2002's and Samurai Shodown V Special's, the same chips with their own keys. Plain cartridges (KOF '97, The Last
+// program's banks out of order; KOF 2003's, the same two chips with the NEO-PVC (its program scrambled, 8 KB of RAM, its own
+// banking and a colour converter); and KOF 2002's and Samurai Shodown V Special's, the same chips with their own keys. Plain cartridges (KOF '97, The Last
 // Blade 2, Waku Waku 7, Breakers Revenge) have nothing here.
 //
 // Garou's and Matrimelee's ported from vornoff's Neo Geo Launcher (MIT, https://github.com/vornoff/neogeo-launcher,
 // src/cart_prot.c), itself a port of MAME's src/devices/bus/neogeo/prot_cmc.cpp, prot_sma.cpp, prot_pcm2.cpp and
-// prot_kof2k2.cpp (KOF 2002's and Samurai Shodown V Special's from MAME's kof2k2.cpp); KOF '98's from MAME's src/devices/bus/neogeo/prot_kof98.cpp
+// prot_kof2k2.cpp (KOF 2002's and Samurai Shodown V Special's from MAME's kof2k2.cpp); KOF 2003's program from MAME's
+// prot_pvc.cpp, its XORs not there but found from the program itself (PvcUnmask); KOF '98's from MAME's src/devices/bus/neogeo/prot_kof98.cpp
 // (all BSD-3-Clause; copyright-holders: S. Smith, David Haywood, Fabio Priuli, iq_132). Algorithms only: the
 // decryption is done at load from the player's own set. The games' sprite keys are not here: each is found at
 // load from the set's own sprites (CmcSolveKey), as Samurai Shodown V Special's sample values are (Pcm2Solve); the Z80 program's key is the sum of its ROM's first 64 KB.
 //
 // The MiSTer core (the reference this port is held to) decrypts nothing itself: its loader takes sets already decrypted
-// (the same data these algorithms make from MAME's set), and the core has only the run-time parts: the SMA, and
+// (the same data these algorithms make from MAME's set), and the core has only the run-time parts: the SMA, the
+// NEO-PVC (rtl/io/neo_pvc.v, whose rules the port's follow), and
 // NEO-CMC's fix-layer banking (rtl/video/neo_cmc.v; romsets.xml's cmc: Garou 1, a bank for each line; Matrimelee 2, for
 // each six columns; KOF 2002 and Samurai Shodown V Special none: not banked), which the video does as video.fixBankType (machine/neogeo_video.cpp).
 // It has no KOF '98 overlay.
 #include "neogeo.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <vector>
 
 #include <zlib.h>
@@ -204,7 +209,7 @@ namespace {
     //    against the first's. One byte is left to find
     //  - that byte, and where in the ROM the samples' first 256 are, by a checksum of them: the CRC-32 of the 128 at even
     //    addresses (a CRC-32 of XORed data is the data's CRC-32 XORed, so one pass over the ROM tries all 256)
-    //  - that place is one of 128 pairs of the start address and the XOR on the address: the one by which 4096 bytes from
+    //  - that place is one of 256 pairs of the start address and the XOR on the address: the one by which 4096 bytes from
     //    all over the samples have their CRC-32
     // `sample_check` in game.cfg is the two checksums (of the samples as they are heard, not the values). False: not found
     constexpr uint32_t kSamples = 0x1000000;
@@ -219,7 +224,7 @@ namespace {
         if (ym.size() < kSamples) {
             return false;
         }
-        constexpr uint32_t kTurn = 0x20000, kHalf = kTurn / 2, kStep = 16;
+        constexpr uint32_t kTurn = 0x20000, kHalf = kTurn / 2, kStep = 2; // (the start address is even, no more)
         const std::vector<uint8_t> rom(ym.begin(), ym.begin() + kSamples);
         const auto at = [&](uint32_t place) { return rom[place & (kSamples - 1)]; };
         std::vector<int64_t> counts(2 * 4 * 256, 0); // (by half, by bits 1 and 2 of the place, by byte)
@@ -261,11 +266,13 @@ namespace {
         countHalves(low);
         uint8_t against[8] = {};
         for (size_t kind = 0; kind < 8; kind++) {
+            // (counted by the place in the ROM, wanted by the place from the start address)
+            const size_t counted = (kind & 4) | ((kind + (low >> 1)) & 3);
             int64_t best = -1;
             for (size_t x = 0; x < 256; x++) {
                 int64_t alike = 0;
                 for (size_t b = 0; b < 256; b++) {
-                    alike += counts[b] * counts[kind * 256 + (b ^ x)];
+                    alike += counts[b] * counts[counted * 256 + (b ^ x)];
                 }
                 if (alike > best) {
                     best = alike;
@@ -301,8 +308,8 @@ namespace {
                     xors[2 * k] = static_cast<uint8_t>(against[4 * half + k] ^ (found - wanted));
                     xors[2 * k + 1] = static_cast<uint8_t>(against[4 * (1 - half) + k] ^ (found - wanted));
                 }
-                for (uint32_t high = 0; high < kSamples; high += kTurn) {
-                    const uint32_t start = high + low + half * kHalf, turned = Pcm2Place((from - start) & (kSamples - 1));
+                for (uint32_t high = 0; high < kSamples; high += kHalf) {
+                    const uint32_t start = high + low, turned = Pcm2Place((from - start) & (kSamples - 1));
                     const auto sample = [&](uint32_t address) {
                         return static_cast<uint8_t>(at(Pcm2Place(address ^ turned) + start) ^ xors[address & 7]);
                     };
@@ -342,6 +349,48 @@ namespace {
         }
     }
 
+    // ---- NEO-PVC (KOF 2003's program) ----
+    // The program is XORed with 32 bytes over and over, one set for its first MB and another for the 7 MB after. They are
+    // found from the player's own set and never stored: the commonest byte of a program is the FF of its empty places, so
+    // at each of the 32 places the commonest byte is FF XORed with that place's
+    void PvcUnmask(std::vector<uint8_t> &p, uint32_t from, uint32_t to) {
+        constexpr uint32_t kPlaces = 32;
+        for (uint32_t place = 0; place < kPlaces; place++) {
+            uint32_t counts[256] = {};
+            for (uint32_t i = from + place; i < to; i += kPlaces) {
+                counts[p[i]]++;
+            }
+            const uint8_t mask = static_cast<uint8_t>((std::max_element(counts, counts + 256) - counts) ^ 0xFF);
+            for (uint32_t i = from + place; i < to; i += kPlaces) {
+                p[i] ^= mask;
+            }
+        }
+    }
+    void Kof2003Decrypt68k(std::vector<uint8_t> &p) {
+        // (the last MB by the second, as the ROMs have it)
+        for (uint32_t i = 0; i < 0x100000; i++) {
+            p[0x800000 + i] ^= p[(0x100002 | (i ^ 1)) ^ 1];
+        }
+        PvcUnmask(p, 0, 0x100000);
+        PvcUnmask(p, 0x100000, 0x800000);
+        // (8 of the 32 data lines of each pair of words changed over: the first word's high byte, the second's low)
+        for (uint32_t i = 0x100000; i < 0x800000; i += 4) {
+            const uint32_t pair = Bitswap(static_cast<uint32_t>(p[i] | p[i + 3] << 8), {15, 14, 13, 12, 5, 4, 7, 6, 9, 8, 11, 10, 3, 2, 1, 0});
+            p[i] = static_cast<uint8_t>(pair);
+            p[i + 3] = static_cast<uint8_t>(pair >> 8);
+        }
+        // (the address lines: the first MB in 64 KB parts, the rest in blocks of 256 bytes within each MB; and the MB that
+        // comes first after the fixed one is the last)
+        const std::vector<uint8_t> src(p.begin(), p.begin() + 0x900000);
+        for (uint32_t i = 0; i < 16; i++) {
+            std::memcpy(&p[i << 16], &src[Bitswap(i, {0, 1, 2, 3}) << 16], 0x10000);
+        }
+        for (uint32_t i = 0x100000; i < 0x900000; i += 0x100) {
+            const uint32_t from = (i & 0xF00000) | ((i & 0xF00) ^ 0x800) | Bitswap(i >> 12 & 0xFF, {4, 5, 6, 7, 1, 0, 3, 2}) << 12;
+            std::memcpy(&p[i >= 0x800000 ? i - 0x700000 : i + 0x100000], &src[from], 0x100);
+        }
+    }
+
     // ---- SMA (Garou's) ----
     uint16_t Pw(const std::vector<uint8_t> &p, uint32_t i) {
         return static_cast<uint16_t>(p[2 * i] << 8 | p[2 * i + 1]);
@@ -372,6 +421,36 @@ namespace {
         }
     }
 
+    // KOF '99's and KOF 2000's (MAME src/devices/bus/neogeo/sma.cpp): their banks' words' data lines, the banks' address
+    // lines in blocks of 2 KB, and the fixed part, 000000-0BFFFF, moved from the banks' end (KOF '99's from 700000,
+    // KOF 2000's from 73A000). Checked by the cartridge's header, "NEO-GEO" at 000100, as the fixed part's place
+    void SmaDecrypt68k(std::vector<uint8_t> &p, std::initializer_list<int> data, uint32_t banked,
+                       std::initializer_list<int> blocks, uint32_t fixedFrom, std::initializer_list<int> fixed) {
+        for (uint32_t i = 0x100000 / 2; i < (0x100000 + 0x800000) / 2; i++) {
+            Spw(p, i, static_cast<uint16_t>(Bitswap(Pw(p, i), data)));
+        }
+        std::vector<uint16_t> block(0x800 / 2);
+        for (uint32_t i = 0; i < banked / 2; i += 0x800 / 2) {
+            for (uint32_t j = 0; j < 0x800 / 2; j++) {
+                block[j] = Pw(p, 0x100000 / 2 + i + j);
+            }
+            for (uint32_t j = 0; j < 0x800 / 2; j++) {
+                Spw(p, 0x100000 / 2 + i + j, block[Bitswap(j, blocks)]);
+            }
+        }
+        for (uint32_t i = 0; i < 0x0C0000 / 2; i++) {
+            Spw(p, i, Pw(p, fixedFrom / 2 + Bitswap(i, fixed)));
+        }
+    }
+    void Kof99Decrypt68k(std::vector<uint8_t> &p) {
+        SmaDecrypt68k(p, {13, 7, 3, 0, 9, 4, 5, 6, 1, 12, 8, 14, 10, 11, 2, 15}, 0x600000, {10, 6, 2, 4, 9, 8, 3, 1, 7, 0, 5}, 0x700000,
+                      {18, 11, 6, 14, 17, 16, 5, 8, 10, 12, 0, 4, 3, 2, 7, 9, 15, 13, 1});
+    }
+    void Kof2000Decrypt68k(std::vector<uint8_t> &p) {
+        SmaDecrypt68k(p, {12, 8, 11, 3, 15, 14, 7, 0, 10, 13, 6, 5, 9, 2, 1, 4}, 0x63A000, {10, 4, 1, 3, 8, 6, 2, 7, 0, 9, 5},
+                      0x73A000, {18, 8, 4, 15, 13, 3, 14, 16, 2, 6, 17, 7, 12, 10, 0, 5, 11, 1, 9});
+    }
+
     uint32_t GarouBank(uint16_t select) {
         static constexpr uint32_t kOffsets[64] = {
             0x000000, 0x100000, 0x200000, 0x300000, 0x280000, 0x380000, 0x2d0000, 0x3d0000, 0x2f0000, 0x3f0000, 0x400000,
@@ -380,6 +459,26 @@ namespace {
             0x558000, 0x460000, 0x560000, 0x468000, 0x568000, 0x470000, 0x570000, 0x478000, 0x578000, 0x480000, 0x580000,
             0x488000, 0x588000, 0x490000, 0x590000, 0x5d0000, 0x5d8000, 0x5e0000, 0x5e8000, 0x5f0000, 0x5f8000, 0x600000};
         return 0x100000 + kOffsets[Bitswap(select, {12, 14, 6, 7, 9, 5})];
+    }
+
+    // (KOF '99's and KOF 2000's banks, as the MiSTer core's neo_sma.sv has them: the place each 6 bits of the written word
+    // choose, from 100000; past the table's end, the first)
+    uint32_t Kof99Bank(uint16_t select) {
+        static constexpr uint32_t kOffsets[] = {
+            0x000000, 0x100000, 0x200000, 0x300000, 0x3cc000, 0x4cc000, 0x3f2000, 0x4f2000, 0x407800, 0x507800, 0x40d000,
+            0x50d000, 0x417800, 0x517800, 0x420800, 0x520800, 0x424800, 0x524800, 0x429000, 0x529000, 0x42e800, 0x52e800,
+            0x431800, 0x531800, 0x54d000, 0x551000, 0x567000, 0x592800, 0x588800, 0x581800, 0x599800, 0x594800, 0x598000};
+        const uint32_t i = Bitswap(select, {5, 12, 10, 8, 6, 14});
+        return 0x100000 + (i < std::size(kOffsets) ? kOffsets[i] : 0);
+    }
+    uint32_t Kof2000Bank(uint16_t select) {
+        static constexpr uint32_t kOffsets[] = {
+            0x000000, 0x100000, 0x200000, 0x300000, 0x3f7800, 0x4f7800, 0x3ff800, 0x4ff800, 0x407800, 0x507800, 0x40f800,
+            0x50f800, 0x416800, 0x516800, 0x41d800, 0x51d800, 0x424000, 0x524000, 0x523800, 0x623800, 0x526000, 0x626000,
+            0x528000, 0x628000, 0x52a000, 0x62a000, 0x52b800, 0x62b800, 0x52d000, 0x62d000, 0x52e800, 0x62e800, 0x618000,
+            0x619000, 0x61a000, 0x61a800};
+        const uint32_t i = Bitswap(select, {5, 10, 3, 7, 14, 15});
+        return 0x100000 + (i < std::size(kOffsets) ? kOffsets[i] : 0);
     }
 
     // ---- KOF '98's ----
@@ -486,6 +585,20 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         cart = Cart::Plain;
         return true;
     }
+    if (kind == "cmc50") {
+        // Plain 68000 program and samples with SNK's CMC50: the sprites and the Z80's program encrypted, the fix tiles the
+        // sprites' last 128 KB, not banked (KOF 2001: MAME's fixed_layer_bank_type 0; the core's romsets.xml names no cmc)
+        const int key = CmcSolveKey(kCmc50, sprites, check);
+        if (key < 0 || m1.size() < 0x10000) {
+            return false;
+        }
+        CmcGfxDecrypt(kCmc50, sprites, key);
+        CmcFixFromSprites(sprites, fix, 0x20000);
+        video.fixBankType = 0;
+        Cmc50M1Decrypt(m1);
+        cart = Cart::Plain;
+        return true;
+    }
     if (kind == "samsh5sp") {
         // Samurai Shodown V Special (MAME src/devices/bus/neogeo/kof2k2.cpp): its 8 MB program in 512 KB parts out of
         // order, the NEO-PCM2's samples (their values found here), and the CMC50's sprites and Z80 program. Its fix
@@ -512,23 +625,172 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         cart = Cart::Plain;
         return true;
     }
-    if (kind != "garou" || program.size() < 0x900000) {
+    if (kind == "kof2003") {
+        // KOF 2003 (MAME src/devices/bus/neogeo/pvc.cpp): the NEO-PVC's program, the NEO-PCM2's samples, the CMC50's
+        // sprites and Z80 program, and Matrimelee's larger fix set with its banks (MAME's fixed_layer_bank_type 2, the
+        // core's cmc 2)
+        if (program.size() < 0x900000 || sprites.size() != 0x4000000 || adpcmA.size() < 0x1000000 || m1.size() < 0x10000) {
+            return false;
+        }
+        Kof2003Decrypt68k(program);
+        if (std::memcmp(&program[0x100], "NEO-GEO", 7) != 0) { // (every cartridge's header: the XORs found are right)
+            return false;
+        }
+        const int key = CmcSolveKey(kCmc50, sprites, check);
+        const size_t second = sampleCheck.find(',');
+        if (key < 0 || second == std::string::npos ||
+            !Pcm2Solve(adpcmA, static_cast<uint32_t>(std::strtoul(sampleCheck.c_str(), nullptr, 16)),
+                       static_cast<uint32_t>(std::strtoul(sampleCheck.c_str() + second + 1, nullptr, 16)))) {
+            return false;
+        }
+        CmcGfxDecrypt(kCmc50, sprites, key);
+        CmcFixFromSprites(sprites, fix, 0x80000);
+        video.fixBankType = 2;
+        Cmc50M1Decrypt(m1);
+        cart = Cart::Pvc;
+        PvcReset();
+        return true;
+    }
+    if ((kind != "garou" && kind != "kof99" && kind != "kof2000") || program.size() < 0x900000) {
         return false;
     }
-    const int key = CmcSolveKey(kCmc42, sprites, check);
-    if (key < 0) {
+    // (KOF 2000's sprites and Z80 program are the CMC50's; Garou's and KOF '99's sprites the CMC42's, their Z80's plain)
+    const bool kof2000 = kind == "kof2000";
+    const int key = CmcSolveKey(kof2000 ? kCmc50 : kCmc42, sprites, check);
+    if (key < 0 || (kof2000 && m1.size() < 0x10000)) {
         return false;
     }
-    GarouDecrypt68k(program);
-    CmcGfxDecrypt(kCmc42, sprites, key);
-    // (Garou's larger fix set, banked a line at a time: 512 KB from the sprites' end)
-    CmcFixFromSprites(sprites, fix, 0x80000);
-    video.fixBankType = 1;
+    if (kind == "garou") {
+        GarouDecrypt68k(program);
+        sma = Sma::Garou;
+    } else if (kind == "kof99") {
+        Kof99Decrypt68k(program);
+        sma = Sma::Kof99;
+    } else {
+        Kof2000Decrypt68k(program);
+        sma = Sma::Kof2000;
+    }
+    if (std::memcmp(&program[0x100], "NEO-GEO", 7) != 0) { // (every cartridge's header: the fixed part is in its place)
+        return false;
+    }
+    CmcGfxDecrypt(kof2000 ? kCmc50 : kCmc42, sprites, key);
+    if (kind == "kof99") {
+        // (KOF '99's fix tiles: the sprites' last 128 KB, not banked; the core's romsets.xml names no cmc for it)
+        CmcFixFromSprites(sprites, fix, 0x20000);
+        video.fixBankType = 0;
+    } else {
+        // (Garou's larger fix set, banked a line at a time, and KOF 2000's, banked as KOF 2003's (the core's cmc 2): 512 KB
+        // from the sprites' end)
+        CmcFixFromSprites(sprites, fix, 0x80000);
+        video.fixBankType = kof2000 ? 2 : 1;
+    }
+    if (kof2000) {
+        Cmc50M1Decrypt(m1);
+    }
     cart = Cart::Sma;
     return true;
 }
 
+// The NEO-PVC, as the MiSTer core's neo_pvc.v has it: 8 KB of RAM at 2FE000-2FFFFF, whose last 32 bytes are its
+// registers. A colour as the palette has it, written to 2FFFE0, is read apart at 2FFFE2 (green, blue) and 2FFFE4 (shadow, red),
+// and one written apart at 2FFFE8 and 2FFFEA is read whole at 2FFFEC; 2FFFF0 and 2FFFF2 are the bank's place in the
+// program in bytes, from 100000 (2FFFF0's low byte reads A0). A register only written reads as the RAM under it
+constexpr uint32_t kPvcRam = 0x2FE000, kPvcPorts = 0x2FFFE0;
+
+void NeoGeo::PvcReset() {
+    if (cart != Cart::Pvc) {
+        return;
+    }
+    for (uint32_t i = 0; i < sizeof pvc.ram; i++) {
+        pvc.ram[i] = static_cast<uint8_t>(i >> 1); // (the core's reset writes each word's own address in both its bytes)
+    }
+    l.bankBase = 0x100000;
+}
+
+void NeoGeo::PvcWrite(uint32_t a, uint16_t value, bool high, bool low) {
+    a &= ~1u;
+    if (a < kPvcRam) {
+        return;
+    }
+    uint8_t *at = &pvc.ram[a - kPvcRam];
+    if (high) {
+        at[0] = static_cast<uint8_t>(value >> 8);
+    }
+    if (low) {
+        at[1] = static_cast<uint8_t>(value);
+    }
+    if (a < kPvcPorts) {
+        return;
+    }
+    // (each half of a register taken as its byte is written)
+    const uint32_t v = value;
+    auto put = [](uint16_t &to, uint32_t mask, uint32_t bits) { to = static_cast<uint16_t>((to & ~mask) | (bits & mask)); };
+    uint32_t bank = l.bankBase - 0x100000;
+    switch (a) {
+    case 0x2FFFE0:
+        if (high) {
+            put(pvc.greenBlue, 0x0101, (v >> 12 & 1) | (v >> 5 & 0x100));
+            put(pvc.shadowRed, 0x011F, (v >> 7 & 0x1E) | (v >> 14 & 1) | (v >> 7 & 0x100));
+        }
+        if (low) {
+            put(pvc.greenBlue, 0x1E1E, (v << 1 & 0x1E) | (v << 5 & 0x1E00));
+        }
+        break;
+    case 0x2FFFE8:
+        if (high) {
+            put(pvc.packed, 0x20F0, (v << 5 & 0x2000) | (v >> 5 & 0xF0));
+        }
+        if (low) {
+            put(pvc.packed, 0x100F, (v << 12 & 0x1000) | (v >> 1 & 0x0F));
+        }
+        break;
+    case 0x2FFFEA:
+        if (high) {
+            put(pvc.packed, 0x8000, v << 7);
+        }
+        if (low) {
+            put(pvc.packed, 0x4F00, (v << 14 & 0x4000) | (v << 7 & 0x0F00));
+        }
+        break;
+    case 0x2FFFF0:
+        if (high) {
+            bank = (bank & 0xFFFF00) | (v >> 8 & 0xFE);
+        }
+        break;
+    case 0x2FFFF2:
+        if (high) {
+            bank = (bank & 0x00FFFF) | (v << 8 & 0x7F0000);
+        }
+        if (low) {
+            bank = (bank & 0xFF00FF) | (v << 8 & 0x00FF00);
+        }
+        break;
+    default: break;
+    }
+    l.bankBase = 0x100000 + bank;
+}
+
 bool NeoGeo::CartRead(uint32_t a, uint16_t &value) {
+    if (cart == Cart::Pvc) {
+        if (a < kPvcRam) {
+            return false;
+        }
+        if (sideRun && a >= kPvcPorts) {
+            sideReadUnsure = true; // (a register may not read as it was last written)
+        }
+        const uint32_t bank = l.bankBase - 0x100000;
+        switch (a) {
+        case 0x2FFFE2: value = pvc.greenBlue; return true;
+        case 0x2FFFE4: value = pvc.shadowRed; return true;
+        case 0x2FFFEC: value = pvc.packed; return true;
+        case 0x2FFFF0: value = static_cast<uint16_t>((bank & 0xFF) << 8 | 0xA0); return true;
+        case 0x2FFFF2: value = static_cast<uint16_t>(bank >> 8); return true;
+        default: break;
+        }
+        const uint8_t *at = &pvc.ram[a - kPvcRam];
+        value = static_cast<uint16_t>(at[0] << 8 | at[1]);
+        return true;
+    }
     if (cart != Cart::Sma) {
         return false;
     }
@@ -550,7 +812,11 @@ bool NeoGeo::CartRead(uint32_t a, uint16_t &value) {
         value = 0x9A37; // (the chip's own word, which the game checks)
         return true;
     }
-    if (a == 0x2FFFCC || a == 0x2FFFF0) {
+    // (the generator's two places: Garou's 2FFFCC and 2FFFF0, KOF '99's 2FFFF8 and 2FFFFA, KOF 2000's 2FFFD8 and 2FFFDA)
+    const bool random = sma == Sma::Kof99     ? (a == 0x2FFFF8 || a == 0x2FFFFA)
+                        : sma == Sma::Kof2000 ? (a == 0x2FFFD8 || a == 0x2FFFDA)
+                                              : (a == 0x2FFFCC || a == 0x2FFFF0);
+    if (random) {
         value = r;
         return true;
     }
@@ -558,6 +824,10 @@ bool NeoGeo::CartRead(uint32_t a, uint16_t &value) {
 }
 
 bool NeoGeo::CartWrite(uint32_t a, uint16_t value) {
+    if (cart == Cart::Pvc) {
+        PvcWrite(a, value, true, true);
+        return true;
+    }
     if (cart == Cart::Kof98) {
         // KOF '98's overlay, as MAME has it from razoola's findings on the real board: 0090 written to 20AAAA and
         // 000100-000103 read 00C2 00FD; F0 and they read "NEO-" (the BIOS's check of the cartridge's header); anything
@@ -581,8 +851,10 @@ bool NeoGeo::CartWrite(uint32_t a, uint16_t value) {
     if (cart != Cart::Sma) {
         return false;
     }
-    if ((a & ~1u) == 0x2FFFC0) {
-        const uint32_t base = GarouBank(value);
+    // (the bank's register: Garou's 2FFFC0, KOF '99's 2FFFF0, KOF 2000's 2FFFEC)
+    const uint32_t bankAt = sma == Sma::Kof99 ? 0x2FFFF0 : sma == Sma::Kof2000 ? 0x2FFFEC : 0x2FFFC0;
+    if ((a & ~1u) == bankAt) {
+        const uint32_t base = sma == Sma::Kof99 ? Kof99Bank(value) : sma == Sma::Kof2000 ? Kof2000Bank(value) : GarouBank(value);
         l.bankBase = base < program.size() ? base : 0x100000;
         return true;
     }
@@ -600,3 +872,4 @@ void NeoGeo::CartOverlay() {
 }
 
 } // namespace neogecomp
+

@@ -159,7 +159,8 @@ sound_program      the M1's file:crc
 And only where the cartridge needs them:
 
 ```
-cart               the chips undone at load: "garou" (SMA + CMC42), "kof98", "matrim", "kof2002", "samsh5sp" (CMC50 + PCM2)
+cart               the chips undone at load: "cmc50" (the CMC50 alone: KOF 2001), "garou" (SMA + CMC42),
+                   "kof99" (SMA + CMC42), "kof2000" (SMA + CMC50), "kof98", "matrim", "kof2002", "samsh5sp" (CMC50 + PCM2), "kof2003" (PVC + CMC50 + PCM2)
 sprite_check       for CMC sprites: the CRC-32 of the decrypted 4 KB slice 64 KB before the sprites' end. The key
                    itself is never stored: it is found at load by trying all 256 (machine/neogeo_cart.cpp CmcSolveKey)
 port_wait = 1      the cartridge's PWAIT, only where romsets.xml gives p_wait and the core comparison agrees
@@ -175,7 +176,9 @@ lines are comments.
 A plain cartridge needs nothing here. Otherwise, in `machine/neogeo_cart.cpp` (`NeoGeo::Protect`, which undoes a cartridge's chips at
 load, and `CartRead`/`CartWrite`/`CartOverlay` for its live banking and protection):
 
-- A chip another game already has (CMC42, CMC50, SMA, PCM2, KOF '98's overlay): add your game's kind beside theirs,
+- `sprite_check`, for a new CMC game: the right key is the one of the 256 whose fix tiles (the sprites' last 128 KB) have
+  the letters where the board's own `sfix` has them; every key gives the same tiles, only in another order.
+- A chip another game already has (CMC42, CMC50, SMA, PCM2, PVC, KOF '98's overlay): add your game's kind beside theirs,
   chosen by `cart =`. A PCM2's values are found at load, as `samsh5sp`'s are (`Pcm2Solve`, by game.cfg's
   `sample_check`), never added to the table. The kind names go in the list in `machine/neogeo.h`'s comment.
 - A new chip: write it from what the hardware does (MAME's or the MiSTer core's behaviour, in your own code), say
@@ -232,6 +235,8 @@ Gotchas found so far:
 
 - A hook in `start` must be added once (a static flag), and before translation: the translator reads
   `games/<id>/src` for hooks (`--hook-sources`), so translate again after adding or moving one.
+- A name in letters in the objects' blocks (KOF 2003 has one at +10 of each) says what every object is: dump the pool
+  before reading any code. A cartridge may keep life and gauges in its own RAM (the PVC's), not in work RAM.
 - Contact is an attack bit that is set and gone after the frame, confirmed only if the other fighter reels or
   guards within 2 frames (KOF's defender lags 1).
 - Many games have no throw boxes (they test distances): leave the throw kinds out of `boxKinds` rather than invent them.

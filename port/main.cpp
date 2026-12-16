@@ -29,12 +29,14 @@
 #include "../recomp-common/borderless.h"
 #include "../recomp-common/crt_picture.h"
 #include "../recomp-common/hotkey.h"
+#include "../recomp-common/idle_cursor.h"
 #include "../recomp-common/button_panel.h"
 #include "../recomp-common/menu.h"
 #include "../recomp-common/menu_layout.h"
 #include "../recomp-common/menu_sdl.h"
 #include "../recomp-common/menu_turn.h"
 #include "../recomp-common/own_shaders.h"
+#include "../recomp-common/state_slots.h"
 #include "../assets/icon/icon_png.h"
 #include "../runtime/board_settings.h"
 #include "../runtime/game.h"
@@ -59,6 +61,7 @@
 #include "gadgets.h"
 #include "side_art.h"
 #include "touch.h"
+#include "user_cheats.h"
 #include "video_record.h"
 #ifdef __ANDROID__
 #include "android.h"
@@ -82,6 +85,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <set>
 #include <string>
 #include <thread>
 #include <vector>
@@ -306,6 +310,61 @@ OwnShaderFolders OwnShaderFoldersOf(const std::string &settingsPath) {
     }
     const std::filesystem::path folder = recomp::shaders::PathOf(settingsPath).parent_path();
     return {recomp::shaders::GameFolder(folder), recomp::shaders::SharedFolder(folder, kLauncherName)};
+}
+
+// The player's own cheats (port/user_cheats.h), for the set this program plays: files in the cheats folder every game
+// shares, in the launcher's folder (made, so that it is there to be found), and in this game's own, beside its
+// settings.ini, which come first. Their rows are the program's own features, on the Cheats page
+neogecomp::cheats::InPlay g_userCheats;
+std::vector<std::string> g_userCheatNames; // (each one's feature)
+
+void LoadUserCheats(const std::string &settingsPath) {
+    if (settingsPath.empty()) {
+        return;
+    }
+    const std::filesystem::path own = recomp::shaders::PathOf(settingsPath).parent_path() / "cheats";
+    std::filesystem::path shared = recomp::shaders::SharedFolder(own.parent_path(), kLauncherName);
+    if (!shared.empty()) {
+        shared = shared.parent_path() / "cheats";
+        std::error_code error;
+        if (std::filesystem::is_directory(shared.parent_path(), error)) {
+            std::filesystem::create_directory(shared, error);
+        }
+    }
+    const std::string set = GameConfigValue("rom_set").empty() ? GameConfigValue("id") : GameConfigValue("rom_set");
+    std::vector<std::string> log;
+    g_userCheats.Set(neogecomp::cheats::ReadFolders({own, shared}, set, log));
+    for (const std::string &line : log) {
+        fprintf(stderr, "cheats: %s\n", line.c_str());
+    }
+    std::vector<recomp::FeatureInfo> rows;
+    std::set<std::string> taken;
+    for (const neogecomp::cheats::Cheat &cheat : g_userCheats.Cheats()) {
+        // (kept in settings.ini by its title's letters and digits)
+        std::string base = "user_";
+        for (const char c : cheat.title) {
+            if (isalnum(static_cast<unsigned char>(c))) {
+                base += static_cast<char>(tolower(static_cast<unsigned char>(c)));
+            } else if (base.back() != '_') {
+                base += '_';
+            }
+        }
+        std::string name = base;
+        for (int n = 2; !taken.insert(name).second; n++) {
+            name = base + "_" + std::to_string(n);
+        }
+        g_userCheatNames.push_back(name);
+        std::vector<std::string> choices;
+        if (cheat.choices.size() > 1) {
+            choices.push_back("Off");
+            for (const neogecomp::cheats::Choice &choice : cheat.choices) {
+                choices.push_back(choice.label);
+            }
+        }
+        // (one that does its work once, as it is chosen, is off again the next time the game starts)
+        rows.push_back({name, recomp::layout::kCheats, cheat.title, cheat.description, cheat.Once() ? +recomp::kFeatureSession : 0u, choices});
+    }
+    AddProgramFeatures(std::move(rows));
 }
 
 // The port's own shaders: beside the program, or in a macOS app its Resources; NEOGECOMP_SHADERS for another folder
@@ -791,6 +850,9 @@ int main(int argc, char **argv) {
     if (port::kInterpretedBuild) {
         fprintf(stderr, "%s\n", port::kInterpretedLog); // (the game runs on the interpreters: port/build_note.h)
     }
+    if (sideArtOut.empty() && !sideArtHere && !titleHere) {
+        LoadUserCheats(settingsPath); // (before the features are first asked for)
+    }
     GameConfig config;
     std::string error;
     auto board = std::make_unique<Board>();
@@ -1046,10 +1108,12 @@ int main(int argc, char **argv) {
     const size_t systemModeAt = FeatureIndex("system_mode");
     const bool aesAtStart = !online.wanted && systemModeAt < features.size() && features[systemModeAt] == 1 && board->HasAesBios();
     // Start in (Training: the game's command begun at once, as the menu's Start training), unless the program was
-    // started for something else: online play, AES home console mode, a replay, a state, a check's own command
-    if (ThisGame().startCommand && !online.wanted && !aesAtStart && !replayPlayAt && !replayRecordAt && startState.empty() && !commandAt &&
+    // started for something else: online play, AES home console mode (unless the command's board is an MVS's), a replay,
+    // a state, a check's own command
+    if (ThisGame().startCommand && !online.wanted && !replayPlayAt && !replayRecordAt && startState.empty() && !commandAt &&
         !beginNowAt) {
-        if (const int which = ThisGame().startCommand(features); which >= 0) {
+        if (const int which = ThisGame().startCommand(features);
+            which >= 0 && (!aesAtStart || (ThisGame().commandOnMvs && ThisGame().commandOnMvs(which)))) {
             commandAt = 1;
             commandAtWhich = which;
         }
@@ -1111,6 +1175,10 @@ int main(int argc, char **argv) {
         uint8_t *saved = hw.Saved(size);
         if (ReadWholeFile(eepromPath, data) && data.size() == size) {
             std::memcpy(saved, data.data(), size);
+            // (a game locked on its copied board warning by 0.2.0's overclock at its first start: let go)
+            if (board->ClearCopyNote()) {
+                printf("battery RAM: the game's note of a copied board taken out (its first start was overclocked)\n");
+            }
         }
     }
     // ... and a board's flash memory, the blocks the game has written (Hw::kFlashFile: none on the Neo Geo)
@@ -1153,6 +1221,24 @@ int main(int argc, char **argv) {
         }
         if (ThisGame().beforeFrame) {
             ThisGame().beforeFrame(*board, hooked());
+        }
+        // (the player's own cheats: never in an online match, nor in a Score attack; and not before the BIOS has the game
+        // running, its mode at 10FD80 being 82 then in every game: the board and then the game test the work RAM as they
+        // start, and a value held in it would fail the test and stop the game there)
+        if (!g_userCheatNames.empty() && board->ram[0xFD80] == 0x82 && !scoresOff && !(ThisGame().noCheats && ThisGame().noCheats(*board))) {
+            static const std::vector<size_t> at = [] {
+                std::vector<size_t> places;
+                for (const std::string &name : g_userCheatNames) {
+                    places.push_back(FeatureIndex(name));
+                }
+                return places;
+            }();
+            static std::vector<int> chosen;
+            chosen.clear();
+            for (const size_t i : at) {
+                chosen.push_back(i < features.size() ? features[i] : 0);
+            }
+            g_userCheats.BeforeFrame(board->ram.data(), board->frame, chosen);
         }
     };
     auto saveScores = [&]() {
@@ -1528,6 +1614,39 @@ int main(int argc, char **argv) {
         window = makeWindow(opengl, x, y, w, h, full);
         return window != nullptr;
     };
+    // The preset's own settings (the menu's Shader settings page, recomp-common/shader_params.h): kept for each preset in
+    // settings.ini by its key, the Shader's choice ("crt-newpixie"), Your own's preset by its name or --shader's file;
+    // set in the chain each time a preset is loaded. shaderValues: each parameter's value now, in Parameters()' order
+    std::vector<float> shaderValues;
+    bool shaderRowsStale = false; // (the menu's rows to be made again for another preset, after what the menu is doing now)
+    auto shaderKey = [&]() -> std::string {
+        if (!shaderFile.empty()) {
+            return "file:" + recomp::shaders::Utf8(recomp::shaders::PathOf(shaderFile).filename());
+        }
+        const int value = features[shaderAt];
+        if (value == kYourOwnShader) {
+            return "own:" + (ownShader.empty() ? recomp::shaders::Utf8(recomp::shaders::PathOf(preset).filename()) : ownShader);
+        }
+        return value >= 0 && value < static_cast<int>(kShaderCount) ? kShaderIds[value] : "";
+    };
+    auto applyShaderSettings = [&]() {
+        shaderValues.clear();
+        shaderRowsStale = true;
+        if (!shading) {
+            return;
+        }
+        recomp::Ini ini(settingsPath);
+        if (!settingsPath.empty()) {
+            ini.load();
+        }
+        const std::vector<recomp::shaders::Parameter> &parameters = shading->Parameters();
+        shaderValues = recomp::shaders::Values(ini, shaderKey(), parameters);
+        for (size_t i = 0; i < parameters.size(); i++) {
+            if (shaderValues[i] != parameters[i].initial) {
+                shading->SetParameter(parameters[i].name, shaderValues[i]);
+            }
+        }
+    };
     // The picture's way into the window: through `preset` if there is one and it can be made (else as without one, in
     // a window that is not OpenGL's), or the GPU's own, or SDL's renderer
     auto openPresenter = [&]() {
@@ -1538,6 +1657,7 @@ int main(int argc, char **argv) {
                 made->framesPerSecond = 1e9f / static_cast<float>(Hw::kFrameTime.count());
                 shading = std::move(made);
                 overlayStale = true;
+                applyShaderSettings();
                 return true;
             }
             fprintf(stderr, "shader %s: %s; the picture is drawn without it\n", preset.c_str(), why.c_str());
@@ -1560,6 +1680,8 @@ int main(int argc, char **argv) {
     };
     auto closePresenter = [&]() {
         shading.reset();
+        shaderValues.clear();
+        shaderRowsStale = true;
         touch.Stale(); // (the next presenter is given the controls' picture again)
         layerStale = true;
         if (touchTexture) {
@@ -1613,6 +1735,7 @@ int main(int argc, char **argv) {
             std::string why;
             if (shading->Load(next, why)) {
                 preset = next;
+                applyShaderSettings();
             } else {
                 fprintf(stderr, "shader %s: %s; the one before is kept\n", next.c_str(), why.c_str());
                 while (!why.empty() && why.back() == '.') {
@@ -2213,7 +2336,23 @@ int main(int argc, char **argv) {
         }
         const bool wrote = fwrite(data.data(), 1, data.size(), f) == data.size();
         fclose(f);
-        return wrote && std::rename(temp.c_str(), path.c_str()) == 0;
+        if (!wrote || std::rename(temp.c_str(), path.c_str()) != 0) {
+            return false;
+        }
+        // (beside it, what the menu says of the slot: the stage, and the picture as the player sees it)
+        std::string where;
+        if (const Game &game = ThisGame(); game.stage) {
+            if (const int stage = game.stage(*board); stage >= 0) {
+                where = "Stage " + std::to_string(stage + 1);
+            }
+        }
+        std::vector<uint32_t> screen(static_cast<size_t>(Hw::kWidth) * Hw::kHeight), turned;
+        readScreen(screen.data());
+        int w = 0, h = 0;
+        canvasSize(w, h);
+        TurnTo(screen.data(), turnNow(), w, h, turned);
+        recomp::slots::Write(path, where, turned.data(), w, h, w, recomp::slots::Pixels::Abgr);
+        return true;
     };
     auto loadState = [&](int slot) {
         aheadForget(); // (frames run ahead are not the state's)
@@ -2478,6 +2617,21 @@ int main(int argc, char **argv) {
         menuConfig.features[ownAt].choices = ownChoices.labels;
         menuConfig.features[ownAt].description = recomp::shaders::MenuDescription(folders.shared, folders.game);
     };
+    // The Shader settings page's rows, after the game's features (at shaderRowAt and on): the preset drawing now's
+    // parameters, made again when it changes (before the menu is configured: never while it is calling the host)
+    const size_t shaderRowAt = rowFeature.size();
+    std::vector<recomp::shaders::Row> shaderRows;
+    auto shaderSettingsRows = [&]() {
+        menuConfig.features.resize(std::min(menuConfig.features.size(), shaderRowAt));
+        shaderRows = recomp::shaders::RowsOf(shading ? shading->Parameters() : std::vector<recomp::shaders::Parameter>());
+        shaderRows.resize(std::min(shaderRows.size(), shaderValues.size()));
+        if (menuConfig.features.size() == shaderRowAt) {
+            for (const recomp::shaders::Row &row : shaderRows) {
+                menuConfig.features.push_back({recomp::shaders::kParametersPage, row.title, row.description, row.steps.labels});
+            }
+        }
+        shaderRowsStale = false;
+    };
     // (the Replay slot's row: what each slot holds now)
     auto replaySlotRow = [&]() {
         for (size_t at = 0; at < menuConfig.features.size(); at++) {
@@ -2520,10 +2674,31 @@ int main(int argc, char **argv) {
             if (at == ownAt) {
                 return ownChoices.IndexOf(ownShader);
             }
+            if (at >= shaderRowAt) {
+                const size_t k = at - shaderRowAt;
+                return k < shaderRows.size() && k < shaderValues.size() ? shaderRows[k].steps.IndexOf(shaderValues[k]) : 0;
+            }
             const size_t i = menuFeature(at);
             return features[i];
         };
         mc.setValue = [&, setFeature](size_t at, int v) {
+            if (at >= shaderRowAt) {
+                // (a Shader settings row: the chain's value at once, and kept for this preset)
+                const size_t k = at - shaderRowAt;
+                if (!shading || shaderRowsStale || k >= shaderRows.size() || k >= shaderValues.size() || k >= shading->Parameters().size()) {
+                    return;
+                }
+                const recomp::shaders::Parameter &parameter = shading->Parameters()[k];
+                shaderValues[k] = shaderRows[k].steps.ValueAt(v);
+                shading->SetParameter(parameter.name, shaderValues[k]);
+                if (!settingsPath.empty()) {
+                    recomp::Ini ini(settingsPath);
+                    ini.load();
+                    recomp::shaders::Keep(ini, shaderKey(), parameter, shaderValues[k]);
+                    ini.save();
+                }
+                return;
+            }
             if (at == ownAt) {
                 ownShader = ownChoices.NameAt(v);
                 if (!settingsPath.empty()) {
@@ -2578,6 +2753,9 @@ int main(int argc, char **argv) {
                             false});
         mc.pages.push_back({hitboxes::kPage, kTrainingPage, "Hit boxes drawn over the picture: each kind on or off, and its colour.", false});
         // (the Gadgets page under Display: framed panels in the margins beside the picture, port/gadgets.h)
+        // (the Shader settings page under Display: the preset drawing now's own settings, recomp-common/shader_params.h;
+        // with no shader it has no rows, and is not there)
+        mc.pages.push_back({recomp::shaders::kParametersPage, recomp::layout::kDisplay, recomp::shaders::kParametersPageDescription, false});
         mc.pages.push_back({kGadgetsPage, recomp::layout::kDisplay,
                             "Framed panels in the space a wide window leaves at the picture's sides: the game's speed "
                             "(slowdown) graph, this machine's FPS graph, and the controls held."});
@@ -2625,6 +2803,7 @@ int main(int argc, char **argv) {
         mc.confirmName = recomp::sdl::kConfirmName;
         mc.closeName = recomp::sdl::kCloseName;
         mc.slots = 99; // (save states: a tester asked for more than 9)
+        mc.slotInfo = [&](int slot) { return recomp::slots::Read(statePath(slot)); }; // (the stage, when, a picture)
         // The standard layout (recomp-common/menu_layout.h): Online, Display, Game first; Alternative modes; the states;
         // the board's own rows; Reset all options, Reset game, Quit game, Resume. Speed and Mute on the Game page
         recomp::layout::Rows rows;
@@ -2675,7 +2854,11 @@ int main(int argc, char **argv) {
             recomp::Ini preset("");
             recomp::SetPreset(preset, AllFeatures(), "enhanced");
             std::vector<int> defaults = recomp::FeatureValues(preset, AllFeatures());
-            mc.defaultValue = [defaults = std::move(defaults), ownAt, menuFeature](size_t at) {
+            mc.defaultValue = [&, defaults = std::move(defaults), ownAt, menuFeature](size_t at) {
+                if (at >= shaderRowAt) {
+                    // (a Shader settings row: the preset's own value)
+                    return at - shaderRowAt < shaderRows.size() ? shaderRows[at - shaderRowAt].steps.initial : 0;
+                }
                 return at == ownAt || menuFeature(at) >= defaults.size() ? 0 : defaults[menuFeature(at)];
             };
         }
@@ -2952,6 +3135,34 @@ int main(int argc, char **argv) {
     // Set up buttons (recomp-common's button_panel.h; the menu's command): the panel over the picture, the menu open beneath;
     // drawn each frame (what is held lights up, the button asked for blinks)
     recomp::sdl::ButtonSetup buttonSetup;
+    recomp::QuitPress quitPress; // (Quit to launcher's press: recomp-common's bindings.h)
+    recomp::StatePresses statePresses; // (Save state, Load state, the slot before and after: the player's keys or buttons)
+    // (one of those, or F5, F9, F6 and F7: as the menu's rows, and a word on what the slot holds)
+    auto stateKey = [&](unsigned press) {
+        if (!menuConfigured) {
+            ownMenuRow();
+            shaderSettingsRows();
+            menu.Configure(menuConfig); // (the menu's slot words need its slotInfo, before it is first opened)
+            menuConfigured = true;
+        }
+        auto upper = [](std::string words) { // (the notes' writing has capitals alone)
+            for (char &c : words) {
+                c = static_cast<char>(toupper(static_cast<unsigned char>(c)));
+            }
+            return words;
+        };
+        const int slot = menu.Slot();
+        if (press & recomp::kStateSave) {
+            const bool saved = saveState(slot);
+            menu.ForgetSlots();
+            say(saved ? "STATE SAVED  SLOT " + std::to_string(slot) : "STATE NOT SAVED");
+        } else if (press & recomp::kStateLoad) {
+            say(loadState(slot) ? "STATE LOADED  SLOT " + std::to_string(slot) : "NO STATE IN SLOT " + std::to_string(slot));
+        } else if (press & (recomp::kStateSlotPrev | recomp::kStateSlotNext)) {
+            menu.SetSlot(slot + (press & recomp::kStateSlotNext ? 1 : -1));
+            say(upper(menu.SlotLine(menu.Slot())));
+        }
+    };
     auto drawSetup = [&]() {
         if (menuTurnNow() != menuTurn) {
             standMenu();
@@ -2979,6 +3190,7 @@ int main(int argc, char **argv) {
         TurnTo(picture.data(), turnNow(), frozenW, frozenH, frozen);
         standMenu();
         ownMenuRow(); // (the presets there now)
+        shaderSettingsRows(); // (the preset drawing now's settings)
         replaySlotRow();
         matchList = matches.List(); // (the matches kept now)
         setHostRow(hostRowStop);
@@ -2986,6 +3198,9 @@ int main(int argc, char **argv) {
         menuConfigured = true;
         menu.Open();
         menuRepeat.Step(menuHeld()); // (what opened it is not also a press in it)
+        if (ThisGame().menuOpened) {
+            ThisGame().menuOpened(*board); // (the Select of Start and Select together, if it came a frame first)
+        }
     };
     // Where the menu's picture (menuW x menuH, turned by menuTurn onto the picture as shown, frozenW x frozenH) is in
     // the window: place(), in the window's pixels, as show() puts it there on every path (SDL's renderer, the GPU's, a
@@ -3596,6 +3811,7 @@ int main(int argc, char **argv) {
     };
     bool resetWanted = false, beginWanted = false, paused = false, matchRetryHeld = false;
     int gameCommandWanted = -1;
+    bool commandOnMvs = false; // (the board made for the command begun is an MVS whatever the System mode: Game::commandOnMvs)
     // Stopped (P, the Training mode page's Frame advance): `steps` frames still to go on by one at a time (O; Tab or a
     // gamepad's right trigger, fast forward's controls, held: frame after frame after a moment); the picture shown
     // again with the frame's number once stopped (pauseShown)
@@ -5335,7 +5551,10 @@ int main(int argc, char **argv) {
         }
         netScreen.OpenMenu(*net, hostedFromMenu, compactMenu(), std::move(own), menuConfig.muted, menuConfig.setMuted, menuConfig);
     };
+    // The mouse pointer hidden while it is still (recomp-common's idle_cursor.h), and kept while something takes the mouse
+    recomp::sdl::IdleMouse idleMouse;
     while (running) {
+        idleMouse.Frame(menu.IsOpen() || buttonSetup.IsOpen() || crtPicture.IsOpen() || (net && (netScreen.MenuOpen() || netScreen.Typing())));
         if (matches.recording && matches.made.online && (!netOn || net.get() != matchNet)) {
             matchFinish(); // (the online session is over: its match kept)
         }
@@ -5372,8 +5591,14 @@ int main(int argc, char **argv) {
                 aheadKept.again++;
             }
         }
+        // (another preset chosen in the open menu: its Shader settings rows, now that the menu has done with the choice)
+        if (shaderRowsStale && menu.IsOpen()) {
+            shaderSettingsRows();
+            menu.Configure(menuConfig);
+        }
         SDL_Event e;
         while (SDL_PollEvent(&e)) {
+            idleMouse.Event(e);
             if (net && e.type != SDL_EVENT_QUIT && e.type != SDL_EVENT_GAMEPAD_ADDED && e.type != SDL_EVENT_GAMEPAD_REMOVED) {
                 // (online: the chat and the match's menu in a match; Esc gives up the wait, or closes after it)
                 if (netOn && buttonSetup.IsOpen() && buttonSetupEvent(e)) {
@@ -5423,6 +5648,7 @@ int main(int argc, char **argv) {
             } else if (kHotkeys && !menu.IsOpen() && !net && hotkeys.Any() && !hotkeys.Find(recomp::sdl::HotkeyOf(e)).empty()) {
                 if (!menuConfigured) {
                     ownMenuRow();
+                    shaderSettingsRows();
                     menu.Configure(menuConfig); // (the menu's options, for Step, before it is first opened)
                     menuConfigured = true;
                 }
@@ -5464,14 +5690,13 @@ int main(int argc, char **argv) {
                     stop(true);
                 }
             } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F5) {
-                say(saveState(menu.Slot()) ? "STATE SAVED  SLOT " + std::to_string(menu.Slot()) : "STATE NOT SAVED");
+                stateKey(recomp::kStateSave);
             } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F9) {
-                say(loadState(menu.Slot()) ? "STATE LOADED  SLOT " + std::to_string(menu.Slot()) : "NO STATE IN SLOT " + std::to_string(menu.Slot()));
+                stateKey(recomp::kStateLoad);
             } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && e.key.scancode == SDL_SCANCODE_F8) {
                 replayAsk(e.key.mod & SDL_KMOD_SHIFT ? 2 : 1); // (F8: Record replay or its end; Shift+F8: Play replay)
             } else if (e.type == SDL_EVENT_KEY_DOWN && (e.key.scancode == SDL_SCANCODE_F6 || e.key.scancode == SDL_SCANCODE_F7)) {
-                menu.SetSlot(menu.Slot() + (e.key.scancode == SDL_SCANCODE_F7 ? 1 : -1));
-                say("SLOT " + std::to_string(menu.Slot()));
+                stateKey(e.key.scancode == SDL_SCANCODE_F7 ? recomp::kStateSlotNext : recomp::kStateSlotPrev);
             } else if (e.type == SDL_EVENT_KEY_DOWN && (e.key.scancode == SDL_SCANCODE_MINUS || e.key.scancode == SDL_SCANCODE_EQUALS)) {
                 // (slower, faster: the menu's Speed row's speeds)
                 const int now = menu.Speed() < 0 ? recomp::layout::kFull : menu.Speed();
@@ -5686,6 +5911,7 @@ int main(int argc, char **argv) {
         beginWanted = false;
         if (gameCommandWanted >= 0 && !netOn) {
             ThisGame().command(gameCommandWanted); // (an alternative mode begun: the board made anew is run to it)
+            commandOnMvs = ThisGame().commandOnMvs && ThisGame().commandOnMvs(gameCommandWanted);
             if (ThisGame().commandValues) {
                 // (the features the mode switches on, kept as the player's)
                 for (const auto &[name, value] : ThisGame().commandValues(gameCommandWanted)) {
@@ -5710,7 +5936,8 @@ int main(int argc, char **argv) {
         if (resetWanted) {
             resetWanted = false;
             controls.testFrames = 0; // (a press still under way is not the new board's)
-            resetBoard();
+            resetBoard(commandOnMvs);
+            commandOnMvs = false;
         }
         if (exportAt && frameCount == exportAt && hasPictures) {
             wantExport();
@@ -5874,6 +6101,21 @@ int main(int argc, char **argv) {
         }
         if (buttonSetup.IsOpen() && !(net ? netScreen.MenuOpen() : menu.IsOpen())) {
             buttonSetup = recomp::sdl::ButtonSetup(); // (the menu gone from under it: a match begun, say)
+        }
+        // Quit to launcher, a key or button of the Controllers page's (nothing until chosen): quits as the menu's Quit game does
+        {
+            int keyCount = 0;
+            const bool *quitKeys = SDL_GetKeyboardState(&keyCount);
+            if (quitPress.Step(!netScreen.Typing() && !buttonSetup.IsOpen() &&
+                               recomp::QuitHeld(bindings, table.table, quitKeys, keyCount, controls.pads))) {
+                keepPicture();
+                running = false;
+            }
+            // (Save state, Load state, the slot before and after: alone, not online nor with the menu open)
+            const unsigned statePress = statePresses.Step(bindings, table.table, quitKeys, keyCount, controls.pads);
+            if (statePress && !net && !menu.IsOpen()) {
+                stateKey(statePress);
+            }
         }
         if (crtPicture.IsOpen()) {
             recomp::sdl::CrtGeometry due;

@@ -13,6 +13,7 @@ namespace neogecomp {
 void Soundtrack::FindMusic(const std::vector<uint8_t> &m1, const Config &config) {
     m_config = config;
     m_music.assign(256, false);
+    m_nothing = 0xFF;
     m_songs.clear();
     if (m1.empty() || config.driver == Driver::None) {
         return;
@@ -27,6 +28,11 @@ void Soundtrack::FindMusic(const std::vector<uint8_t> &m1, const Config &config)
             if (at < m1.size() && m1[at] == 2) {
                 m_music[cmd] = true;
                 m_songs.push_back(static_cast<uint16_t>(cmd));
+            }
+            // (a command the table gives nothing to do, for --only-song: FF is a sound in The Last Blade, 00 plays
+            // the song again in KOF 2003)
+            if (at < m1.size() && m1[at] == 0 && m_nothing == 0xFF) {
+                m_nothing = static_cast<uint8_t>(cmd);
             }
         }
         break;
@@ -91,10 +97,24 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
         return code;
     }
     static const bool log = getenv("NEOGECOMP_SOUNDTRACK_LOG") != nullptr;
+    if (onlySong >= 0 && m_onlyStarted) {
+        return m_nothing; // (--only-song: nothing after the song, so it is heard alone)
+    }
 
     auto startSong = [&](uint16_t song, uint8_t replacement) -> uint8_t {
         if (!IsMusic(song)) {
             return code;
+        }
+        if (onlySong >= 0) {
+            song = static_cast<uint16_t>(onlySong);
+            code = static_cast<uint8_t>(onlySong);
+            m_onlyStarted = true;
+        }
+        // (Samurai Shodown V Special asks for its win song on every frame for 3 seconds: a song already playing that is
+        // asked for again on the next frame or two plays on, where starting it again would hold its file at its start)
+        if (Replaced(song) && state.song == song && frame >= m_lastStart && frame - m_lastStart <= 2) {
+            m_lastStart = frame;
+            return replacement;
         }
         if (log) {
             fprintf(stderr, "soundtrack: frame %llu %s %02X\n", static_cast<unsigned long long>(frame),
@@ -104,6 +124,7 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
             state.song = -1; // (the board's own)
             return code;
         }
+        m_lastStart = frame;
         state.song = song;
         state.serial++;
         state.frames = 0;
@@ -153,8 +174,14 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
         if (code == 0x00) {
             return code;
         }
-        if (code == 0x04 || code == 0x06 || code == m_config.stopCmd) {
+        // (06, which the games send as a round begins, leaves the music playing)
+        if (code == 0x04 || code == 0x05 || code == m_config.stopCmd) {
             stopMusic();
+            return code;
+        }
+        if (code < 0x20 && (m_config.twoParamCmds >> code & 1u)) {
+            state.pending = 2;
+            state.prefix = code;
             return code;
         }
         // SNK Ver 1.x / MAKOTO 3.0 control commands that consume a following parameter byte

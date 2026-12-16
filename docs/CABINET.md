@@ -68,6 +68,7 @@ the in-game menu.
 | Kizuna Encounter | `kizuna` |
 | Magical Drop III | `magdrop3` |
 | Metal Slug | `mslug` |
+| Metal Slug 2 | `mslug2` |
 | Neo Drift Out: New Technology | `neodrift` |
 | Neo Turf Masters | `turfmast` |
 | Power Instinct Matrimelee | `matrim` |
@@ -82,7 +83,11 @@ the in-game menu.
 | The King of Fighters '96 | `kof96` |
 | The King of Fighters '97 | `kof97` |
 | The King of Fighters '98 | `kof98` |
+| The King of Fighters '99 | `kof99` |
+| The King of Fighters 2000 | `kof2000` |
+| The King of Fighters 2001 | `kof2001` |
 | The King of Fighters 2002 | `kof2002` |
+| The King of Fighters 2003 | `kof2003` |
 | The Last Blade | `lastblad` |
 | The Last Blade 2 | `lastbld2` |
 | Twinkle Star Sprites | `twinspri` |
