@@ -1165,6 +1165,12 @@ void M68K::Serialize(Archive &ar) {
     ar.Pod(m_irqFrom);
     ar.Pod(m_lastTail);
     ar.Pod(cycles);
+    if (!ar.Saving()) {
+        // (the last bus cycles' times are not kept: put back, `cycles` may go back, and one from the frames run since
+        // would seem to be still to come, the next writes and reads timed by it: a picture's palette and video writes
+        // carried over line after line, each pixel then looked for among them. Before `cycles` they count for nothing)
+        writeTime = readTime = 0;
+    }
 }
 
 } // namespace neogecomp

@@ -3302,6 +3302,7 @@ int main(int argc, char **argv) {
     std::vector<uint32_t> videoUpright;
     auto videoBoardPicture = [&](port::VideoRecorder &to, int frames) {
         int w = 0, h = 0;
+        hw.ResolvePicture();
         Turn(board->PictureData().data(), turnNow(), 1, videoUpright, w, h);
         float sw = 0, sh = 0;
         shapeNow(sw, sh);
@@ -5047,6 +5048,7 @@ int main(int argc, char **argv) {
         }
     } shadeDone{shading};
     auto turnPicture = [&](bool wantPixels) {
+        hw.ResolvePicture(); // (One frame less: the picture made only for a frame shown)
         // (a shader with a thread of its own: the picture only asked for here, once the one before is shown, and waited
         // for there)
         shadeReading = shading && shading->Threaded() && useGpu && !wantPixels;
