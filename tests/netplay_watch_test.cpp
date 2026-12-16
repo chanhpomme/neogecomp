@@ -164,9 +164,75 @@ size_t Against(const std::map<uint64_t, std::string> &host, const std::map<uint6
 } // namespace
 
 // netplay-watch-test [LAG [JITTER [LOSS]]]: each packet sent LAG ms late, give or take JITTER, LOSS in a hundred lost
+// Preferred side: a host and a guest, each wanting a side (0 none, 1 player 1, 2 player 2), begin a match; the host's
+// player and the guest's are the two sides, as the wishes say (both the same: either, and both ways seen)
+void PreferredSides(size_t sideAt, int port) {
+    bool sawHostOne = false, sawHostTwo = false;
+    const int cases[][2] = {{0, 0}, {2, 0}, {0, 1}, {1, 0}, {0, 2}, {2, 1}, {1, 2}, {1, 1}, {1, 1}, {2, 2}, {1, 1}, {2, 2}, {1, 1}, {2, 2}, {1, 1}, {2, 2}};
+    int at = 0;
+    for (const auto &wish : cases) {
+        Netplay::Settings hosting;
+        hosting.hosting = true;
+        hosting.port = port + ++at;
+        hosting.service = "off";
+        hosting.name = "HOST";
+        hosting.relay = -1;
+        hosting.forward = false;
+        Netplay::Settings joining = hosting;
+        joining.hosting = false;
+        joining.address = "127.0.0.1:" + std::to_string(hosting.port);
+        joining.name = "GUEST";
+        joining.port = Netplay::kDefaultPort;
+        Side host, guest;
+        if (sideAt < host.game->features.size()) {
+            host.game->features[sideAt] = wish[0];
+            guest.game->features[sideAt] = wish[1];
+        }
+        host.Open(hosting, "side_host");
+        guest.Open(joining, "side_guest");
+        for (int tries = 0; tries < 20000 && !(host.on && guest.on); tries++) {
+            if (host.Wait() < 0 || guest.Wait() < 0) {
+                break;
+            }
+            if (guest.on && !host.on) {
+                guest.net->KeepAlive();
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        char what[160];
+        snprintf(what, sizeof what, "sides: host wants %d, guest wants %d: the match begins", wish[0], wish[1]);
+        Expect(host.on && guest.on, what);
+        if (!(host.on && guest.on)) {
+            continue;
+        }
+        const int hostIs = host.net->Local(), guestIs = guest.net->Local();
+        const bool same = wish[0] && wish[0] == wish[1];
+        snprintf(what, sizeof what, "sides: host wants %d, guest wants %d: two different sides, agreed", wish[0], wish[1]);
+        Expect(hostIs + guestIs == 1 && host.net->HostPlayer() == hostIs && guest.net->HostPlayer() == hostIs &&
+                   guest.net->Name(hostIs) == "HOST" && host.net->Name(guestIs) == "GUEST",
+               what);
+        snprintf(what, sizeof what, "sides: host wants %d, guest wants %d: the wishes are given", wish[0], wish[1]);
+        if (!same) {
+            const bool ok = wish[0] ? hostIs == wish[0] - 1 : wish[1] ? guestIs == wish[1] - 1 : hostIs == 0;
+            Expect(ok, what);
+            Expect(!host.net->SidesTied() && !guest.net->SidesTied(), "sides: no draw when the wishes differ");
+        } else {
+            sawHostOne = sawHostOne || hostIs == 0;
+            sawHostTwo = sawHostTwo || hostIs == 1;
+            Expect(host.net->SidesTied() && guest.net->SidesTied(), "sides: both wanting one side is told as a draw");
+        }
+    }
+    Expect(sawHostOne && sawHostTwo, "sides: both wanting the same side is picked at random (both ways seen)");
+}
+
 int main(int argc, char **argv) {
-    AddProgramFeatures({{"online_first_to", "Online", "Set format", "", 0, {"Casual", "FT3", "FT5", "FT10"}}});
+    AddProgramFeatures({{"online_first_to", "Online", "Set format", "", 0, {"Casual", "FT3", "FT5", "FT10"}},
+                        {"online_side", "Online", "Preferred side", "", 0, {"No preference", "Player 1", "Player 2"}}});
     const size_t formatAt = FeatureIndex("online_first_to");
+    PreferredSides(FeatureIndex("online_side"), 7941);
+    if (failed) {
+        return 1;
+    }
 
     constexpr uint64_t kFrames = 2600;
     const int port = 7931;
@@ -192,6 +258,9 @@ int main(int argc, char **argv) {
     Side host, guest;
     if (formatAt < host.game->features.size()) {
         host.game->features[formatAt] = 1; // (FT3)
+    }
+    if (const size_t sideAt = FeatureIndex("online_side"); sideAt < host.game->features.size()) {
+        host.game->features[sideAt] = 2; // (the host plays player 2: the viewers and the set follow the sides)
     }
     host.Open(hosting, "host");
     guest.Open(joining, "guest");

@@ -275,7 +275,7 @@ public:
             m_commands.push_back(kind);
             config.commands.push_back({page, title, says});
         };
-        const bool host = !watching && net.Local() == 0;
+        const bool host = !watching && net.Hosting();
         if (watching) {
             command(Command::Leave, "Stop watching", "Stops watching the match and goes back.");
         } else {
@@ -570,7 +570,7 @@ public:
         std::string pausedBy;
         if (!watching && net.TheirPause()) {
             const std::string name = net.Name(1 - net.Local());
-            pausedBy = (name.empty() ? (net.Local() == 0 ? std::string("The other player") : std::string("The host")) : name) +
+            pausedBy = (name.empty() ? (net.Hosting() ? std::string("The other player") : std::string("The host")) : name) +
                        " is changing their settings";
         }
         std::vector<std::pair<std::string, recomp::text::Color>> chatLines; // (from the lowest up)

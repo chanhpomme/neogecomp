@@ -13,7 +13,7 @@
 // the first frame whose other player's controls are only guessed. A wrong guess puts the game back to the anchor and
 // runs the frames since again; the anchor moves on to the newest frame that has both players' real controls.
 //
-// --host [PORT] waits for the other player; --join ADDRESS[:PORT] or --join CODE goes to them. The host is player 1.
+// --host [PORT] waits for the other player; --join ADDRESS[:PORT] or --join CODE goes to them. The host is player 1 unless Preferred side says otherwise.
 // Before the first frame the two make sure they are the same game and build, and the joining side takes the host's
 // game as it is at the board's reset (with the host's EEPROM: the board settings, difficulty and the like) and the
 // features that change play (the Game page's: free play, the slowdown) and the host's Training mode page; the dummy's
@@ -209,14 +209,15 @@ public:
     static constexpr int kDefaultPort = 7845;
     // The packets' layout (2: each player's own autofire in the hello and the welcome); two copies must have the same
     // to play, and the lobby shows only matches of this one (the launcher asks with it too)
-    static constexpr int kProtocol = 8; // (3: each packet of controls says the sender's Reset game, and how many have been done;
+    static constexpr int kProtocol = 9; // (3: each packet of controls says the sender's Reset game, and how many have been done;
                                         // 4: sets (the host's online_first_to), kRematchBit, kRelay, and each side's own
                                         // input delay, the joining side's in the hello;
                                         // 5: spectators: kWatchHello, kWatchAck, kWatchControls, and a welcome that says
                                         // where a viewer begins;
                                         // 6: a Reset game's kind, the host's training session;
                                         // 7: events with the controls (the host's training options), kPauseBit;
-                                        // 8: the host's spectators counted in its controls)
+                                        // 8: the host's spectators counted in its controls;
+                                        // 9: Preferred side: the side wanted in the hello, the host's player in the welcome)
     // The number said to the introduction service for kProtocol, which lists a lobby's matches and a waiting room's
     // players by it (4000 and up, as the other toolkits' ranges: cps2recomp's under 100). The service is neogecomp's own
     // (kService), so its lobby and waiting room are its games' alone either way
@@ -252,6 +253,7 @@ public:
         std::string address; // (joining: the host's)
         int port = kDefaultPort;
         int delay = kDefaultDelay;
+        int side = 0; // (this player's side wanted, Preferred side: 0 none, 1 player 1, 2 player 2; taken from the game's online_side in Begin)
         std::string service = Service(); // (--net-service URL; "off": none, the host's address only)
         // (--net-relay on|only|off: 0 the relay the service offers, beside the direct addresses; 1 only the relay, every
         // packet through it (to try it); -1 none. NEOGECOMP_NET_RELAY="HOST:PORT[,HOST:PORT] USER PASSWORD": that
@@ -349,9 +351,20 @@ public:
         return theirDelay;
     }
     uint64_t Silent() const;
-    // This side's player (0: player 1)
+    // This side's player (0: player 1), the host's (Preferred side: player 1 unless a player's wish or a draw says
+    // otherwise), and the side this player wanted (0 none, 1 player 1, 2 player 2) with whether both wanted the same one,
+    // so that it was picked at random
     int Local() const {
         return local;
+    }
+    int HostPlayer() const {
+        return hostPlayer;
+    }
+    int SideWanted() const {
+        return settings.side;
+    }
+    bool SidesTied() const {
+        return sidesTied;
     }
     // Each tick: what has come in, sent again what has not been taken; false if the next frame must wait (the
     // other side's controls are too far behind, or this side is ahead of the other in time)
@@ -595,7 +608,10 @@ private:
     void Punched(const NetAddress &from);
     std::string Addresses() const; // (this side's, as JSON)
     NetAddress peer;
-    int local = 0, remote = 1;
+    int local = 0, remote = 1;     // (this side's player and the other's: 0 is player 1)
+    int hostPlayer = 0;            // (the host's player: Preferred side; the host's in everything that is the host's alone)
+    bool sidesTied = false;        // (both wanted the same side, and it was picked at random)
+    void GiveSides(int theirs);    // (hosting: hostPlayer, from this player's side wanted and theirs)
     int delay = kDefaultDelay, theirDelay = kDefaultDelay;
     std::array<uint16_t, kInputs> localInput{}, remoteInput{};
     uint64_t localUpTo = 0;  // this side's controls are known for the frames before this
