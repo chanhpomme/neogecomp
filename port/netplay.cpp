@@ -2289,7 +2289,7 @@ void Netplay::KeepAlive() {
     NetAddress from;
     int got;
     while ((got = socket.Receive(packet, sizeof(packet), from)) >= 0) {
-        if (got >= 5 && !memcmp(packet, kMagic, 4) && from == peer && !(packet[4] == kWelcome && local == 1)) {
+        if (got >= 5 && !memcmp(packet, kMagic, 4) && from == peer && !(packet[4] == kWelcome && !settings.hosting && !settings.watching)) {
             Take(packet, static_cast<size_t>(got));
         } else if (got >= 5 && !memcmp(packet, kMagic, 4) && settings.hosting && settings.spectators &&
                    (packet[4] == kWatchHello || packet[4] == kWatchAck || packet[4] == kBye)) {
@@ -2307,7 +2307,7 @@ bool Netplay::Ready() {
     int got;
     while ((got = socket.Receive(packet, sizeof(packet), from)) >= 0) {
         if (got >= 5 && !memcmp(packet, kMagic, 4) && from == peer) {
-            if (packet[4] == kWelcome && local == 1) {
+            if (packet[4] == kWelcome && !settings.hosting && !settings.watching) {
                 continue; // (the host had not heard yet: our controls tell it)
             }
             Take(packet, static_cast<size_t>(got));
