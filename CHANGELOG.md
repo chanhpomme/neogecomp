@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## 0.3.0-beta.1
+
+Seven more games, thirty-two in all: The King of Fighters '99, 2000, 2001 and 2003 and The Last Blade with the full
+training mode, Metal Slug 2 and Blazing Star with their practice tools. Your own cheat files, a preferred side online,
+shader settings while playing, a countdown after rewind, and fixes for One frame less, Slowdown and the custom
+soundtrack. Online play's protocol changes: both players need this version.
+
+- **Countdown after rewind** (Training page): Off, 1, 3 or 5 seconds counted down over the rewound picture after you let
+  go of rewind, so you can get your hands back on the controls before the game goes on
+- **The launcher's window shows at once**, with **Loading games…** while the games' programs answer (on Windows, where
+  Defender scans each program the first time it runs, the window could take half a minute to show)
+- **No launcher flicker on variable refresh (VRR) screens**: the launcher draws at the screen's rate while it is the front
+  window, instead of dropping to 4 frames a second whenever the mouse was still
 - **Preferred side online**: the Online page's **Preferred side** (No preference, Player 1, Player 2) picks the side you
   play, hosting or joining. A player with a preference gets it; both wanting the same side, it is picked at random and
   the chat says so; neither, the host is player 1 as before. Online play's protocol changes with it: both players need
