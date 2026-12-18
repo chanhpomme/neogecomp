@@ -72,6 +72,28 @@ namespace {
         }
     }
 
+    // ---- The boxes: each object keeps where it is on the picture (+0x68 across, +0x6C down; 0x00135C works them out) ----
+    constexpr float kLeft = 0, kTop = -16;
+
+    void ReadBoxes(const Board &b, std::vector<HitBox> &out) {
+        if (!InMatch(b)) {
+            return;
+        }
+        for (uint32_t o = 0x101100; o < 0x102D00; o += 0x100) {
+            const uint32_t name = LongAt(b, o + 0x10);
+            const bool ball = name == 0x62616C6C && o == LongAt(b, kBall);
+            const bool keeper = name == 0x4B656570 /* Keep */, a = name == 0x4F506120 /* OPa */, bb = name == 0x4F506220 /* OPb */;
+            if (!(ball || keeper || a || bb) || LongAt(b, o) == 0 || (Byte(b, o + 0x41) & 0x10)) {
+                continue;
+            }
+            const bool right = bb || (keeper && Byte(b, o + 0x16) == 0 && LongAt(b, o + 0x14) == 0x65722042 /* er B */);
+            const float sx = static_cast<float>(SWord(b, o + 0x68)), sy = static_cast<float>(SWord(b, o + 0x6C)) - (ball ? 4.0f : 0.0f);
+            const float r = ball ? 3.0f : 2.0f;
+            out.push_back({sx - r + kLeft, sy - r + kTop, sx + r + kLeft, sy + r + kTop,
+                           ball ? HitBox::Bullet : (right ? HitBox::Body : HitBox::Ship), static_cast<uint8_t>(right ? 1 : 0)});
+        }
+    }
+
     // To the match: coin, Start, then the buttons through the menus and the team's name
     int UnseenTo(Board &b, int) {
         if (b.frame >= 4500 || InMatch(b)) {
@@ -96,6 +118,13 @@ namespace {
         f.match = Match;
         f.givenToPerson = GivenToPerson;
         f.infiniteTime = InfiniteTime;
+        f.boxes = ReadBoxes;
+        f.boxKinds = 1u << HitBox::Ship | 1u << HitBox::Body | 1u << HitBox::Bullet;
+        f.boxNames = {
+            {HitBox::Ship, "Left team", "The players of the team on the left of the score: a point each, where the game has them on the picture."},
+            {HitBox::Body, "Right team", "The players of the team on the right of the score: a point each, where the game has them on the picture."},
+            {HitBox::Bullet, "Ball", "The ball, where the game has it on the picture."},
+        };
         return f;
     }
 } // namespace
