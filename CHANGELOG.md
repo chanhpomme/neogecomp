@@ -32,6 +32,10 @@
   (seven courts, with Begin at the stage), infinite time, life and POW always full, hit boxes (where the game measures
   each fighter from, and the ball's reach on the floor), scoring readouts (each team's life, the POW gauges and the
   clock), match replays (Coin takes over either team, the computer's too), a custom soundtrack (15 songs) and online play
+- **Super Sidekicks 3: The Next Glory** (`ssideki3`), with the sports features: match replays and online sets (the whole
+  match one file), hit boxes (the ball and the players the game has on the picture)
+- **Super Sidekicks 2** (`ssideki2`, The World Championship), with the sports features: match replays and online sets
+  (the whole match one file), infinite time, hit boxes (the ball and every player, where the game has them on the picture)
 - **Super Sidekicks** (`ssideki`), the first of its series in the launcher's Library, with start against a team (and
   Begin at the stage), match replays and online sets, infinite time, hit boxes (every player and the ball, and each reach
   the game tests for a tackle, a shot or a save). Its cartridge's PRO-CT0 security chip is answered as the board's does,
