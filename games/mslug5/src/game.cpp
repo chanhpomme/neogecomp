@@ -50,7 +50,7 @@ namespace {
     constexpr int kLastWeapon = 18;
     // 020272: a soldier touched by an attack is hurt unless the developers' switch (10F000 bit 7) says not (020290)
     constexpr uint32_t kHurtPc = 0x020272, kNotHurtPc = 0x020290;
-    // 0D6834: the same for a soldier hurt another way (as he rides the canoe in Mission 1), not hurt at 0D685C
+    // 0D6834: the same for a soldier hurt another way, not hurt at 0D685C
     constexpr uint32_t kHurtOtherPc = 0x0D6834, kNotHurtOtherPc = 0x0D685C;
 
     bool Playing(const Board &b, int side) {
