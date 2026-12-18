@@ -77,12 +77,14 @@ the in-game menu.
 | Neo Drift Out: New Technology | `neodrift` |
 | Neo Turf Masters | `turfmast` |
 | Power Instinct Matrimelee | `matrim` |
+| Pulstar | `pulstar` |
 | Samurai Shodown II | `samsho2` |
 | Samurai Shodown V Special | `samsh5sp` |
 | Sengoku 3 | `sengoku3` |
 | Shock Troopers | `shocktro` |
 | Street Hoop | `strhoop` |
 | Strikers 1945 Plus | `s1945p` |
+| Super Dodge Ball | `sdodgeb` |
 | The King of Fighters '94 | `kof94` |
 | The King of Fighters '95 | `kof95` |
 | The King of Fighters '96 | `kof96` |
