@@ -14,6 +14,9 @@
   (invincibility, first weapon, infinite ammo, grenades and cannon shells, the vehicle's armour, lives and time, call
   the Slug with D), score attack, a custom soundtrack and online co-op. Its cartridge's SMA chip (program order and
   banks) and sprite encryption are handled at load from the player's set
+- **Andro Dunos** (`androdun`), with the shoot-'em-up feature set: Start at stage (all seven, with Begin at the stage) and
+  Straight to the boss, Hit boxes (ships, enemy bullets, enemies, ground, player shots, items), Cheats (invincibility,
+  infinite ships, max power), a custom soundtrack and online co-op
 - **Metal Slug X** (`mslugx`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
   (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
   Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op. Its

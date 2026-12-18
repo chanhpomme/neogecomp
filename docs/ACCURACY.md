@@ -74,6 +74,7 @@ Fight runs from power-on against the core:
 | Metal Slug 2 | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 5,888 of 5,992 frames' work RAM the same, none differing for more than 1 frame in a row |
 | Metal Slug X | 6,000 frames | every picture compared the same (30); in step to frame 3,731 (3,435 of 3,723 frames' work RAM the same, none differing for more than 3 frames in a row, outside the 68000's stack, the register saves at 101000-10109F and the protection's counters at 10F00A-10F00D), then parted (below). The core has no Metal Slug X chip: the simulator was given one with the port's rules |
 | Blazing Star | 5,000 frames | in step to the end, every picture compared the same (25): outside the 68000's stack, 4,890 of 4,992 frames' work RAM the same, none differing for more than 5 frames in a row |
+| Andro Dunos | 3,000 frames | in step to the end into play and fighting, every picture compared the same (3 of 3 checked): 2,902 of 2,992 frames' work RAM the same, the others a byte or twelve for one frame in the boot, none in play |
 
 Metal Slug X runs its protection on the time a frame leaves spare: its wait for the next frame steps a counter
 (10F00C) once a pass and adds the raster line read then into another (10F00A), and the checks in the game's code run
