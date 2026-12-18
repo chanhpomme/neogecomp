@@ -183,6 +183,38 @@ namespace {
         return object == kSoldier[0] || object == kSoldier[1];
     }
 
+    // ---- Checkpoints: the parts of a mission ----
+    // A mission is played in parts (0ECE1A: each mission's list, 0ECE78 the part's record: its map, script, music and how
+    // far along the map's path it begins), some of them other ways to the same place, or the same map entered further on.
+    // The part played is at the mission's +0x71; when something in it says which comes next (0EDA0A, 0x10ED7B) and the
+    // soldiers are free, the part ends and the next is set up from its record (0ED116), as the mission's first is. A
+    // checkpoint is a part, set up as the game sets it up when it is reached
+    constexpr uint32_t kPartPc = 0x0ED116, kNextPart = 0x10ED7B, kPart = kMissionObject + 0x71;
+    constexpr int kPlaces = 4;
+    constexpr uint8_t kPlacePart[kMissions][kPlaces] = {
+        {5, 1, 3, 2},   // the beach further on, under the sea, the cave; the sunset
+        {2, 3, 4, 7},   // the camp, the cliffs, the forest; the dome
+        {5, 2, 6, 3},   // the submarine, the wharf, the harbour; the robot
+        {1, 6, 13, 2},  // the pyramid, the temple, the mummies' cave; the guardian
+        {2, 5, 10, 14}, // the grassland, the mothership, its flesh; the last
+    };
+    bool AtPlace(const Board &b, int point) {
+        const int mission = CurrentStage(b);
+        if (mission < 0 || point < 0 || point >= kPlaces) {
+            return true;
+        }
+        return Byte(b, kPart) == kPlacePart[mission][point];
+    }
+    // A mission's first part (the next is part 0 as it begins): the place chosen instead
+    bool PartSetUp(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        const int point = runngun::ChosenPoint(b), mission = Byte(b, kMission);
+        if (point >= 0 && point < kPlaces && mission < kMissions && Byte(b, kNextPart) == 0 && Byte(b, kBiosMode) == 2) {
+            SetByte(b, kNextPart, kPlacePart[mission][point]);
+        }
+        return false;
+    }
+
     bool FirstMission(M68K &c) {
         Board &b = static_cast<Board &>(c.bus);
         const int want = runngun::TargetStage(b);
@@ -191,7 +223,6 @@ namespace {
         }
         return false;
     }
-
     // ---- Loadout ----
     // As 021D68 gives a weapon picked up, without its sound
     void GiveWeapon(Board &b, int side, int weapon) {
@@ -291,6 +322,7 @@ namespace {
                 added = true;
                 AddHook(kFirstMissionPc, "first mission", FirstMission);
                 AddHook(kNewLifePc, "new life", NewLife);
+                AddHook(kPartPc, "part set up", PartSetUp);
                 AddHook(kHurtPc, "soldier hurt", Hurt);
                 AddHook(kTestAttackPc, "attack tested", TestAttack);
                 AddHook(kTestPickupPc, "item tested", TestPickup);
@@ -299,6 +331,8 @@ namespace {
         f.stage = CurrentStage;
         f.inStage = InStage;
         f.inGame = InGame;
+        f.points = {"Checkpoint 1", "Checkpoint 2", "Checkpoint 3", "Boss"};
+        f.atPoint = AtPlace;
         f.unseenTo = UnseenTo;
         f.weapons = {"Shotgun", "Rocket Launcher", "Flame Shot", "Heavy Machine Gun", "Laser Gun", "Enemy Chaser",
                      "Iron Lizard", "Drop Shot", "Super Grenade", "Thunder Cloud"};
