@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The King of Fighters '94: Team Edit Edition** (`kof94te`), Matt Greer's hack of KOF '94 that adds custom teams, kept with KOF '94 in
+  the launcher, with the full training mode, hit boxes, replays and online play. You bring the hack's IPS patch files
+  (version 1.2.4, in a `kof94te` folder or zip beside your `kof94` set): they are applied as the set loads, and nothing of
+  the hack is shipped
 - **Sort by Date added** in the launcher (Library > Filter & Sort, and the sidebar's Sort): the newest games first.
   The launcher also takes recomp-common's latest (Big Picture shows the chosen game playing).
 - **Metal Slug 3** (`mslug3`), with start at mission and start in the mission at its checkpoints or boss (each a part
