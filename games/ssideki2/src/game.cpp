@@ -41,9 +41,9 @@ namespace {
         return InGame(b) && OnPitch(b);
     }
 
-    // Not while a goal is shown
+    // (the whole match, the goals and dead balls too: a match replay is one file a match)
     bool Playing(Board &b) {
-        return InMatch(b) && LongAt(b, LongAt(b, kBall) + 0x14) != 0x476F616C /* Goal */;
+        return InMatch(b);
     }
 
     void Lives(const Board &b, int out[2]) {
