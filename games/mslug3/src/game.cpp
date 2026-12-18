@@ -28,7 +28,10 @@ namespace {
     // Each player's state (lives at +0x7F), soldier (+0x80 its arms, below) and arms (+3 the weapon, +5 grenades, +0xA
     // shots, FFFF the pistol's; 0216E6 gives a new life the pistol and ten grenades)
     constexpr uint32_t kStatus[2] = {0x10023C, 0x1002EC}, kSoldier[2] = {0x1004FC, 0x1005AC}, kArms[2] = {0x10EAF0, 0x10EAFE};
-    constexpr int kMissions = 5, kFullClock = 0x60, kFullGrenades = 10, kFullLives = 2;
+    // Each player's vehicle (0x10EC14, 0x10EC40): +0 its address's low word while riding, +0x1C (u16) armour, +0x25 (u8)
+    // shells (054E2E sets them as a soldier gets in)
+    constexpr uint32_t kVehicle[2] = {0x10EC14, 0x10EC40};
+    constexpr int kMissions = 5, kFullClock = 0x60, kFullGrenades = 10, kFullLives = 2, kFullArmour = 0x30, kFullShells = 10;
 
     // 0ECEBE: a new game's first mission is about to be set from D0 (moveq #0 before it)
     constexpr uint32_t kFirstMissionPc = 0x0ECEBE;
@@ -179,8 +182,9 @@ namespace {
         }
     }
     bool IsPlayers(const Board &b, uint32_t object) {
-        (void)b;
-        return object == kSoldier[0] || object == kSoldier[1];
+        // (a soldier, or the vehicle one rides, is the player's: its address's low word kept for the rider)
+        const uint16_t low = static_cast<uint16_t>(object);
+        return object == kSoldier[0] || object == kSoldier[1] || (low && (Word(b, kVehicle[0]) == low || Word(b, kVehicle[1]) == low));
     }
 
     // ---- Checkpoints: the parts of a mission ----
@@ -223,6 +227,87 @@ namespace {
         }
         return false;
     }
+    // ---- A vehicle on call ----
+    // The game drops a Slug in from above itself (0EFB20: the Slug's first routine 086680 made, at +0x28 / +0x2C (16.16) x
+    // in the world and y upwards, 0x1FF high, to fall to the ground and stand empty, to be jumped into). Called, a soldier
+    // standing (024EE0, the routine's start) goes there that frame, and the Slug made (A0 at the end, 0EFB46) falls above him
+    constexpr uint32_t kStandingPc = 0x024EE0, kDropSlugPc = 0x0EFB20, kSlugDroppedPc = 0x0EFB46;
+    constexpr uint32_t kSlugCode = 0x086200, kSlugCodeEnd = 0x087000; // (the Slug's routines)
+    constexpr uint32_t kScriptObject = 0x10044C; // (the mission's script: 015CE0)
+    constexpr int kCalledWord = 32;   // (Board::featureWords: 1 for each side whose call waits)
+    constexpr int kDroppingWord = 35; // (and the side, + 1, whose Slug is being made)
+    bool SlugAbout(const Board &b) {
+        for (uint32_t object = 0x1004FC; object < 0x106000; object += 0xB0) {
+            const uint32_t at = Long(b, object);
+            if (at >= kSlugCode && at < kSlugCodeEnd) {
+                return true;
+            }
+        }
+        return false;
+    }
+    bool AsksForVehicle(const Board &b, int side) {
+        return Playing(b, side) && (Byte(b, side ? 0x10FD9D : 0x10FD97) & 0x80) != 0;
+    }
+    void CallVehicle(Board &b, int side) {
+        if (Word(b, kVehicle[side]) == 0 && !SlugAbout(b)) {
+            b.featureWords[kCalledWord + side] = 1;
+        }
+    }
+    bool Standing(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        const int side = c.a[6] == kSoldier[1] ? 1 : c.a[6] == kSoldier[0] ? 0 : -1;
+        if (side < 0 || !b.featureWords[kCalledWord + side]) {
+            return false;
+        }
+        b.featureWords[kCalledWord + side] = 0;
+        if (Word(b, kVehicle[side]) != 0 || !InStage(b) || SlugAbout(b)) {
+            return false;
+        }
+        b.featureWords[kDroppingWord] = static_cast<uint32_t>(side + 1);
+        c.pc = kDropSlugPc;
+        return true;
+    }
+    bool SlugDropped(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        const int side = static_cast<int>(b.featureWords[kDroppingWord]) - 1;
+        b.featureWords[kDroppingWord] = 0;
+        if (side < 0 || side > 1) {
+            return false;
+        }
+        const uint32_t slug = c.a[0], soldier = kSoldier[side];
+        const auto setLong = [&b](uint32_t at, uint32_t v) {
+            SetWord(b, at, static_cast<uint16_t>(v >> 16));
+            SetWord(b, at + 2, static_cast<uint16_t>(v));
+        };
+        setLong(slug + 0x28, Long(b, soldier + 0x28));
+        // Made by the soldier, the Slug is linked to run after him (005814: after A6, +4 the one before, +8 the one after,
+        // +0xC the maker, +0x10 the depth); but a soldier takes a Slug only in the frame it offers itself, so it goes
+        // before both soldiers instead, made by the mission's script
+        uint32_t first = soldier;
+        while (Long(b, first + 4) == kSoldier[0] || Long(b, first + 4) == kSoldier[1]) {
+            first = Long(b, first + 4);
+        }
+        const uint32_t before = Long(b, slug + 4), after = Long(b, slug + 8), last = Long(b, first + 4);
+        setLong(before + 8, after);
+        setLong(after + 4, before);
+        setLong(slug + 4, last);
+        setLong(slug + 8, first);
+        setLong(last + 8, slug);
+        setLong(first + 4, slug);
+        setLong(slug + 0xC, kScriptObject);
+        SetWord(b, slug + 0x10, static_cast<uint16_t>(Word(b, kScriptObject + 0x10) + 1));
+        return false;
+    }
+    // A vehicle's armour is its rider's word at +0x1C
+    void InfiniteArmour(Board &b) {
+        for (int side = 0; side < 2; side++) {
+            const uint32_t armour = kVehicle[side] + 0x1C;
+            if (InStage(b) && Word(b, kVehicle[side]) != 0 && SWord(b, armour) > 0 && SWord(b, armour) < kFullArmour) {
+                SetWord(b, armour, kFullArmour);
+            }
+        }
+    }
+
     // ---- Loadout ----
     // As 021D68 gives a weapon picked up, without its sound
     void GiveWeapon(Board &b, int side, int weapon) {
@@ -285,6 +370,10 @@ namespace {
             if (Playing(b, side) && Byte(b, kArms[side] + 5) < kFullGrenades) {
                 SetByte(b, kArms[side] + 5, kFullGrenades);
             }
+            const uint32_t shells = kVehicle[side] + 0x25;
+            if (Word(b, kVehicle[side]) != 0 && Byte(b, shells) < kFullShells) {
+                SetByte(b, shells, kFullShells);
+            }
         }
     }
     void InfiniteTime(Board &b) {
@@ -323,6 +412,8 @@ namespace {
                 AddHook(kFirstMissionPc, "first mission", FirstMission);
                 AddHook(kNewLifePc, "new life", NewLife);
                 AddHook(kPartPc, "part set up", PartSetUp);
+                AddHook(kStandingPc, "soldier standing", Standing);
+                AddHook(kSlugDroppedPc, "slug dropped", SlugDropped);
                 AddHook(kHurtPc, "soldier hurt", Hurt);
                 AddHook(kTestAttackPc, "attack tested", TestAttack);
                 AddHook(kTestPickupPc, "item tested", TestPickup);
@@ -337,6 +428,11 @@ namespace {
         f.weapons = {"Shotgun", "Rocket Launcher", "Flame Shot", "Heavy Machine Gun", "Laser Gun", "Enemy Chaser",
                      "Iron Lizard", "Drop Shot", "Super Grenade", "Thunder Cloud"};
         f.infiniteAmmo = InfiniteAmmo;
+        f.infiniteHealth = InfiniteArmour;
+        f.vehicle = "Slug";
+        f.vehicleButton = "D";
+        f.asks = AsksForVehicle;
+        f.callVehicle = CallVehicle;
         f.invincible = Invincible;
         f.infiniteLives = InfiniteLives;
         f.infiniteBombs = InfiniteGrenades;
@@ -360,8 +456,9 @@ const Game &ThisGame() {
                 }
             }
         };
-        say("infinite_bombs", "Infinite grenades", "Grenades are refilled as they are used.");
-        say("hit_box_ship", "Player", "Where a soldier can be hit.");
+        say("infinite_health", "Infinite vehicle armour", "No vehicle breaks down: its armour is full again after every hit.");
+        say("infinite_bombs", "Infinite grenades", "Grenades, and a vehicle's cannon shells, are refilled as they are used.");
+        say("hit_box_ship", "Player", "Where a soldier, and a vehicle, can be hit.");
         say("hit_box_bullet", "Enemy attacks", "Enemy fire, blasts and blades, on the frames they can hit.");
         say("hit_box_body", "Enemies", "Enemies and whatever else your shots can hit.");
         say("hit_box_shot", "Player attacks", "Your shots, grenades, blasts and knife, as the game tests them.");
