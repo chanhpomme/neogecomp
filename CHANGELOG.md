@@ -2,9 +2,32 @@
 
 ## Unreleased
 
+- **Pulstar** (`pulstar`), with the shoot-'em-up feature set: Start at stage (all nine, with Begin at the stage) and
+  Straight to the boss, Hit boxes (the ship, enemy bullets, enemies and player shots), Cheats (invincibility, infinite
+  ships and Full charge, the cannon's gauge filled)
+- **Sort by Date added** in the launcher (Library > Filter & Sort, and the sidebar's Sort): the newest games first.
+  The launcher also takes recomp-common's latest (Big Picture shows the chosen game playing).
+- **Metal Slug 4** (`mslug4`), with start at mission and start in the mission at its checkpoints or boss (parts of
+  the mission, set up as the game sets them up), hit boxes (every test the game makes, the pickups too), the cheats
+  (invincibility, first weapon, infinite ammo, grenades and cannon shells, the vehicle's armour, lives and time, call
+  the Slug with D), score attack, a custom soundtrack and online co-op. Its cartridge's CMC50 (sprites and sound
+  program) and NEO-PCM2 (samples) are undone at load from the player's set
+- **Metal Slug 3** (`mslug3`), with start at mission and start in the mission at its checkpoints or boss (each a part
+  of the mission, set up as the game sets it up), hit boxes (every test the game makes, the pickups too), the cheats
+  (invincibility, first weapon, infinite ammo, grenades and cannon shells, the vehicle's armour, lives and time, call
+  the Slug with D), score attack, a custom soundtrack and online co-op. Its cartridge's SMA chip (program order and
+  banks) and sprite encryption are handled at load from the player's set
+- **Andro Dunos** (`androdun`), with the shoot-'em-up feature set: Start at stage (all seven, with Begin at the stage) and
+  Straight to the boss, Hit boxes (ships, enemy bullets, enemies, ground, player shots, items), Cheats (invincibility,
+  infinite ships, max power), a custom soundtrack and online co-op
+- **Super Dodge Ball** (`sdodgeb`, Kunio no Nekketsu Toukyuu Densetsu), with the arcade sports features: Start at court
+  (seven courts, with Begin at the stage), infinite time, life and POW always full, hit boxes (where the game measures
+  each fighter from, and the ball's reach on the floor), scoring readouts (each team's life, the POW gauges and the
+  clock), match replays (Coin takes over either team, the computer's too) and online play
 - **Super Sidekicks** (`ssideki`), the first of its series in the launcher's Library, with start against a team (and
   Begin at the stage), match replays and online sets, infinite time, hit boxes (every player and the ball, and each reach
-  the game tests for a tackle, a shot or a save). Its cartridge's PRO-CT0 security chip is answered as the board's does
+  the game tests for a tackle, a shot or a save). Its cartridge's PRO-CT0 security chip is answered as the board's does,
+  so the game's own program runs unchanged
 - **Metal Slug X** (`mslugx`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
   (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
   Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op. Its
