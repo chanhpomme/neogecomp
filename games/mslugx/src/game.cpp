@@ -342,6 +342,78 @@ namespace {
         return true;
     }
 
+    // ---- A vehicle on call ----
+    // The game drops a Slug in from above itself (0657A8: the Slug's first routine 092A32 made, at +0x28 / +0x2C (16.16) x
+    // in the world and y upwards, 0x1FF high, to fall to the ground and stand empty, to be jumped into). Called, a soldier
+    // standing (0C1FA6, the routine's start) goes there that frame, and the Slug made (0657CE, A0) falls above him. While riding, a player's
+    // word at 0x10C608 / 0x10C62C is the vehicle's (its address's low word)
+    constexpr uint32_t kStandingPc = 0x0C1FA6, kDropSlugPc = 0x0657A8, kSlugDroppedPc = 0x0657CE;
+    constexpr uint32_t kSlugCode = 0x092A32, kSlugCodeEnd = 0x094E78; // (the Slug's routines)
+    constexpr int kCalledWord = 32;  // (Board::featureWords: 1 for each side whose call waits)
+    constexpr int kDroppingWord = 35; // (and the side, + 1, whose Slug is being made)
+    bool SlugAbout(const Board &b) {
+        for (uint32_t object = 0x1010A4; object < 0x106000; object += 0xB0) {
+            const uint32_t at = Long(b, object);
+            if (at >= kSlugCode && at < kSlugCodeEnd) {
+                return true;
+            }
+        }
+        return false;
+    }
+    bool AsksForVehicle(const Board &b, int side) {
+        return Playing(b, side) && (Byte(b, side ? 0x10FD9D : 0x10FD97) & 0x80) != 0;
+    }
+    void CallVehicle(Board &b, int side) {
+        if (Word(b, kVehicle[side]) == 0 && !SlugAbout(b)) {
+            b.featureWords[kCalledWord + side] = 1;
+        }
+    }
+    bool Standing(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        const int side = c.a[6] == kSoldier[1] ? 1 : c.a[6] == kSoldier[0] ? 0 : -1;
+        if (side < 0 || !b.featureWords[kCalledWord + side]) {
+            return false;
+        }
+        b.featureWords[kCalledWord + side] = 0;
+        if (Word(b, kVehicle[side]) != 0 || !InStage(b) || SlugAbout(b)) {
+            return false;
+        }
+        b.featureWords[kDroppingWord] = static_cast<uint32_t>(side + 1);
+        c.pc = kDropSlugPc;
+        return true;
+    }
+    bool SlugDropped(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        const int side = static_cast<int>(b.featureWords[kDroppingWord]) - 1;
+        b.featureWords[kDroppingWord] = 0;
+        if (side < 0 || side > 1) {
+            return false;
+        }
+        const uint32_t slug = c.a[0], soldier = kSoldier[side];
+        const auto setLong = [&b](uint32_t at, uint32_t v) {
+            SetWord(b, at, static_cast<uint16_t>(v >> 16));
+            SetWord(b, at + 2, static_cast<uint16_t>(v));
+        };
+        setLong(slug + 0x28, Long(b, soldier + 0x28));
+        // Made by the soldier, the Slug is linked to run after him (0040BC: after A6, +4 the one before, +8 the one after,
+        // +0xC the maker, +0x10 the depth); but a soldier takes a Slug only in the frame it offers itself (0AA488), so it
+        // goes before both soldiers instead, made by the mission's script
+        uint32_t first = soldier;
+        while (Long(b, first + 4) == kSoldier[0] || Long(b, first + 4) == kSoldier[1]) {
+            first = Long(b, first + 4);
+        }
+        const uint32_t before = Long(b, slug + 4), after = Long(b, slug + 8), last = Long(b, first + 4);
+        setLong(before + 8, after);
+        setLong(after + 4, before);
+        setLong(slug + 4, last);
+        setLong(slug + 8, first);
+        setLong(last + 8, slug);
+        setLong(first + 4, slug);
+        setLong(slug + 0xC, kScriptObject);
+        SetWord(b, slug + 0x10, static_cast<uint16_t>(Word(b, kScriptObject + 0x10) + 1));
+        return false;
+    }
+
     // ---- Loadout ----
     // As 0C0928 gives a weapon picked up, without its sound
     void GiveWeapon(Board &b, int side, int weapon) {
@@ -468,6 +540,8 @@ namespace {
                 AddHook(kBringInPc, "brought in", BringIn);
                 AddHook(kPartOverPc, "part over", PartOver);
                 AddHook(kMapWaitsPc, "map waits", MapWaits);
+                AddHook(kStandingPc, "standing", Standing);
+                AddHook(kSlugDroppedPc, "slug dropped", SlugDropped);
             }
         };
         f.stage = CurrentStage;
@@ -484,6 +558,10 @@ namespace {
         f.infiniteTime = InfiniteTime;
         f.points = {"Checkpoint 1", "Checkpoint 2", "Checkpoint 3", "Boss"};
         f.atPoint = AtPlace;
+        f.vehicle = "Slug";
+        f.vehicleButton = "D";
+        f.asks = AsksForVehicle;
+        f.callVehicle = CallVehicle;
         f.boxes = ReadBoxes;
         f.boxKinds = (1u << HitBox::Ship) | (1u << HitBox::Bullet) | (1u << HitBox::Body) | (1u << HitBox::Shot) |
                      (1u << HitBox::Pickup);
