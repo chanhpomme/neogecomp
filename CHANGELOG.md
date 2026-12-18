@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Super Sidekicks** (`ssideki`), the first of its series in the launcher's Library, with start against a team (and
+  Begin at the stage), match replays and online sets, infinite time, hit boxes (every player and the ball, and each reach
+  the game tests for a tackle, a shot or a save). Its cartridge's PRO-CT0 security chip is answered as the board's does
 - **Metal Slug X** (`mslugx`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
   (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
   Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op. Its

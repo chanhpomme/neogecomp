@@ -33,6 +33,7 @@ void NeoGeo::Reset() {
     l = Latches{};
     pvc = Pvc{};
     mslugx = Mslugx{};
+    ct0 = Ct0{};
     PvcReset();
     CartOverlay();
     std::fill(ram.begin(), ram.end(), 0);
@@ -286,6 +287,9 @@ void NeoGeo::Write8(uint32_t address, uint8_t value) {
         if (cart == Cart::Mslugx && CartWrite(a, static_cast<uint16_t>(value << 8 | value))) {
             return;
         }
+        if (cart == Cart::Ct0 && (a & 1) && !ct0InWord) {
+            Ct0Write(a, static_cast<uint16_t>(value << 8 | value)); // (a byte write: the low byte's strobe)
+        }
         if (cart == Cart::Kof98 && CartWrite(a, static_cast<uint16_t>((a & 1) ? value : value << 8))) {
             return;
         }
@@ -355,6 +359,13 @@ void NeoGeo::Write16(uint32_t address, uint16_t value) {
         return;
     case 0x2:
         if (cart != Cart::Plain && CartWrite(a, value)) {
+            return;
+        }
+        if (cart == Cart::Ct0) {
+            Ct0Write(a, value);
+            ct0InWord = true;
+            Write8(a + 1, static_cast<uint8_t>(value));
+            ct0InWord = false;
             return;
         }
         Write8(a + 1, static_cast<uint8_t>(value));
@@ -598,6 +609,9 @@ uint64_t NeoGeo::StateHash() const {
         mix(&mslugx, sizeof mslugx);
         mix(&l.bankBase, sizeof l.bankBase);
     }
+    if (cart == Cart::Ct0) {
+        mix(&ct0, sizeof ct0);
+    }
     if (hashSound) {
         sound.Hash(mix);
     }
@@ -627,6 +641,9 @@ void NeoGeo::Serialize(Archive &ar) {
     }
     if (cart == Cart::Mslugx) {
         ar.Pod(mslugx);
+    }
+    if (cart == Cart::Ct0) {
+        ar.Pod(ct0);
     }
     if (!ar.Saving()) {
         aheadPending = false; // (a state put on the board: its picture is drawn by Redraw, or by the next frame)
