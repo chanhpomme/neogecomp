@@ -299,6 +299,9 @@ const launcher::Collection &launcher::describe_collection() {
             // (for the Games page's sort and its choice of hardware: when it came out, and the board it ran on)
             const std::string released = neogecomp::GameConfigValueIn(game.config, "released");
             one.released = released.empty() ? nullptr : words.emplace_back(released).c_str();
+            // (for the Date added sort: the day it went into Neogecomp)
+            const std::string added = neogecomp::GameConfigValueIn(game.config, "added");
+            one.added = added.empty() ? nullptr : words.emplace_back(added).c_str();
             one.hardware = "Neo Geo MVS";
             // (the Library's grouping: the series it is of (a pill), the game it is another version or a mod of (folded
             // into that game's tile), a mod's maker and the page its patch is had from)

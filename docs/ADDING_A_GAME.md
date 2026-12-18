@@ -148,6 +148,7 @@ rom_set            the MAME set
 rom_parent         neogeo
 rom_name           libretro's name for it (its No-Intro-style "Name (NGM-xxxx)(NGH-xxxx)"), as in the others
 released           the date (YYYY-MM-DD where known, else the year)
+added              the day the game goes into main (YYYY-MM-DD): the launcher's Date added sort, the newest first
 cover              the boxart's name in libretro-thumbnails' "SNK - Neo Geo" (usually rom_name); tools/check_covers.sh
 hardware           neogeo
 title_frame        Start: Straight to the title: the frame from power-on to run unseen to (step 6)

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Sort by Date added** in the launcher (Library > Filter & Sort, and the sidebar's Sort): the newest games first.
+  The launcher also takes recomp-common's latest (Big Picture shows the chosen game playing).
 - **Metal Slug 3** (`mslug3`), with start at mission and start in the mission at its checkpoints or boss (each a part
   of the mission, set up as the game sets it up), hit boxes (every test the game makes, the pickups too), the cheats
   (invincibility, first weapon, infinite ammo, grenades and cannon shells, the vehicle's armour, lives and time, call
