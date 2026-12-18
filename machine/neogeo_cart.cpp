@@ -377,15 +377,16 @@ namespace {
     // ---- NEO-PVC (KOF 2003's program) ----
     // The program is XORed with 32 bytes over and over, one set for its first MB and another for the 7 MB after. They are
     // found from the player's own set and never stored: the commonest byte of a program is the FF of its empty places, so
-    // at each of the 32 places the commonest byte is FF XORed with that place's
-    void PvcUnmask(std::vector<uint8_t> &p, uint32_t from, uint32_t to) {
+    // at each of the 32 places the commonest byte is FF XORed with that place's (or 00, where the program's commonest
+    // byte is its 00s: Metal Slug 5's first MB)
+    void PvcUnmask(std::vector<uint8_t> &p, uint32_t from, uint32_t to, uint8_t commonest = 0xFF) {
         constexpr uint32_t kPlaces = 32;
         for (uint32_t place = 0; place < kPlaces; place++) {
             uint32_t counts[256] = {};
             for (uint32_t i = from + place; i < to; i += kPlaces) {
                 counts[p[i]]++;
             }
-            const uint8_t mask = static_cast<uint8_t>((std::max_element(counts, counts + 256) - counts) ^ 0xFF);
+            const uint8_t mask = static_cast<uint8_t>((std::max_element(counts, counts + 256) - counts) ^ commonest);
             for (uint32_t i = from + place; i < to; i += kPlaces) {
                 p[i] ^= mask;
             }
@@ -413,6 +414,28 @@ namespace {
         for (uint32_t i = 0x100000; i < 0x900000; i += 0x100) {
             const uint32_t from = (i & 0xF00000) | ((i & 0xF00) ^ 0x800) | Bitswap(i >> 12 & 0xFF, {4, 5, 6, 7, 1, 0, 3, 2}) << 12;
             std::memcpy(&p[i >= 0x800000 ? i - 0x700000 : i + 0x100000], &src[from], 0x100);
+        }
+    }
+
+    // Metal Slug 5's (MAME src/devices/bus/neogeo/prot_pvc.cpp, mslug5_decrypt_68k): KOF 2003's kind of scramble on
+    // an 8 MB program, with other data lines and address lines, and no ninth MB
+    void Mslug5Decrypt68k(std::vector<uint8_t> &p) {
+        PvcUnmask(p, 0, 0x100000, 0x00);
+        PvcUnmask(p, 0x100000, 0x800000);
+        for (uint32_t i = 0x100000; i < 0x800000; i += 4) {
+            const uint32_t pair = Bitswap(static_cast<uint32_t>(p[i] | p[i + 3] << 8), {15, 14, 13, 12, 10, 11, 8, 9, 6, 7, 4, 5, 3, 2, 1, 0});
+            p[i] = static_cast<uint8_t>(pair);
+            p[i + 3] = static_cast<uint8_t>(pair >> 8);
+        }
+        // (the first MB in 64 KB parts, the rest in blocks of 256 bytes within each MB; and the last MB comes first
+        // after the fixed one)
+        const std::vector<uint8_t> src(p.begin(), p.begin() + 0x800000);
+        for (uint32_t i = 0; i < 16; i++) {
+            std::memcpy(&p[i << 16], &src[Bitswap(i, {1, 0, 3, 2}) << 16], 0x10000);
+        }
+        for (uint32_t i = 0x100000; i < 0x800000; i += 0x100) {
+            const uint32_t from = (i & 0xF00000) | ((i & 0xF00) ^ 0x700) | Bitswap(i >> 12 & 0xFF, {5, 4, 7, 6, 1, 0, 3, 2}) << 12;
+            std::memcpy(&p[i >= 0x700000 ? i - 0x600000 : i + 0x100000], &src[from], 0x100);
         }
     }
 
@@ -675,6 +698,32 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         video.fixBankType = 1;
         Cmc50M1Decrypt(m1);
         cart = Cart::Plain;
+        return true;
+    }
+    if (kind == "mslug5") {
+        // Metal Slug 5 (MAME src/devices/bus/neogeo/pvc.cpp): the NEO-PVC's program, the NEO-PCM2's samples (their values
+        // found here), and the CMC50's sprites and Z80 program, its fix tiles banked as Garou's (MAME's
+        // fixed_layer_bank_type 1, the core's cmc 1)
+        if (program.size() < 0x800000 || sprites.size() != 0x4000000 || adpcmA.size() < 0x1000000 || m1.size() < 0x10000) {
+            return false;
+        }
+        Mslug5Decrypt68k(program);
+        if (std::memcmp(&program[0x100], "NEO-GEO", 7) != 0) { // (every cartridge's header: the XORs found are right)
+            return false;
+        }
+        const int key = CmcSolveKey(kCmc50, sprites, check, checkFromEnd);
+        const size_t second = sampleCheck.find(',');
+        if (key < 0 || second == std::string::npos ||
+            !Pcm2Solve(adpcmA, static_cast<uint32_t>(std::strtoul(sampleCheck.c_str(), nullptr, 16)),
+                       static_cast<uint32_t>(std::strtoul(sampleCheck.c_str() + second + 1, nullptr, 16)))) {
+            return false;
+        }
+        CmcGfxDecrypt(kCmc50, sprites, key);
+        CmcFixFromSprites(sprites, fix, 0x80000);
+        video.fixBankType = 1;
+        Cmc50M1Decrypt(m1);
+        cart = Cart::Pvc;
+        PvcReset();
         return true;
     }
     if (kind == "samsh5sp") {
