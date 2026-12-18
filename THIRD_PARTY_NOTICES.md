@@ -100,6 +100,12 @@ to sound as the MiSTer core's YM2610 (jotego's jt10/jt49, GPL-3.0) does, found b
 register writes: the SSG's volume table and steps are jt49's (its compressed curve), and ADPCM-A goes from one step to
 the next over three samples, at jt10's level. Only those numbers are jt10's and jt49's; no code from them.
 
+## The PRO-CT0 security chip
+
+`machine/neogeo_cart.cpp`'s `Ct0Write` and `Ct0Byte` (Fatal Fury 2's and Super Sidekicks' cartridges) follow what the
+MiSTer NeoGeo core's `rtl/video/zmc2_dot.v` (by Kyuusaku, GPL-3.0) and its wiring in `neogeo.sv` do: the register the
+68000's writes load or shift and the bits its reads give. Written anew in C++, as behaviour; no code from the core.
+
 ## Country flags (MIT)
 
 `recomp-common/launcher/flags.png` (compiled into the launcher) holds every ISO country's flag from

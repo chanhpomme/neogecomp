@@ -134,6 +134,26 @@ toolkit for every game (no game names or addresses there) and say so in the PR.
   `releases/romsets.xml` (`cmc`, `pcm`, `p_wait`, `rom_wait`). Write down which. Read them to learn the hardware; do
   not copy their code.
 
+## 1a. A mod of a game: a hack's patch the player has
+
+A hack of a game (`games/kof94te`, Matt Greer's Team Edit Edition of KOF '94, is the first) is a game of its own here, with its
+own `games/<id>/` folder, program and `mod_of = <the game>` in game.cfg (the launcher keeps it with that game, and adds
+`mod_author` and `mod_url`). Its patch is never in this repository: the player has it, as IPS files in a folder, `.zip` or
+`.7z` named `patch_set` beside the game's set, and the program applies them as the set is loaded (`runtime/ips.h`), each to
+the file it changes, so no patched file is ever made or kept. game.cfg:
+
+```
+rom_set = kof94                 the set the patch is made for (the cartridge loads as that set does)
+patch_set = kof94te             where the patch's files are looked for, beside the set
+patch = <file>:<crc>=<ips>:<crc> ...   each file the patch changes (its checksum in the set) = the patch file and its checksum
+rom_how = ...                   what the launcher tells the player about the patch's files
+```
+
+The patch's files are found by checksum, as the set's are, so a patch of another version is not taken for this one.
+Everything else is as for any game: find again the addresses the hack moved, check each feature, and run the core
+comparison on the patched set (`--dump-set` writes it). A hack's code may be timing-sensitive: check it with the
+cartridge's wait states first (`kof94te` does not run with KOF '94's `rom_wait`).
+
 ## 2. game.cfg
 
 Make `games/<id>/game.cfg` from the nearest game's. `<id>` is the set's name. Every key the others have:
@@ -164,7 +184,7 @@ cart               the chips undone at load: "cmc50" (the CMC50 alone: KOF 2001)
                    "kof99" (SMA + CMC42), "mslug3" (SMA + CMC42), "kof2000" (SMA + CMC50), "kof98", "matrim", "kof2002", "samsh5sp" (CMC50 + PCM2), "kof2003" (PVC + CMC50 + PCM2),
                    "mslug4" (CMC50 + the 1999 PCM2: its span found by sample_check, the CRC-32 of the samples' first 64 KB),
                    "mslug5" (PVC + CMC50 + PCM2, as kof2003, its fix tiles not banked; the first MB's XORs found by its commonest byte, 00),
-                   "mslugx" (its protection chip, answered as the game reads it)
+                   "mslugx" (its protection chip, answered as the game reads it), "ct0" (the PRO-CT0 security chip: Fatal Fury 2, Super Sidekicks)
 sprite_check       for CMC sprites: the CRC-32 of the decrypted 4 KB slice 64 KB before the sprites' end. The key
                    itself is never stored: it is found at load by trying all 256 (machine/neogeo_cart.cpp CmcSolveKey).
                    Where that slice is blank (two keys alike), CRC@place takes the slice that far from the end in hex

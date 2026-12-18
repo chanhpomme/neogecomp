@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The King of Fighters '94: Team Edit Edition** (`kof94te`), Matt Greer's hack of KOF '94 that adds custom teams, kept with KOF '94 in
+  the launcher, with the full training mode, hit boxes, replays and online play. You bring the hack's IPS patch files
+  (version 1.2.4, in a `kof94te` folder or zip beside your `kof94` set): they are applied as the set loads, and nothing of
+  the hack is shipped
 - **Pulstar** (`pulstar`), with the shoot-'em-up feature set: Start at stage (all nine, with Begin at the stage) and
   Straight to the boss, Hit boxes (the ship, enemy bullets, enemies and player shots), Cheats (invincibility, infinite
   ships and Full charge, the cannon's gauge filled), a custom soundtrack (its 18 songs) and online co-op
@@ -27,7 +31,11 @@
 - **Super Dodge Ball** (`sdodgeb`, Kunio no Nekketsu Toukyuu Densetsu), with the arcade sports features: Start at court
   (seven courts, with Begin at the stage), infinite time, life and POW always full, hit boxes (where the game measures
   each fighter from, and the ball's reach on the floor), scoring readouts (each team's life, the POW gauges and the
-  clock), match replays (Coin takes over either team, the computer's too) and online play
+  clock), match replays (Coin takes over either team, the computer's too), a custom soundtrack (15 songs) and online play
+- **Super Sidekicks** (`ssideki`), the first of its series in the launcher's Library, with start against a team (and
+  Begin at the stage), match replays and online sets, infinite time, hit boxes (every player and the ball, and each reach
+  the game tests for a tackle, a shot or a save). Its cartridge's PRO-CT0 security chip is answered as the board's does,
+  so the game's own program runs unchanged
 - **Metal Slug X** (`mslugx`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
   (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
   Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op. Its
