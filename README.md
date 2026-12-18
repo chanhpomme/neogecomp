@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the forty-six games](docs/screenshots/titles.png)
+![The title screens of the forty-seven games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All forty-six games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All forty-seven games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in the Metal Slugs), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -59,6 +59,7 @@ more.
 | **The Last Blade 2** | 1998 | SNK | `lastbld2` |
 | **Garou: Mark of the Wolves** | 1999 | SNK | `garou` |
 | **Waku Waku 7** | 1996 | Sunsoft | `wakuwak7` |
+| **Breakers** | 1996 | Visco | `breakers` |
 | **Breakers Revenge** | 1998 | Visco | `breakrev` |
 | **Power Instinct Matrimelee** | 2003 | Noise Factory, Atlus | `matrim` |
 | **Samurai Shodown II** | 1994 | SNK | `samsho2` |
@@ -104,7 +105,7 @@ training session's select screen: endless rounds, the clock stopped, life and po
 work as in the game, the team order, the fighting style and the like included.
 
 - **Hit boxes**: hurt, attack, guard, push and throw boxes, and projectiles', read as each game's own collision test
-  reads them (KOF '94 and '95, the Last Blades, Garou, Waku Waku 7, Breakers Revenge, Matrimelee, the Samurai Shodowns and
+  reads them (KOF '94 and '95, the Last Blades, Garou, Waku Waku 7, Breakers, Breakers Revenge, Matrimelee, the Samurai Shodowns and
   Kizuna Encounter have no throw boxes: they test distances, or a reach that is always out). They stay on the fighters
   as a game's camera zooms.
 - **Frame data** (startup, active, recovery, advantage) with a **frame meter**, **input history**, an **input display**

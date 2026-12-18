@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Breakers** (`breakers`), with the full training mode, hit boxes (projectiles too), the frame meter, replays, a
+  custom soundtrack (its 23 songs) and online play with spectating
 - **Rage of the Dragons** (`rotd`), with the full training mode (you choose both fighters of both pairs), hit boxes
   (projectiles and the partner's too), the frame meter, replays, a custom soundtrack (its songs by name) and online play
   with spectating. Its CMC50 (sprites and sound program) and NEO-PCM2 (samples) are undone at load from the player's set

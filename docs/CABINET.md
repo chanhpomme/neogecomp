@@ -64,6 +64,7 @@ the in-game menu.
 | Andro Dunos | `androdun` |
 | Art of Fighting 3 | `aof3` |
 | Blazing Star | `blazstar` |
+| Breakers | `breakers` |
 | Breakers Revenge | `breakrev` |
 | Garou: Mark of the Wolves | `garou` |
 | Kizuna Encounter | `kizuna` |
