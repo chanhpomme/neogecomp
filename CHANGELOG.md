@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Sort by Date added** in the launcher (Library > Filter & Sort, and the sidebar's Sort): the newest games first.
+  The launcher also takes recomp-common's latest (Big Picture shows the chosen game playing).
 - **Metal Slug X** (`mslugx`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
   (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
   Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op. Its
