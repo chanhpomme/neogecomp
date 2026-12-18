@@ -469,7 +469,7 @@ const Game &ThisGame() {
             before(b, values);
         };
         // (its sound program plays music for commands 20 to 30, as Metal Slug X's: to be checked)
-        g.soundtrack = {Soundtrack::Driver::Nazca, 0x0084, 0, 0, 0x31, 0x06, 0};
+        g.soundtrack = {Soundtrack::Driver::Nazca, 0x0084, 0, 0, 0x40, 0x06, 0};
         g.songs = GameSongs();
         return g;
     }();
