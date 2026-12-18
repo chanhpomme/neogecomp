@@ -4,6 +4,11 @@
 
 - **Sort by Date added** in the launcher (Library > Filter & Sort, and the sidebar's Sort): the newest games first.
   The launcher also takes recomp-common's latest (Big Picture shows the chosen game playing).
+- **Metal Slug 3** (`mslug3`), with start at mission and start in the mission at its checkpoints or boss (each a part
+  of the mission, set up as the game sets it up), hit boxes (every test the game makes, the pickups too), the cheats
+  (invincibility, first weapon, infinite ammo, grenades and cannon shells, the vehicle's armour, lives and time, call
+  the Slug with D), score attack, a custom soundtrack and online co-op. Its cartridge's SMA chip (program order and
+  banks) and sprite encryption are handled at load from the player's set
 - **Metal Slug X** (`mslugx`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
   (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
   Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op. Its
