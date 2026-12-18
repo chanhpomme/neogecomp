@@ -75,6 +75,9 @@ bool Protected(const Board &b);
 int SkippingTo(const Board &b);
 bool PointAhead(const Board &b);
 int StartWeapon(const Board &b);
+// The place chosen in Start in the stage at (Facts::points, 0-based), or -1: for a game that sets a stage up at the place
+// itself, as it begins (games/mslug3)
+int ChosenPoint(const Board &b);
 
 // Work RAM helpers (big-endian, as the 68000 keeps it)
 inline uint8_t Byte(const Board &b, uint32_t address) {
