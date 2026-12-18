@@ -84,6 +84,7 @@ the in-game menu.
 | Shock Troopers | `shocktro` |
 | Street Hoop | `strhoop` |
 | Super Sidekicks | `ssideki` |
+| Super Sidekicks 2 | `ssideki2` |
 | Strikers 1945 Plus | `s1945p` |
 | Super Dodge Ball | `sdodgeb` |
 | The King of Fighters '94 | `kof94` |
