@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the forty-three games](docs/screenshots/titles.png)
+![The title screens of the forty-four games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All forty-three games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All forty-four games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in the Metal Slugs), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -85,6 +85,7 @@ more.
 | **Super Sidekicks** | 1992 | SNK | `ssideki` |
 | **Super Sidekicks 2** | 1994 | SNK | `ssideki2` |
 | **Super Sidekicks 3** | 1995 | SNK | `ssideki3` |
+| **The Ultimate 11** | 1996 | SNK | `ssideki4` |
 | **MANY MORE TO COME** | 19XX | SNK | `xxxxxx` |
 
 Obviously very fighting game heavy at the moment. Neo Turf Masters and Neo Drift Out have no training mode yet, and Neo
