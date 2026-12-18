@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Pulstar** (`pulstar`), with the shoot-'em-up feature set: Start at stage (all nine, with Begin at the stage) and
+  Straight to the boss, Hit boxes (the ship, enemy bullets, enemies and player shots), Cheats (invincibility, infinite
+  ships and Full charge, the cannon's gauge filled)
 - **Metal Slug X** (`mslugx`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
   (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
   Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op. Its

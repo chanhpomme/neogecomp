@@ -67,6 +67,7 @@ more.
 | **Sengoku 3** | 2001 | Noise Factory, SNK | `sengoku3` |
 | **Strikers 1945 Plus** | 1999 | Psikyo | `s1945p` |
 | **Blazing Star** | 1998 | Yumekobo | `blazstar` |
+| **Pulstar** | 1995 | Aicom | `pulstar` |
 | **Shock Troopers** | 1997 | Saurus | `shocktro` |
 | **Metal Slug** | 1996 | Nazca, SNK | `mslug` |
 | **Metal Slug 2** | 1998 | SNK | `mslug2` |
