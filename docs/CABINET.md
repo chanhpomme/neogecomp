@@ -86,6 +86,7 @@ the in-game menu.
 | Super Sidekicks | `ssideki` |
 | Super Sidekicks 2 | `ssideki2` |
 | Super Sidekicks 3 | `ssideki3` |
+| The Ultimate 11 | `ssideki4` |
 | Strikers 1945 Plus | `s1945p` |
 | Super Dodge Ball | `sdodgeb` |
 | The King of Fighters '94 | `kof94` |
