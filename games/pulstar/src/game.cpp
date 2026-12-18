@@ -26,8 +26,8 @@
 //   hit); 0x004796 = against what the ship holds up.
 //   The ship's own routine is 0x00CAF4: it dies at 0x00CCA4 when its bit 0 is set (0x00CB68) or terrain at its place
 //   (0x0053D4) is; 0x1016AD frames of safety after it comes back.
-// There is no bomb or power-up in this game: the shoot-'em-ups' Infinite bombs and Max power are left out, and it has Full charge
-// (the cannon's gauge).
+// No bomb stock and no power level showed in the ship's or the game's work RAM (its weapon is a shot, option pods and
+// the cannon), so the shoot-'em-ups' Infinite bombs and Max power are left out; Full charge fills the cannon's gauge.
 #include "../../../runtime/native68k.h"
 #include "../../../runtime/shmup.h"
 
