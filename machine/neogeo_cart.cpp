@@ -439,6 +439,26 @@ namespace {
         }
     }
 
+    // SVC Chaos's (MAME src/devices/bus/neogeo/prot_pvc.cpp, svc_px_decrypt): Metal Slug 5's data lines and KOF 2003's
+    // blocks, but for the line turned in them, on an 8 MB program
+    void SvcDecrypt68k(std::vector<uint8_t> &p) {
+        PvcUnmask(p, 0, 0x100000);
+        PvcUnmask(p, 0x100000, 0x800000);
+        for (uint32_t i = 0x100000; i < 0x800000; i += 4) {
+            const uint32_t pair = Bitswap(static_cast<uint32_t>(p[i] | p[i + 3] << 8), {15, 14, 13, 12, 10, 11, 8, 9, 6, 7, 4, 5, 3, 2, 1, 0});
+            p[i] = static_cast<uint8_t>(pair);
+            p[i + 3] = static_cast<uint8_t>(pair >> 8);
+        }
+        const std::vector<uint8_t> src(p.begin(), p.begin() + 0x800000);
+        for (uint32_t i = 0; i < 16; i++) {
+            std::memcpy(&p[i << 16], &src[Bitswap(i, {2, 3, 0, 1}) << 16], 0x10000);
+        }
+        for (uint32_t i = 0x100000; i < 0x800000; i += 0x100) {
+            const uint32_t from = (i & 0xF00000) | ((i & 0xF00) ^ 0xA00) | Bitswap(i >> 12 & 0xFF, {4, 5, 6, 7, 1, 0, 3, 2}) << 12;
+            std::memcpy(&p[i >= 0x700000 ? i - 0x600000 : i + 0x100000], &src[from], 0x100);
+        }
+    }
+
     // ---- SMA (Garou's) ----
     uint16_t Pw(const std::vector<uint8_t> &p, uint32_t i) {
         return static_cast<uint16_t>(p[2 * i] << 8 | p[2 * i + 1]);
@@ -757,14 +777,19 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         cart = Cart::Plain;
         return true;
     }
-    if (kind == "kof2003") {
-        // KOF 2003 (MAME src/devices/bus/neogeo/pvc.cpp): the NEO-PVC's program, the NEO-PCM2's samples, the CMC50's
-        // sprites and Z80 program, and Matrimelee's larger fix set with its banks (MAME's fixed_layer_bank_type 2, the
-        // core's cmc 2)
-        if (program.size() < 0x900000 || sprites.size() != 0x4000000 || adpcmA.size() < 0x1000000 || m1.size() < 0x10000) {
+    if (kind == "kof2003" || kind == "svc") {
+        // KOF 2003 and SVC Chaos (MAME src/devices/bus/neogeo/pvc.cpp): the NEO-PVC's program, the NEO-PCM2's samples, the
+        // CMC50's sprites and Z80 program, and Matrimelee's larger fix set with its banks (MAME's fixed_layer_bank_type 2,
+        // the core's cmc 2)
+        const bool svc = kind == "svc";
+        if (program.size() < (svc ? 0x800000u : 0x900000u) || sprites.size() != 0x4000000 || adpcmA.size() < 0x1000000 || m1.size() < 0x10000) {
             return false;
         }
-        Kof2003Decrypt68k(program);
+        if (svc) {
+            SvcDecrypt68k(program);
+        } else {
+            Kof2003Decrypt68k(program);
+        }
         if (std::memcmp(&program[0x100], "NEO-GEO", 7) != 0) { // (every cartridge's header: the XORs found are right)
             return false;
         }
