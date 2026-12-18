@@ -24,6 +24,8 @@
 #include "songs.h"
 
 #include <algorithm>
+#include <cstdlib>
+#include <cstring>
 #include <iterator>
 
 namespace neogecomp {
@@ -196,6 +198,150 @@ namespace {
         return false;
     }
 
+    // ---- Checkpoints: the mission's own script is run on, with the camera as fast as the game ever moves it ----
+    // A mission is played in parts (0x10C2FA, from 0: each its own map and script). The script (the object at 0x101414,
+    // at its +0x6E: a byte of what to do and one of how long the step is) waits for the camera to have been as far as a
+    // place (0, 019FF2), for a time (1, 01A000) or for a group of what it brought in to be gone (2, 01A01E), and does all
+    // else at once: brings in enemies, prisoners and scenery (7, 01A10A) and the rest
+    constexpr uint32_t kPart = 0x10C2FA, kCameraFurthest = 0x10E99E, kScriptObject = 0x101414;
+    constexpr uint32_t kWaitTimePc = 0x01A000, kWaitGroupPc = 0x01A01E, kWaitDonePc = 0x01A046;
+    constexpr uint32_t kBringInPc = 0x01A10A;
+    // 0C7CB0: how far the camera is to move (16.16) is in D0 and D1
+    constexpr uint32_t kMoveCameraPc = 0x0C7CB0;
+    // 0C1126: a soldier waits to come in (as a mission begins, or a life is lost)
+    constexpr uint32_t kSoldierWaitsPc = 0x0C1126;
+    int CurrentPart(const Board &b) {
+        return InStage(b) ? Word(b, kPart) : -1;
+    }
+    // Where each mission's checkpoints and its boss are: its part, and how far the camera has been in it
+    struct Place {
+        int part, x;
+    };
+    constexpr int kPlaces = 4;
+    constexpr Place kPlace[kMissions][kPlaces] = {
+        {{0, 1312}, {0, 2344}, {0, 3216}, {0, 3368}},  // the market, the old town, the gate; the bomber
+        {{1, 1008}, {1, 2048}, {2, 2912}, {2, 3872}},  // the quarry, its far end, the tomb; its machine
+        {{0, 1544}, {0, 3944}, {0, 5980}, {0, 6488}},  // the train: the first tanks, the town, the last carriages; the end
+        {{0, 1256}, {0, 2408}, {0, 4408}, {0, 5520}},  // the market street, the river, the shacks; the boss
+        {{0, 1208}, {1, 688}, {2, 1056}, {2, 2560}},   // the street, the lift, the sewer; the boss
+        {{0, 2352}, {1, 1568}, {1, 3856}, {2, 0}},     // the snow, the base, its far end; the last
+    };
+    Place Target(const Board &b, int point) {
+        return kPlace[Word(b, kMission)][point];
+    }
+    bool AtPlace(const Board &b, int point) {
+        const int mission = InStage(b) ? Word(b, kMission) : -1;
+        if (mission < 0 || mission >= kMissions || point < 0 || point >= kPlaces) {
+            return true;
+        }
+        const Place to = Target(b, point);
+        const int part = CurrentPart(b);
+        return part > to.part || (part == to.part && Word(b, kCameraFurthest) >= to.x);
+    }
+    // How far the camera is to have been, in the part being played (beyond it, while the place is in a later one), or -1
+    int Going(const Board &b) {
+        const int point = runngun::SkippingTo(b), mission = InStage(b) ? Word(b, kMission) : -1;
+        if (point < 0 || point >= kPlaces || mission < 0 || mission >= kMissions) {
+            return -1;
+        }
+        const Place to = Target(b, point);
+        const int part = CurrentPart(b);
+        return part < to.part ? 0x7FFF : to.x;
+    }
+    // The camera goes the way the map has it go (0x10E9B6: 0 right, 1 left, 2 down, 3 up), how far it has been in that
+    // way kept at 0x10E99E; across that way it may go between two bounds from a line the map sets (0x10E9AE / B0 / B2 / B4:
+    // the left, top, right and bottom bounds, 0x8000 none; the line, 0x10E9A6 for x and 0x10E9AA for y). The soldiers
+    // follow it there in play; run on without them, it goes to the bound the way is open, where they come in
+    constexpr uint32_t kCameraX = 0x10E98E, kCameraY = 0x10E992, kCameraWay = 0x10E9B6, kCameraBounds = 0x10E9AE;
+    constexpr uint32_t kCameraLineX = 0x10E9A6, kCameraLineY = 0x10E9AA;
+    int Across(const Board &b, uint32_t low, uint32_t high, uint32_t line) {
+        const int lo = SWord(b, kCameraBounds + low), hi = SWord(b, kCameraBounds + high);
+        const int open = lo != -0x8000 && lo != 0 ? lo : hi != -0x8000 ? hi : 0;
+        return SWord(b, line) + open;
+    }
+    bool MoveCamera(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        const int to = Going(b);
+        if (to < 0) {
+            return false;
+        }
+        const int by = std::clamp(to - Word(b, kCameraFurthest), 0, 8);
+        const auto step = [](int d) { return static_cast<uint32_t>(std::clamp(d, -8, 8)) << 16; };
+        switch (Word(b, kCameraWay)) {
+        case 1:
+            c.d[0] = step(-by);
+            c.d[1] = step(Across(b, 2, 6, kCameraLineY) - SWord(b, kCameraY));
+            break;
+        case 2:
+            c.d[0] = step(Across(b, 0, 4, kCameraLineX) - SWord(b, kCameraX));
+            c.d[1] = step(by);
+            break;
+        case 3:
+            c.d[0] = step(Across(b, 0, 4, kCameraLineX) - SWord(b, kCameraX));
+            c.d[1] = step(-by);
+            break;
+        default:
+            c.d[0] = step(by);
+            c.d[1] = step(Across(b, 2, 6, kCameraLineY) - SWord(b, kCameraY));
+            break;
+        }
+        return false;
+    }
+    bool SoldierWaits(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        if (!runngun::PointAhead(b) || !InStage(b)) {
+            return false;
+        }
+        Return(c);
+        return true;
+    }
+    // A wait on the way there is over before it begins
+    bool Wait(M68K &c) {
+        if (Going(static_cast<Board &>(c.bus)) < 0) {
+            return false;
+        }
+        c.pc = kWaitDonePc;
+        return true;
+    }
+    // A part of a mission ends when something there the soldiers reach says so (018F40: 0x10C303 set to 0, the next part),
+    // with a soldier about (018704 tests it): on the way to a later part, at its script's end, it ends as if they had
+    constexpr uint32_t kPartOverPc = 0x018704, kPartEndsPc = 0x01870C, kPartOver = 0x10C303;
+    bool PartOver(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        if (Going(b) != 0x7FFF || Rom(b, Long(b, kScriptObject + 0x6E)) != 3) {
+            return false;
+        }
+        SetByte(b, kPartOver, 0);
+        c.pc = kPartEndsPc;
+        return true;
+    }
+    // The map's own script (from 0x10E964: what the camera may do, piece by piece) waits for the soldiers to be standing
+    // in a box (0C84BE); on the way, with them not yet come, it goes on (0C83F8)
+    constexpr uint32_t kMapWaitsPc = 0x0C84BE, kMapGoesOnPc = 0x0C83F8;
+    // (once a frame: the map's script may go round to the same wait, and would go round for ever)
+    constexpr int kMapWentOnWord = 34; // (Board::featureWords: the frame it last went on, + 1)
+    bool MapWaits(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        const uint32_t now = static_cast<uint32_t>(b.frame) + 1;
+        if (Going(b) < 0 || b.featureWords[kMapWentOnWord] == now) {
+            return false;
+        }
+        b.featureWords[kMapWentOnWord] = now;
+        c.pc = kMapGoesOnPc;
+        return true;
+    }
+    // What would be out of sight behind the player by then does not come
+    bool BringIn(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        const int to = Going(b);
+        if (to < 0 || to - Word(b, kCameraFurthest) < 0x140) {
+            return false;
+        }
+        c.a[0] += Rom(b, c.a[0] + 1);
+        Return(c);
+        return true;
+    }
+
     // ---- Loadout ----
     // As 0C0928 gives a weapon picked up, without its sound
     void GiveWeapon(Board &b, int side, int weapon) {
@@ -315,6 +461,13 @@ namespace {
                 AddHook(kNewLifePc, "new life", NewLife);
                 AddHook(kTestAttackPc, "attack tested", TestAttack);
                 AddHook(kTestPickupPc, "item tested", TestPickup);
+                AddHook(kMoveCameraPc, "camera moves", MoveCamera);
+                AddHook(kSoldierWaitsPc, "soldier waits", SoldierWaits);
+                AddHook(kWaitTimePc, "script waits a time", Wait);
+                AddHook(kWaitGroupPc, "script waits for a group", Wait);
+                AddHook(kBringInPc, "brought in", BringIn);
+                AddHook(kPartOverPc, "part over", PartOver);
+                AddHook(kMapWaitsPc, "map waits", MapWaits);
             }
         };
         f.stage = CurrentStage;
@@ -329,6 +482,8 @@ namespace {
         f.infiniteLives = InfiniteLives;
         f.infiniteBombs = InfiniteGrenades;
         f.infiniteTime = InfiniteTime;
+        f.points = {"Checkpoint 1", "Checkpoint 2", "Checkpoint 3", "Boss"};
+        f.atPoint = AtPlace;
         f.boxes = ReadBoxes;
         f.boxKinds = (1u << HitBox::Ship) | (1u << HitBox::Bullet) | (1u << HitBox::Body) | (1u << HitBox::Shot) |
                      (1u << HitBox::Pickup);
@@ -357,6 +512,7 @@ const Game &ThisGame() {
         say("hit_box_pickup", "Pickups", "Where an item is taken: it meets the soldier's box.");
         static const auto before = g.beforeFrame;
         g.beforeFrame = [](Board &b, const std::vector<int> &values) {
+            if (getenv("MSXTRACE") && InStage(b) && b.frame % 10 == 0) fprintf(stderr, "T %llu m %d part %d x %d y %d cmd %02X way %d\n", (unsigned long long)b.frame, Word(b, kMission), Word(b, 0x10C2FA), Word(b, 0x10E99E), Word(b, 0x10E9A2), Rom(b, Long(b, 0x101414 + 0x6E)), Word(b, 0x10E9B6));
             NothingTested(b);
             before(b, values);
         };
