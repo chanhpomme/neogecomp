@@ -43,13 +43,15 @@ namespace {
     // +4 the shots it comes with
     constexpr uint32_t kWeaponTable = 0x01C298;
     // The weapons a player may begin with, by the game's numbers (Facts::weapons in the same order: 2-6 Metal Slug 2's
-    // five, 12-15 Metal Slug X's four, 17 Metal Slug 3's Thunder Cloud, 18 this game's Dual Machine Gun (seen fired: two
-    // streams of bullets); 7-11 the first five again, 0 and 1 the pistols; 16 a pod above the soldier that fires bolts,
-    // not offered, its name not known here)
+    // five, 12-15 Metal Slug X's four, 17 Metal Slug 3's Thunder Cloud, 18 Metal Slug 4's Dual Machine Gun (each seen
+    // fired as in that game; the table, 01C298, is Metal Slug 4's but for 18's 300 shots, not 200); 7-11 the first five
+    // again, 0 and 1 the pistols; 16 a pod above the soldier that fires bolts, not offered, its name not known here)
     constexpr int kWeaponNumbers[] = {2, 3, 4, 5, 6, 12, 13, 14, 15, 17, 18};
     constexpr int kLastWeapon = 18;
     // 020272: a soldier touched by an attack is hurt unless the developers' switch (10F000 bit 7) says not (020290)
     constexpr uint32_t kHurtPc = 0x020272, kNotHurtPc = 0x020290;
+    // 0D6834: the same for a soldier hurt another way (as he rides the canoe in Mission 1), not hurt at 0D685C
+    constexpr uint32_t kHurtOtherPc = 0x0D6834, kNotHurtOtherPc = 0x0D685C;
 
     bool Playing(const Board &b, int side) {
         return Byte(b, side ? kBiosPlayer2 : kBiosPlayer1) == 1;
@@ -375,6 +377,13 @@ namespace {
         c.pc = kNotHurtPc;
         return true;
     }
+    bool HurtOther(M68K &c) {
+        if (!runngun::Protected(static_cast<Board &>(c.bus)) || (c.a[6] != kSoldier[0] && c.a[6] != kSoldier[1])) {
+            return false;
+        }
+        c.pc = kNotHurtOtherPc;
+        return true;
+    }
     void Invincible(Board &, bool) {
         // (the hook at kHurtPc reads runngun::Protected each time: nothing kept in RAM)
     }
@@ -441,6 +450,7 @@ namespace {
                 AddHook(kStandingPc, "soldier standing", Standing);
                 AddHook(kSlugDroppedPc, "slug dropped", SlugDropped);
                 AddHook(kHurtPc, "soldier hurt", Hurt);
+                AddHook(kHurtOtherPc, "soldier hurt another way", HurtOther);
                 AddHook(kTestAttackPc, "attack tested", TestAttack);
                 AddHook(kTestPickupPc, "item tested", TestPickup);
             }
