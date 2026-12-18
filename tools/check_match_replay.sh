@@ -5,7 +5,8 @@
 # file played with --match-replay runs to its end with every hash the recording took agreeing ("in step"). One game
 # at a time, one window (hidden) at a time.
 #   tools/check_match_replay.sh ROMS [GAME...]   (BUILDS=build: the folder of each game's build, BUILDS/<id>/<id>;
-#   CUT=1: also one match after another, each its own file (CUT_ONLY=1: that alone); ONLINE=1: also online)
+#   FRAMES=9000 PLAY_FRAMES=8000: how long the match is recorded and the file played (a game whose rounds last longer
+#   needs more of both); CUT=1: also one match after another, each its own file (CUT_ONLY=1: that alone); ONLINE=1: also online)
 set -e
 cd "$(dirname "$0")/.."
 ROMS=${1:?usage: tools/check_match_replay.sh ROMS [GAME...]}
@@ -28,7 +29,7 @@ for g in $GAMES; do
     if [ -z "$file" ]; then
         echo "$g: FAIL: no match kept ($(grep '^replay:' $out/record.log | tr '\n' ' ')) ($out/record.log)"; fail=1; continue
     fi
-    NEOGECOMP_HIDDEN_WINDOW=1 NEOGECOMP_REPORT_STATE=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames 8000 --match-replay "$file" > $out/play.log 2>&1 || true
+    NEOGECOMP_HIDDEN_WINDOW=1 NEOGECOMP_REPORT_STATE=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames ${PLAY_FRAMES:-8000} --match-replay "$file" > $out/play.log 2>&1 || true
     if grep -q '^replay: over after [0-9]* frames, in step' $out/play.log && ! grep -q 'out of step' $out/play.log; then
         echo "$g: ok: $(grep '^replay: kept' $out/record.log | head -1 | sed 's/^replay: //'); $(grep '^replay: over' $out/play.log)"
     else
