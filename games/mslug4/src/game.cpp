@@ -50,6 +50,8 @@ namespace {
     constexpr int kLastWeapon = 18;
     // 0C8750: a soldier touched by an attack is hurt unless the developers' switch (10F000 bit 7) says not (0C876E)
     constexpr uint32_t kHurtPc = 0x0C8750, kNotHurtPc = 0x0C876E;
+    // 0910CA: the same for a soldier hurt another way, not hurt at 0910F2
+    constexpr uint32_t kHurtOtherPc = 0x0910CA, kNotHurtOtherPc = 0x0910F2;
 
     bool Playing(const Board &b, int side) {
         return Byte(b, side ? kBiosPlayer2 : kBiosPlayer1) == 1;
@@ -377,6 +379,13 @@ namespace {
         c.pc = kNotHurtPc;
         return true;
     }
+    bool HurtOther(M68K &c) {
+        if (!runngun::Protected(static_cast<Board &>(c.bus)) || (c.a[6] != kSoldier[0] && c.a[6] != kSoldier[1])) {
+            return false;
+        }
+        c.pc = kNotHurtOtherPc;
+        return true;
+    }
     void Invincible(Board &, bool) {
         // (the hook at kHurtPc reads runngun::Protected each time: nothing kept in RAM)
     }
@@ -443,6 +452,7 @@ namespace {
                 AddHook(kStandingPc, "soldier standing", Standing);
                 AddHook(kSlugDroppedPc, "slug dropped", SlugDropped);
                 AddHook(kHurtPc, "soldier hurt", Hurt);
+                AddHook(kHurtOtherPc, "soldier hurt another way", HurtOther);
                 AddHook(kTestAttackPc, "attack tested", TestAttack);
                 AddHook(kTestPickupPc, "item tested", TestPickup);
             }
