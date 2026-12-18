@@ -75,6 +75,7 @@ Fight runs from power-on against the core:
 | Metal Slug X | 6,000 frames | every picture compared the same (30); in step to frame 3,731 (3,435 of 3,723 frames' work RAM the same, none differing for more than 3 frames in a row, outside the 68000's stack, the register saves at 101000-10109F and the protection's counters at 10F00A-10F00D), then parted (below). The core has no Metal Slug X chip: the simulator was given one with the port's rules |
 | Super Dodge Ball | 4,000 frames | in step to the end (3,987 of 4,000 frames' work RAM the same, none differing for more than a few frames in a row, outside the BIOS's variables from 10F000 up); the pictures were not compared |
 | Blazing Star | 5,000 frames | in step to the end, every picture compared the same (25): outside the 68000's stack, 4,890 of 4,992 frames' work RAM the same, none differing for more than 5 frames in a row |
+| Pulstar | 4,000 frames | in step to the end, every picture compared the same (7, with the fight presses: boot, attract, into stage 1 at frame 3,400 and play to 4,000): 4,063 of 4,065 frames' work RAM the same, none differing for more than 1 frame in a row (a plain cartridge: no chip, no PWAIT) |
 | Andro Dunos | 3,000 frames | in step to the end into play and fighting, every picture compared the same (3 of 3 checked): 2,902 of 2,992 frames' work RAM the same, the others a byte or twelve for one frame in the boot, none in play |
 
 Metal Slug X runs its protection on the time a frame leaves spare: its wait for the next frame steps a counter

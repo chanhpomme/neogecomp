@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Pulstar** (`pulstar`), with the shoot-'em-up feature set: Start at stage (all nine, with Begin at the stage) and
+  Straight to the boss, Hit boxes (the ship, enemy bullets, enemies and player shots), Cheats (invincibility, infinite
+  ships and Full charge, the cannon's gauge filled)
 - **Sort by Date added** in the launcher (Library > Filter & Sort, and the sidebar's Sort): the newest games first.
   The launcher also takes recomp-common's latest (Big Picture shows the chosen game playing).
 - **Metal Slug 4** (`mslug4`), with start at mission and start in the mission at its checkpoints or boss (parts of

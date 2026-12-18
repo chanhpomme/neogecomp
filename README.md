@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the thirty-seven games](docs/screenshots/titles.png)
+![The title screens of the thirty-eight games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All thirty-seven games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All thirty-eight games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in the Metal Slugs), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -68,6 +68,7 @@ more.
 | **Strikers 1945 Plus** | 1999 | Psikyo | `s1945p` |
 | **Blazing Star** | 1998 | Yumekobo | `blazstar` |
 | **Andro Dunos** | 1992 | Visco | `androdun` |
+| **Pulstar** | 1995 | Aicom | `pulstar` |
 | **Shock Troopers** | 1997 | Saurus | `shocktro` |
 | **Metal Slug** | 1996 | Nazca, SNK | `mslug` |
 | **Metal Slug 2** | 1998 | SNK | `mslug2` |
