@@ -32,7 +32,6 @@ namespace {
     using sports::SWord;
     using sports::Word;
 
-    constexpr uint32_t kFlow = 0x104300;
     constexpr uint32_t kClock = 0x108ED2, kClockFrames = 0x108EDC;
     constexpr uint32_t kGoals = 0x1090F2;
     constexpr uint32_t kTeams = 0x108EC8, kCupMatch = 0x108ECA;
@@ -40,7 +39,6 @@ namespace {
     constexpr uint32_t kBall = 0x108D6E, kCameraX = 0x108CD6, kCameraY = 0x108CDA;
     constexpr uint32_t kBiosMode = 0x10FDAF, kBiosPlayers = 0x10FDB6;
     constexpr uint32_t kObjects = 0x107300, kObjectSize = 0x100;
-    constexpr uint32_t kFlowPlay = 0x00CCB4;
     constexpr int kTeamsToChoose = 13;
 
     uint32_t LongAt(const Board &b, uint32_t a) {
@@ -61,8 +59,9 @@ namespace {
         return InGame(b) && OnPitch(b) && Word(b, kClock) != 0;
     }
 
+    // (the whole match, the dead balls too: a match replay is one file a match, not one a kick-off)
     bool Playing(Board &b) {
-        return InMatch(b) && LongAt(b, kFlow) == kFlowPlay;
+        return InMatch(b);
     }
 
     int FromBcd(uint16_t v) {
