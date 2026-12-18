@@ -32,6 +32,7 @@ void NeoGeo::Reset() {
     SelectBios();
     l = Latches{};
     pvc = Pvc{};
+    mslugx = Mslugx{};
     PvcReset();
     CartOverlay();
     std::fill(ram.begin(), ram.end(), 0);
@@ -280,6 +281,9 @@ void NeoGeo::Write8(uint32_t address, uint8_t value) {
         if (cart == Cart::Pvc) {
             // (and a NEO-PVC's: each byte of its RAM and registers written alone)
             PvcWrite(a, static_cast<uint16_t>(value << 8 | value), !(a & 1), (a & 1) != 0);
+            return;
+        }
+        if (cart == Cart::Mslugx && CartWrite(a, static_cast<uint16_t>(value << 8 | value))) {
             return;
         }
         if (cart == Cart::Kof98 && CartWrite(a, static_cast<uint16_t>((a & 1) ? value : value << 8))) {
@@ -590,6 +594,10 @@ uint64_t NeoGeo::StateHash() const {
         mix(&pvc, sizeof pvc);
         mix(&l.bankBase, sizeof l.bankBase);
     }
+    if (cart == Cart::Mslugx) {
+        mix(&mslugx, sizeof mslugx);
+        mix(&l.bankBase, sizeof l.bankBase);
+    }
     if (hashSound) {
         sound.Hash(mix);
     }
@@ -616,6 +624,9 @@ void NeoGeo::Serialize(Archive &ar) {
     ar.Pod(modeAes);
     if (cart == Cart::Pvc) {
         ar.Pod(pvc);
+    }
+    if (cart == Cart::Mslugx) {
+        ar.Pod(mslugx);
     }
     if (!ar.Saving()) {
         aheadPending = false; // (a state put on the board: its picture is drawn by Redraw, or by the next frame)
