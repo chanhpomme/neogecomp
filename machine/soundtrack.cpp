@@ -232,6 +232,18 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
         return startSong(code, m_config.stopCmd);
 
     case Driver::Range:
+        if (state.pending > 0) {
+            state.pending--; // (a prefix's parameter: not a song)
+            return code;
+        }
+        if (m_config.prefixFrom && code != 0xFF && code >= m_config.prefixFrom) {
+            state.pending = 1;
+            return code;
+        }
+        if (m_config.prefixFrom && (code == 0x02 || code == 0xFF)) {
+            stopMusic();
+            return code;
+        }
         if (code == 0x01 || code == 0x03 || code == 0x04 || code == 0x05 || code == m_config.stopCmd) {
             stopMusic();
             return code;

@@ -28,6 +28,8 @@
 #include "../../../runtime/native68k.h"
 #include "../../../runtime/sports.h"
 
+#include "songs.h"
+
 #include <string>
 
 namespace neogecomp {
@@ -265,6 +267,13 @@ namespace {
 const Game &ThisGame() {
     static const Game game = [] {
         Game g = sports::MakeGame(Facts());
+        // (Technos' sound driver: one song table in M1 at 0x3C00 for songs and effects alike; the songs are the long
+        // entries, commands 0x82 to 0x90; 04 is a silent entry, which the game itself sends to stop its music; a command
+        // from F0 up takes a parameter byte (FA, then a song or effect: its second channel), 05 does nothing)
+        g.soundtrack = {Soundtrack::Driver::Range, 0, 0, 0x82, 0x91, 0x04, 0};
+        g.soundtrack.prefixFrom = 0xF0;
+        g.soundtrack.noopCmd = 0x05;
+        g.songs = GameSongs();
         g.readouts = {{"Left life (of 765)", LifeLeft},
                       {"Right life (of 765)", LifeRight},
                       {"Left POW (of 4095)", PowLeft},
