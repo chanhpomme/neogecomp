@@ -73,6 +73,7 @@ the in-game menu.
 | Metal Slug X | `mslugx` |
 | Metal Slug 3 | `mslug3` |
 | Metal Slug 4 | `mslug4` |
+| Metal Slug 5 | `mslug5` |
 | Neo Drift Out: New Technology | `neodrift` |
 | Neo Turf Masters | `turfmast` |
 | Power Instinct Matrimelee | `matrim` |
