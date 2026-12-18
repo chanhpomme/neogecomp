@@ -65,7 +65,7 @@ public:
     enum class Cart : uint8_t { Plain, Sma, Kof98, Pvc, Mslugx };
     Cart cart = Cart::Plain;
     // (an SMA cartridge's: which game's chip it is, for its registers' places and its bank table, neogeo_cart.cpp)
-    enum class Sma : uint8_t { Garou, Kof99, Kof2000 };
+    enum class Sma : uint8_t { Garou, Kof99, Kof2000, Mslug3 };
     Sma sma = Sma::Garou;
     // (KOF '98's: the program's words at 000100 and 000102 as its ROM has them, which its overlay covers; neogeo_cart.cpp)
     uint16_t overlaidRom[2] = {};
@@ -322,9 +322,9 @@ private:
 
 public:
     // (machine/neogeo_cart.cpp: decrypts a cartridge's ROMs at load: "" plain, "cmc42", "cmc50", "garou", "kof99", "kof2000", "kof98", "matrim", "kof2002",
-    // "samsh5sp", "kof2003", "mslugx" (no decryption: the protection chip Metal Slug X reads, answered by MslugxRead);
+    // "samsh5sp", "kof2003", "mslug3", "mslugx" (no decryption: the protection chip Metal Slug X reads, answered by MslugxRead);
     // spriteCheck: game.cfg's sprite_check, the CRC-32 of a slice of the decrypted sprites by which the sprite key is
-    // found; sampleCheck: its sample_check, two CRC-32s of the samples as heard, by which the NEO-PCM2's values are. False: not known, or no key found)
+    // found (CRC@place: the slice that far from the end, where 64 KB before it is blank); sampleCheck: its sample_check, two CRC-32s of the samples as heard, by which the NEO-PCM2's values are. False: not known, or no key found)
     bool Protect(const std::string &kind, const std::string &spriteCheck = "", const std::string &sampleCheck = "");
 };
 
