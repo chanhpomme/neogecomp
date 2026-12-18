@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **Sort by Date added** in the launcher (Library > Filter & Sort, and the sidebar's Sort): the newest games first.
+  The launcher also takes recomp-common's latest (Big Picture shows the chosen game playing).
+- **Metal Slug 4** (`mslug4`), with start at mission and start in the mission at its checkpoints or boss (parts of
+  the mission, set up as the game sets them up), hit boxes (every test the game makes, the pickups too), the cheats
+  (invincibility, first weapon, infinite ammo, grenades and cannon shells, the vehicle's armour, lives and time, call
+  the Slug with D), score attack, a custom soundtrack and online co-op. Its cartridge's CMC50 (sprites and sound
+  program) and NEO-PCM2 (samples) are undone at load from the player's set
+- **Metal Slug 3** (`mslug3`), with start at mission and start in the mission at its checkpoints or boss (each a part
+  of the mission, set up as the game sets it up), hit boxes (every test the game makes, the pickups too), the cheats
+  (invincibility, first weapon, infinite ammo, grenades and cannon shells, the vehicle's armour, lives and time, call
+  the Slug with D), score attack, a custom soundtrack and online co-op. Its cartridge's SMA chip (program order and
+  banks) and sprite encryption are handled at load from the player's set
+- **Andro Dunos** (`androdun`), with the shoot-'em-up feature set: Start at stage (all seven, with Begin at the stage) and
+  Straight to the boss, Hit boxes (ships, enemy bullets, enemies, ground, player shots, items), Cheats (invincibility,
+  infinite ships, max power), a custom soundtrack and online co-op
 - **Super Dodge Ball** (`sdodgeb`, Kunio no Nekketsu Toukyuu Densetsu), with the arcade sports features: Start at court
   (seven courts, with Begin at the stage), infinite time, life and POW always full, hit boxes (where the game measures
   each fighter from, and the ball's reach on the floor), scoring readouts (each team's life, the POW gauges and the
