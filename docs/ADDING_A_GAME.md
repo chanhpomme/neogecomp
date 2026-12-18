@@ -98,6 +98,11 @@ So does a shooter for two sides (`games/twinspri`), with the shoot-'em-ups' kind
 | Other practice aids, the game's own (**Endless quota**, **Lines wait**, **Super shots always ready**) | `aids` |
 | Hit boxes with customisable colours (`Training mode → Hit boxes`) | `boxes`, `boxKinds` (`runtime/hit_boxes.h`), `boxNames` (the kinds in the sport's own words) |
 
+`givenToPerson` must leave the fighter obeying the pad, not only stop the computer: some games also aim a computer
+fighter's controls at a block of their own (Rage of the Dragons). `check_match_replay.sh` does not cover it: save a state
+in a one-player fight (`neogecomp-headless --save-state`), make the same writes in its work RAM, load it and see player
+2's stick move the fighter.
+
 ### Other genres
 
 A game can come in before its genre's feature set is decided: its `games/<id>/src/game.cpp` returns
