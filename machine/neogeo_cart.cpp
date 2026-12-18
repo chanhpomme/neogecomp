@@ -629,6 +629,11 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         cart = Cart::Mslugx;
         return true;
     }
+    if (kind == "ct0") {
+        // (a plain program with the PRO-CT0 security chip beside it: Ct0Write, Ct0Byte)
+        cart = Cart::Ct0;
+        return true;
+    }
     if (kind == "kof98" && program.size() >= 0x600000) {
         Kof98Decrypt68k(program);
         overlaidRom[0] = Pw(program, 0x100 / 2);
@@ -904,6 +909,14 @@ bool NeoGeo::CartRead(uint32_t a, uint16_t &value) {
     if (cart == Cart::Mslugx) {
         return MslugxRead(a, value);
     }
+    if (cart == Cart::Ct0) {
+        // (the chip drives the low byte of every read in 200000-2FFFFF, as the MiSTer core's neogeo.sv has it; the high
+        // byte is the program's)
+        const uint32_t at = l.bankBase + (a & 0xFFFFE);
+        const uint16_t rom = at + 1 < program.size() ? static_cast<uint16_t>(program[at] << 8 | program[at + 1]) : 0xFFFF;
+        value = static_cast<uint16_t>((rom & 0xFF00) | Ct0Byte(a));
+        return true;
+    }
     if (cart == Cart::Pvc) {
         if (a < kPvcRam) {
             return false;
@@ -1058,3 +1071,52 @@ void NeoGeo::CartOverlay() {
 
 } // namespace neogecomp
 
+
+namespace neogecomp {
+
+// The PRO-CT0 security chip (Fatal Fury 2's and Super Sidekicks' cartridges), as the MiSTer core's neogeo.sv has it (the
+// reference this port is held to): the sprite shifter ZMC2 (rtl/video/zmc2_dot.v, by Kyuusaku) fed by the 68000's writes
+// at the port, 200000-2FFFFF, and answering its reads. Each write's low byte strobe either loads a 32-bit register from
+// the address and data lines (interleaved: address bits 19-4, then the data bits) when address bit 1 is set, or shifts it
+// by two bits (address bit 3 clear: right; set: left, a pair of bits in each byte). A read gives eight of its bits, which
+// ones by address bits 2 and 3 (the chip's EVEN and H). What the game does with it is a check it makes at the start of a
+// frame: write 1111 at 211112, then read 236001 four times, each followed by a write of 20 to it (the bytes FF 00 00 00).
+void NeoGeo::Ct0Write(uint32_t a, uint16_t value) {
+    const auto bit = [](uint32_t v, int n) -> uint32_t { return v >> n & 1; };
+    if (a & 2) {
+        uint32_t r = 0;
+        const int addr[16] = {19, 15, 18, 14, 17, 13, 16, 12, 11, 7, 10, 6, 9, 5, 8, 4};
+        const int data[16] = {15, 11, 14, 10, 13, 9, 12, 8, 7, 3, 6, 2, 5, 1, 4, 0};
+        for (int i = 0; i < 16; i++) {
+            r = r << 1 | bit(a, addr[i]);
+        }
+        for (int i = 0; i < 16; i++) {
+            r = r << 1 | bit(value, data[i]);
+        }
+        ct0.shift = r;
+    } else if (a & 8) {
+        const uint32_t s = ct0.shift;
+        ct0.shift = (s << 2 & 0xFCFCFCFC) | 0; // (each byte moves two bits towards the top, the new ones 0)
+    } else {
+        ct0.shift = (ct0.shift >> 2) & 0x3F3F3F3F;
+    }
+}
+
+uint8_t NeoGeo::Ct0Byte(uint32_t a) const {
+    const uint32_t s = ct0.shift;
+    const auto bit = [s](int n) -> uint32_t { return s >> n & 1; };
+    // {GBD, GAD}: eight bits of the register by address bits 2 (EVEN) and 3 (H)
+    int g[8];
+    switch ((a >> 2 & 1) << 1 | (a >> 3 & 1)) {
+    case 3: { const int v[8] = {31, 23, 15, 7, 30, 22, 14, 6}; std::copy(v, v + 8, g); break; }
+    case 2: { const int v[8] = {24, 16, 8, 0, 25, 17, 9, 1}; std::copy(v, v + 8, g); break; }
+    case 1: { const int v[8] = {30, 22, 14, 6, 31, 23, 15, 7}; std::copy(v, v + 8, g); break; }
+    default: { const int v[8] = {25, 17, 9, 1, 24, 16, 8, 0}; std::copy(v, v + 8, g); break; }
+    }
+    // (GBD is g[0..3] from its top bit, GAD g[4..7]; the byte is GBD[1], GBD[0], GBD[3], GBD[2], GAD[1], GAD[0], GAD[3], GAD[2])
+    const int gbd[4] = {bit(g[3]) ? 1 : 0, bit(g[2]) ? 1 : 0, bit(g[1]) ? 1 : 0, bit(g[0]) ? 1 : 0}; // (index = bit number)
+    const int gad[4] = {bit(g[7]) ? 1 : 0, bit(g[6]) ? 1 : 0, bit(g[5]) ? 1 : 0, bit(g[4]) ? 1 : 0};
+    return static_cast<uint8_t>(gbd[1] << 7 | gbd[0] << 6 | gbd[3] << 5 | gbd[2] << 4 | gad[1] << 3 | gad[0] << 2 | gad[3] << 1 | gad[2]);
+}
+
+} // namespace neogecomp

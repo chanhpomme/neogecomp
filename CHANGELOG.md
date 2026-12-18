@@ -32,6 +32,10 @@
   (seven courts, with Begin at the stage), infinite time, life and POW always full, hit boxes (where the game measures
   each fighter from, and the ball's reach on the floor), scoring readouts (each team's life, the POW gauges and the
   clock), match replays (Coin takes over either team, the computer's too), a custom soundtrack (15 songs) and online play
+- **Super Sidekicks** (`ssideki`), the first of its series in the launcher's Library, with start against a team (and
+  Begin at the stage), match replays and online sets, infinite time, hit boxes (every player and the ball, and each reach
+  the game tests for a tackle, a shot or a save). Its cartridge's PRO-CT0 security chip is answered as the board's does,
+  so the game's own program runs unchanged
 - **Metal Slug X** (`mslugx`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
   (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
   Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op. Its
