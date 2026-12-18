@@ -75,11 +75,11 @@ if [ -n "$CUT" ]; then
         # (Super Dodge Ball is a sports game: NEOGECOMP_TEST_KO does nothing there, whoever wins is made-up play's doing)
         # (1P: matches player 1 won, each followed by the next opponent's: the cut that waits on no continue)
         won=$(grep '^replay: kept' $out/record.log | grep -c 'P1 won' || true)
-        if [ $kept -lt 3 ] || [ -n "$over" ] || { [ $PLAYERS = 1 ] && [ $won -lt 2 ] && [ $g != sdodgeb ]; }; then
+        if [ $kept -lt 3 ] || [ -n "$over" ] || { [ $PLAYERS = 1 ] && [ $won -lt 2 ] && [ $g != sdodgeb ] && [ "${g#ssideki}" = "$g" ]; }; then
             echo "$g cut: FAIL: $kept kept, $won won by player 1, rounds: $rounds(at most $most each) ($out/record.log)"; fail=1; continue
         fi
         file=$(ls $out/replays/*.ngr | sed -n 2p)
-        NEOGECOMP_TEST_KO=$ko NEOGECOMP_HIDDEN_WINDOW=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames 12000 --match-replay "$file" > $out/play.log 2>&1 || true
+        NEOGECOMP_TEST_KO=$ko NEOGECOMP_HIDDEN_WINDOW=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames ${CUT_PLAY_FRAMES:-12000} --match-replay "$file" > $out/play.log 2>&1 || true
         if grep -q '^replay: over after [0-9]* frames, in step' $out/play.log && ! grep -q 'out of step' $out/play.log; then
             echo "$g cut: ok: $kept matches kept ($won won by player 1), rounds: $rounds; the second $(grep '^replay: over' $out/play.log | sed 's/^replay: //')"
         else

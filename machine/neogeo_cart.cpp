@@ -377,15 +377,16 @@ namespace {
     // ---- NEO-PVC (KOF 2003's program) ----
     // The program is XORed with 32 bytes over and over, one set for its first MB and another for the 7 MB after. They are
     // found from the player's own set and never stored: the commonest byte of a program is the FF of its empty places, so
-    // at each of the 32 places the commonest byte is FF XORed with that place's
-    void PvcUnmask(std::vector<uint8_t> &p, uint32_t from, uint32_t to) {
+    // at each of the 32 places the commonest byte is FF XORed with that place's (or 00, where the program's commonest
+    // byte is its 00s: Metal Slug 5's first MB)
+    void PvcUnmask(std::vector<uint8_t> &p, uint32_t from, uint32_t to, uint8_t commonest = 0xFF) {
         constexpr uint32_t kPlaces = 32;
         for (uint32_t place = 0; place < kPlaces; place++) {
             uint32_t counts[256] = {};
             for (uint32_t i = from + place; i < to; i += kPlaces) {
                 counts[p[i]]++;
             }
-            const uint8_t mask = static_cast<uint8_t>((std::max_element(counts, counts + 256) - counts) ^ 0xFF);
+            const uint8_t mask = static_cast<uint8_t>((std::max_element(counts, counts + 256) - counts) ^ commonest);
             for (uint32_t i = from + place; i < to; i += kPlaces) {
                 p[i] ^= mask;
             }
@@ -413,6 +414,28 @@ namespace {
         for (uint32_t i = 0x100000; i < 0x900000; i += 0x100) {
             const uint32_t from = (i & 0xF00000) | ((i & 0xF00) ^ 0x800) | Bitswap(i >> 12 & 0xFF, {4, 5, 6, 7, 1, 0, 3, 2}) << 12;
             std::memcpy(&p[i >= 0x800000 ? i - 0x700000 : i + 0x100000], &src[from], 0x100);
+        }
+    }
+
+    // Metal Slug 5's (MAME src/devices/bus/neogeo/prot_pvc.cpp, mslug5_decrypt_68k): KOF 2003's kind of scramble on
+    // an 8 MB program, with other data lines and address lines, and no ninth MB
+    void Mslug5Decrypt68k(std::vector<uint8_t> &p) {
+        PvcUnmask(p, 0, 0x100000, 0x00);
+        PvcUnmask(p, 0x100000, 0x800000);
+        for (uint32_t i = 0x100000; i < 0x800000; i += 4) {
+            const uint32_t pair = Bitswap(static_cast<uint32_t>(p[i] | p[i + 3] << 8), {15, 14, 13, 12, 10, 11, 8, 9, 6, 7, 4, 5, 3, 2, 1, 0});
+            p[i] = static_cast<uint8_t>(pair);
+            p[i + 3] = static_cast<uint8_t>(pair >> 8);
+        }
+        // (the first MB in 64 KB parts, the rest in blocks of 256 bytes within each MB; and the last MB comes first
+        // after the fixed one)
+        const std::vector<uint8_t> src(p.begin(), p.begin() + 0x800000);
+        for (uint32_t i = 0; i < 16; i++) {
+            std::memcpy(&p[i << 16], &src[Bitswap(i, {1, 0, 3, 2}) << 16], 0x10000);
+        }
+        for (uint32_t i = 0x100000; i < 0x800000; i += 0x100) {
+            const uint32_t from = (i & 0xF00000) | ((i & 0xF00) ^ 0x700) | Bitswap(i >> 12 & 0xFF, {5, 4, 7, 6, 1, 0, 3, 2}) << 12;
+            std::memcpy(&p[i >= 0x700000 ? i - 0x600000 : i + 0x100000], &src[from], 0x100);
         }
     }
 
@@ -606,6 +629,11 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         cart = Cart::Mslugx;
         return true;
     }
+    if (kind == "ct0") {
+        // (a plain program with the PRO-CT0 security chip beside it: Ct0Write, Ct0Byte)
+        cart = Cart::Ct0;
+        return true;
+    }
     if (kind == "kof98" && program.size() >= 0x600000) {
         Kof98Decrypt68k(program);
         overlaidRom[0] = Pw(program, 0x100 / 2);
@@ -675,6 +703,32 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         video.fixBankType = 1;
         Cmc50M1Decrypt(m1);
         cart = Cart::Plain;
+        return true;
+    }
+    if (kind == "mslug5") {
+        // Metal Slug 5 (MAME src/devices/bus/neogeo/pvc.cpp): the NEO-PVC's program, the NEO-PCM2's samples (their values
+        // found here), and the CMC50's sprites and Z80 program. Its fix tiles are not banked: the core's romsets.xml names
+        // no cmc for the set, and with Garou's banking (MAME's) 6,000 frames of play are pictured alike)
+        if (program.size() < 0x800000 || sprites.size() != 0x4000000 || adpcmA.size() < 0x1000000 || m1.size() < 0x10000) {
+            return false;
+        }
+        Mslug5Decrypt68k(program);
+        if (std::memcmp(&program[0x100], "NEO-GEO", 7) != 0) { // (every cartridge's header: the XORs found are right)
+            return false;
+        }
+        const int key = CmcSolveKey(kCmc50, sprites, check, checkFromEnd);
+        const size_t second = sampleCheck.find(',');
+        if (key < 0 || second == std::string::npos ||
+            !Pcm2Solve(adpcmA, static_cast<uint32_t>(std::strtoul(sampleCheck.c_str(), nullptr, 16)),
+                       static_cast<uint32_t>(std::strtoul(sampleCheck.c_str() + second + 1, nullptr, 16)))) {
+            return false;
+        }
+        CmcGfxDecrypt(kCmc50, sprites, key);
+        CmcFixFromSprites(sprites, fix, 0x80000);
+        video.fixBankType = 0;
+        Cmc50M1Decrypt(m1);
+        cart = Cart::Pvc;
+        PvcReset();
         return true;
     }
     if (kind == "samsh5sp") {
@@ -855,6 +909,14 @@ bool NeoGeo::CartRead(uint32_t a, uint16_t &value) {
     if (cart == Cart::Mslugx) {
         return MslugxRead(a, value);
     }
+    if (cart == Cart::Ct0) {
+        // (the chip drives the low byte of every read in 200000-2FFFFF, as the MiSTer core's neogeo.sv has it; the high
+        // byte is the program's)
+        const uint32_t at = l.bankBase + (a & 0xFFFFE);
+        const uint16_t rom = at + 1 < program.size() ? static_cast<uint16_t>(program[at] << 8 | program[at + 1]) : 0xFFFF;
+        value = static_cast<uint16_t>((rom & 0xFF00) | Ct0Byte(a));
+        return true;
+    }
     if (cart == Cart::Pvc) {
         if (a < kPvcRam) {
             return false;
@@ -1009,3 +1071,52 @@ void NeoGeo::CartOverlay() {
 
 } // namespace neogecomp
 
+
+namespace neogecomp {
+
+// The PRO-CT0 security chip (Fatal Fury 2's and Super Sidekicks' cartridges), as the MiSTer core's neogeo.sv has it (the
+// reference this port is held to): the sprite shifter ZMC2 (rtl/video/zmc2_dot.v, by Kyuusaku) fed by the 68000's writes
+// at the port, 200000-2FFFFF, and answering its reads. Each write's low byte strobe either loads a 32-bit register from
+// the address and data lines (interleaved: address bits 19-4, then the data bits) when address bit 1 is set, or shifts it
+// by two bits (address bit 3 clear: right; set: left, a pair of bits in each byte). A read gives eight of its bits, which
+// ones by address bits 2 and 3 (the chip's EVEN and H). What the game does with it is a check it makes at the start of a
+// frame: write 1111 at 211112, then read 236001 four times, each followed by a write of 20 to it (the bytes FF 00 00 00).
+void NeoGeo::Ct0Write(uint32_t a, uint16_t value) {
+    const auto bit = [](uint32_t v, int n) -> uint32_t { return v >> n & 1; };
+    if (a & 2) {
+        uint32_t r = 0;
+        const int addr[16] = {19, 15, 18, 14, 17, 13, 16, 12, 11, 7, 10, 6, 9, 5, 8, 4};
+        const int data[16] = {15, 11, 14, 10, 13, 9, 12, 8, 7, 3, 6, 2, 5, 1, 4, 0};
+        for (int i = 0; i < 16; i++) {
+            r = r << 1 | bit(a, addr[i]);
+        }
+        for (int i = 0; i < 16; i++) {
+            r = r << 1 | bit(value, data[i]);
+        }
+        ct0.shift = r;
+    } else if (a & 8) {
+        const uint32_t s = ct0.shift;
+        ct0.shift = (s << 2 & 0xFCFCFCFC) | 0; // (each byte moves two bits towards the top, the new ones 0)
+    } else {
+        ct0.shift = (ct0.shift >> 2) & 0x3F3F3F3F;
+    }
+}
+
+uint8_t NeoGeo::Ct0Byte(uint32_t a) const {
+    const uint32_t s = ct0.shift;
+    const auto bit = [s](int n) -> uint32_t { return s >> n & 1; };
+    // {GBD, GAD}: eight bits of the register by address bits 2 (EVEN) and 3 (H)
+    int g[8];
+    switch ((a >> 2 & 1) << 1 | (a >> 3 & 1)) {
+    case 3: { const int v[8] = {31, 23, 15, 7, 30, 22, 14, 6}; std::copy(v, v + 8, g); break; }
+    case 2: { const int v[8] = {24, 16, 8, 0, 25, 17, 9, 1}; std::copy(v, v + 8, g); break; }
+    case 1: { const int v[8] = {30, 22, 14, 6, 31, 23, 15, 7}; std::copy(v, v + 8, g); break; }
+    default: { const int v[8] = {25, 17, 9, 1, 24, 16, 8, 0}; std::copy(v, v + 8, g); break; }
+    }
+    // (GBD is g[0..3] from its top bit, GAD g[4..7]; the byte is GBD[1], GBD[0], GBD[3], GBD[2], GAD[1], GAD[0], GAD[3], GAD[2])
+    const int gbd[4] = {bit(g[3]) ? 1 : 0, bit(g[2]) ? 1 : 0, bit(g[1]) ? 1 : 0, bit(g[0]) ? 1 : 0}; // (index = bit number)
+    const int gad[4] = {bit(g[7]) ? 1 : 0, bit(g[6]) ? 1 : 0, bit(g[5]) ? 1 : 0, bit(g[4]) ? 1 : 0};
+    return static_cast<uint8_t>(gbd[1] << 7 | gbd[0] << 6 | gbd[3] << 5 | gbd[2] << 4 | gad[1] << 3 | gad[0] << 2 | gad[3] << 1 | gad[2]);
+}
+
+} // namespace neogecomp

@@ -62,7 +62,7 @@ public:
     bool backupChanged = false;
 
     // A cartridge's protection or banking that is not the plain one (machine/neogeo_cart.cpp; none: plain)
-    enum class Cart : uint8_t { Plain, Sma, Kof98, Pvc, Mslugx };
+    enum class Cart : uint8_t { Plain, Sma, Kof98, Pvc, Mslugx, Ct0 };
     Cart cart = Cart::Plain;
     // (an SMA cartridge's: which game's chip it is, for its registers' places and its bank table, neogeo_cart.cpp)
     enum class Sma : uint8_t { Garou, Kof99, Kof2000, Mslug3 };
@@ -259,6 +259,12 @@ public:
     struct Mslugx {
         uint16_t command, counter;
     } mslugx{};
+    // The PRO-CT0 security chip's register (Fatal Fury 2's and Super Sidekicks' cartridge: the sprite shifter ZMC2 reused, written
+    // by the 68000 and read back; neogeo_cart.cpp Ct0Write and Ct0Byte; kept in a save state only with that cartridge)
+    struct Ct0 {
+        uint32_t shift;
+    } ct0{};
+    bool ct0InWord = false; // (a word write is being made as its low byte's: the chip has had it already)
 
 private:
     std::vector<uint32_t> m_picture;
@@ -313,6 +319,8 @@ private:
     // (machine/neogeo_cart.cpp: SMA cartridges' reads and writes at 2xxxxx, KOF '98's writes; false: not theirs)
     bool CartRead(uint32_t address, uint16_t &value);
     bool CartWrite(uint32_t address, uint16_t value);
+    void Ct0Write(uint32_t address, uint16_t value);
+    uint8_t Ct0Byte(uint32_t address) const;
     bool MslugxRead(uint32_t address, uint16_t &value);
     // (KOF '98's overlay put into the program's words at 000100, which translated code reads directly)
     void CartOverlay();
@@ -322,7 +330,7 @@ private:
 
 public:
     // (machine/neogeo_cart.cpp: decrypts a cartridge's ROMs at load: "" plain, "cmc42", "cmc50", "garou", "kof99", "kof2000", "kof98", "matrim", "kof2002",
-    // "samsh5sp", "kof2003", "mslug3", "mslug4" (CMC50 + the NEO-PCM2 of 1999), "mslugx" (no decryption: the protection chip Metal Slug X reads, answered by MslugxRead);
+    // "samsh5sp", "kof2003", "mslug3", "mslug4" (CMC50 + the NEO-PCM2 of 1999), "mslug5" (NEO-PVC + CMC50 + NEO-PCM2, as kof2003), "mslugx" (no decryption: the protection chip Metal Slug X reads, answered by MslugxRead), "ct0" (no decryption: the PRO-CT0 security chip, answered by Ct0Read);
     // spriteCheck: game.cfg's sprite_check, the CRC-32 of a slice of the decrypted sprites by which the sprite key is
     // found (CRC@place: the slice that far from the end, where 64 KB before it is blank); sampleCheck: its sample_check, two CRC-32s of the samples as heard, by which the NEO-PCM2's values are. False: not known, or no key found)
     bool Protect(const std::string &kind, const std::string &spriteCheck = "", const std::string &sampleCheck = "");

@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the thirty-eight games](docs/screenshots/titles.png)
+![The title screens of the forty-one games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All thirty-eight games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All forty-one games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in the Metal Slugs), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -43,6 +43,7 @@ more.
 | Game | Year | Made by | ROM set |
 | --- | --- | --- | --- |
 | **The King of Fighters '94** | 1994 | SNK | `kof94` |
+| **The King of Fighters '94: Team Edit Edition** (a hack by Matt Greer) | 2024 | SNK, Matt Greer | `kof94te` |
 | **The King of Fighters '95** | 1995 | SNK | `kof95` |
 | **The King of Fighters '96** | 1996 | SNK | `kof96` |
 | **The King of Fighters '97** | 1997 | SNK | `kof97` |
@@ -75,11 +76,13 @@ more.
 | **Metal Slug X** | 1999 | SNK | `mslugx` |
 | **Metal Slug 3** | 2000 | SNK | `mslug3` |
 | **Metal Slug 4** | 2002 | Mega, Noise Factory, Playmore | `mslug4` |
+| **Metal Slug 5** | 2003 | SNK Playmore | `mslug5` |
 | **Windjammers** | 1994 | Data East | `wjammers` |
 | **Street Hoop** | 1994 | Data East | `strhoop` |
 | **Super Dodge Ball** | 1996 | Technos Japan | `sdodgeb` |
 | **Magical Drop III** | 1997 | Data East | `magdrop3` |
 | **Twinkle Star Sprites** | 1996 | ADK, SNK | `twinspri` |
+| **Super Sidekicks** | 1992 | SNK | `ssideki` |
 | **MANY MORE TO COME** | 19XX | SNK | `xxxxxx` |
 
 Obviously very fighting game heavy at the moment. Neo Turf Masters and Neo Drift Out have no training mode yet, and Neo
@@ -199,6 +202,9 @@ While playing, Esc or `F1` opens the in-game menu (on a gamepad: Start and Selec
   says which is missing or different.
 - Some cartridges are encrypted or protected (Garou, KOF '98, KOF '99, KOF 2000, KOF 2001, KOF 2002, KOF 2003, Matrimelee); the program undoes that as the
   set loads, from the set itself.
+- KOF '94: Team Edit Edition is a hack, played from your own `kof94` set and the hack's IPS patch files (Matt Greer's, version
+  1.2.4: `kof94.055-p1.p1.ips` and five more) in a `kof94te` folder, zip or 7z beside it. They are applied as the set loads:
+  nothing is patched on disk, and none of it is shipped here.
 - macOS 13 or later (Apple silicon or Intel), Linux x86_64 (SteamOS included) or Windows 10 or 11, 64-bit.
 - A gamepad or stick is recommended (four buttons).
 
