@@ -200,6 +200,31 @@ namespace {
         }
     }
 
+    // The NEO-PCM2 as SNK first wired it (MAME's prot_pcm2.cpp neo_pcm2_snk_1999): the two halves of each `span` bytes
+    // of the samples changed over (an address line turned), nothing XORed. The span is found at load (Pcm2SnkSolve)
+    void Pcm2SnkUnscramble(std::vector<uint8_t> &ym, uint32_t span) {
+        for (size_t i = 0; i + span <= ym.size(); i += span) {
+            std::swap_ranges(ym.begin() + static_cast<ptrdiff_t>(i), ym.begin() + static_cast<ptrdiff_t>(i + span / 2),
+                             ym.begin() + static_cast<ptrdiff_t>(i + span / 2));
+        }
+    }
+    // The span (4, 8, 16 or 32 bytes) by which the samples' first 64 KB have the CRC-32 `check` (game.cfg's sample_check),
+    // the samples unscrambled with it. False: none has
+    bool Pcm2SnkSolve(std::vector<uint8_t> &ym, uint32_t check) {
+        if (ym.size() < 0x10000) {
+            return false;
+        }
+        for (uint32_t span = 4; span <= 32; span *= 2) {
+            std::vector<uint8_t> first(ym.begin(), ym.begin() + 0x10000);
+            Pcm2SnkUnscramble(first, span);
+            if (static_cast<uint32_t>(crc32(0, first.data(), static_cast<uInt>(first.size()))) == check) {
+                Pcm2SnkUnscramble(ym, span);
+                return true;
+            }
+        }
+        return false;
+    }
+
     // A game's NEO-PCM2 values found from the player's own set and never stored, the samples unscrambled with them. Trying
     // every value is out of reach, but the samples give most of it away, as some ADPCM bytes are far commoner than others:
     //  - the XORed byte is chosen by the low 3 bits of the sample's address, one of which is bit 16 of the place in the ROM
@@ -633,6 +658,21 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         CmcGfxDecrypt(kCmc50, sprites, key);
         CmcFixFromSprites(sprites, fix, 0x20000);
         video.fixBankType = 0;
+        Cmc50M1Decrypt(m1);
+        cart = Cart::Plain;
+        return true;
+    }
+    if (kind == "mslug4") {
+        // Metal Slug 4 (MAME's mslug4): a plain program; SNK's CMC50 (sprites and the Z80's program encrypted, the fix
+        // tiles the sprites' last 512 KB, banked a line at a time as Garou's: the core's romsets.xml cmc 1, MAME's
+        // fixed_layer_bank_type 1) and the NEO-PCM2 of 1999 (the samples' halves changed over: Pcm2SnkSolve)
+        const int key = CmcSolveKey(kCmc50, sprites, check, checkFromEnd);
+        if (key < 0 || m1.size() < 0x10000 || !Pcm2SnkSolve(adpcmA, static_cast<uint32_t>(std::strtoul(sampleCheck.c_str(), nullptr, 16)))) {
+            return false;
+        }
+        CmcGfxDecrypt(kCmc50, sprites, key);
+        CmcFixFromSprites(sprites, fix, 0x80000);
+        video.fixBankType = 1;
         Cmc50M1Decrypt(m1);
         cart = Cart::Plain;
         return true;
