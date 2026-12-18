@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **SNK vs. Capcom: SVC Chaos** (`svc`), with the full training mode, hit boxes (projectiles and throws too), the frame
+  meter, replays, a custom soundtrack (its 32 songs) and online play with spectating. Its NEO-PVC (program), CMC50
+  (sprites and sound program) and NEO-PCM2 (samples) are undone at load from the player's set
 - **The King of Fighters '94: Team Edit Edition** (`kof94te`), Matt Greer's hack of KOF '94 that adds custom teams, kept with KOF '94 in
   the launcher, with the full training mode, hit boxes, replays and online play. You bring the hack's IPS patch files
   (version 1.2.4, in a `kof94te` folder or zip beside your `kof94` set): they are applied as the set loads, and nothing of

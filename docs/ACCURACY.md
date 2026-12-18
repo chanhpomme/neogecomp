@@ -58,6 +58,7 @@ Fight runs from power-on against the core:
 | The King of Fighters 2001 | 5,000 frames | in step to the end, every picture compared the same: 4,586 of 4,992 frames' work RAM the same, none differing for more than 6 frames in a row |
 | The King of Fighters 2002 | 6,000 frames | in step to the end, every picture compared the same |
 | The King of Fighters 2003 | 5,000 frames | in step to the end: 4,807 of 4,992 frames' work RAM the same, none differing for more than 3 frames in a row; the 25 pictures compared the same but for two columns of the fix layer (36 and 37), where the simulator, not the core, loses the tile banks (it drops a write that runs past a register's end, of which a chip keeps the part that fits) |
+| SNK vs. Capcom: SVC Chaos | 5,000 frames | in step to the end: 4,884 of 4,992 frames' work RAM the same, none differing for more than 3 frames in a row; the 25 pictures compared the same but for one tile of the fix layer's column 36, as KOF 2003's, where the simulator, not the core, loses the tile banks |
 | The Last Blade | 5,000 frames | in step to the end, every picture compared the same (25): 4,885 of 4,992 frames' work RAM the same, none differing for more than 4 frames in a row |
 | The Last Blade 2 | 6,000 frames | in step to the end: 5,548 of 5,992 frames' work RAM the same, none differing for more than 3 frames in a row |
 | Garou: Mark of the Wolves | 6,000 frames | in step to the end |

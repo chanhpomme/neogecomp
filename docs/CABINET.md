@@ -100,6 +100,7 @@ the in-game menu.
 | The King of Fighters 2001 | `kof2001` |
 | The King of Fighters 2002 | `kof2002` |
 | The King of Fighters 2003 | `kof2003` |
+| SNK vs. Capcom: SVC Chaos | `svc` |
 | The Last Blade | `lastblad` |
 | The Last Blade 2 | `lastbld2` |
 | Twinkle Star Sprites | `twinspri` |
