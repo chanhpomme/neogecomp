@@ -323,6 +323,10 @@ bool PointAhead(const Board &b) {
     return b.featureWords[kPointPlus] != 0 && (b.featureWords[kBossSkipActive] != 0 || b.featureWords[kLastStagePlus] == 0);
 }
 
+int ChosenPoint(const Board &b) {
+    return static_cast<int>(b.featureWords[kPointPlus]) - 1;
+}
+
 int StartWeapon(const Board &b) {
     return static_cast<int>(b.featureWords[kWeaponPlus]) - 1;
 }

@@ -41,9 +41,10 @@ What comes from [MAME](https://github.com/mamedev/mame) (each file `license:BSD-
 
 - The cartridge protection's algorithms in `machine/neogeo_cart.cpp` (through the Neo Geo Launcher above, and KOF
   '98's directly): src/devices/bus/neogeo/prot_cmc.cpp and prot_cmc.h (the CMC42/CMC50 tables and rules; the games'
-  sprite keys are not taken from them but found at load from the player's set), prot_sma.cpp (Garou's), prot_pcm2.cpp
-  (the two entries of its table KOF 2002 and Matrimelee use; Samurai Shodown V Special's and KOF 2003's values are found at load), prot_kof2k2.cpp,
-  prot_pvc.cpp (KOF 2003's program order and the NEO-PVC's rules; its XOR bytes are not taken from it but found at load
+  sprite keys are not taken from them but found at load from the player's set), prot_sma.cpp (Garou's, and Metal Slug 3's program order and bank switch), prot_pcm2.cpp
+  (the two entries of its table KOF 2002 and Matrimelee use; Samurai Shodown V Special's, KOF 2003's and Metal Slug 5's values are found at load; and the
+  earlier chip's rule, neo_pcm2_snk_1999, for Metal Slug 4, its span found at load), prot_kof2k2.cpp,
+  prot_pvc.cpp (KOF 2003's and Metal Slug 5's program order and the NEO-PVC's rules; its XOR bytes are not taken from it but found at load
   from the player's set), prot_kof98.cpp and prot_mslugx.cpp (how Metal Slug X's protection chip answers: its
   behaviour only, written anew; the table it reads is in the player's own program); copyright-holders S. Smith, David Haywood, Fabio Priuli, Razoola, Mr.K (and
   iq_132, as the Neo Geo Launcher credits).
@@ -98,6 +99,12 @@ the licence's text is the one above, with its own copyright line, at the top of 
 to sound as the MiSTer core's YM2610 (jotego's jt10/jt49, GPL-3.0) does, found by comparing the two on the same
 register writes: the SSG's volume table and steps are jt49's (its compressed curve), and ADPCM-A goes from one step to
 the next over three samples, at jt10's level. Only those numbers are jt10's and jt49's; no code from them.
+
+## The PRO-CT0 security chip
+
+`machine/neogeo_cart.cpp`'s `Ct0Write` and `Ct0Byte` (Fatal Fury 2's and Super Sidekicks' cartridges) follow what the
+MiSTer NeoGeo core's `rtl/video/zmc2_dot.v` (by Kyuusaku, GPL-3.0) and its wiring in `neogeo.sv` do: the register the
+68000's writes load or shift and the bits its reads give. Written anew in C++, as behaviour; no code from the core.
 
 ## Country flags (MIT)
 

@@ -61,6 +61,7 @@ the in-game menu.
 
 | Game | Id |
 | --- | --- |
+| Andro Dunos | `androdun` |
 | Art of Fighting 3 | `aof3` |
 | Blazing Star | `blazstar` |
 | Breakers Revenge | `breakrev` |
@@ -70,16 +71,23 @@ the in-game menu.
 | Metal Slug | `mslug` |
 | Metal Slug 2 | `mslug2` |
 | Metal Slug X | `mslugx` |
+| Metal Slug 3 | `mslug3` |
+| Metal Slug 4 | `mslug4` |
+| Metal Slug 5 | `mslug5` |
 | Neo Drift Out: New Technology | `neodrift` |
 | Neo Turf Masters | `turfmast` |
 | Power Instinct Matrimelee | `matrim` |
+| Pulstar | `pulstar` |
 | Samurai Shodown II | `samsho2` |
 | Samurai Shodown V Special | `samsh5sp` |
 | Sengoku 3 | `sengoku3` |
 | Shock Troopers | `shocktro` |
 | Street Hoop | `strhoop` |
+| Super Sidekicks | `ssideki` |
 | Strikers 1945 Plus | `s1945p` |
+| Super Dodge Ball | `sdodgeb` |
 | The King of Fighters '94 | `kof94` |
+| The King of Fighters '94: Team Edit Edition | `kof94te` |
 | The King of Fighters '95 | `kof95` |
 | The King of Fighters '96 | `kof96` |
 | The King of Fighters '97 | `kof97` |
