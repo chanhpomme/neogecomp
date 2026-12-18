@@ -67,6 +67,95 @@ namespace {
         return static_cast<int16_t>(Rom(b, address) << 8 | Rom(b, address + 1));
     }
 
+    bool IsRom(uint32_t address) {
+        return (address >= 0x400 && address < 0x100000) || (address >= 0x200000 && address < 0x300000);
+    }
+
+    // ---- Hit boxes ----
+    // The collision test (01A9E8, an attacker A6 testing a record of its own, A0): +3 the kinds it can hit (bit 0 the
+    // players), from +0x12 its boxes, x, y, width and height from where the attacker is (+0x3C, +0x40: x, and y upwards
+    // from 0x1F0 its top), turned by +0x15's bits 0 and 1, a word of 0x8000 the end. What can be hit is in one of two
+    // lists (0x10E398, 0x10E56A; the byte at 0x10E396 says which is being tested against): from +0xD0 a long each, up to
+    // 64. A thing's own record is at its +0x50, its boxes from +0x12 the same way, from where it was (+0x44, +0x48: 01A90A)
+    constexpr uint32_t kTestAttackPc = 0x01A9E8;
+    constexpr uint32_t kTargetLists[2] = {0x10E398, 0x10E56A};
+
+    void PushAt(const Board &b, uint32_t object, int ox, int oy, int x, int y, int w, int h, HitBox::Kind kind,
+                std::vector<HitBox> &out) {
+        const uint8_t turned = Byte(b, object + 0x15);
+        if (turned & 1) {
+            x = -(x + w);
+        }
+        if (turned & 2) {
+            y = -(y + h);
+        }
+        const int left = ox + x, bottom = oy + y;
+        const HitBox made{static_cast<float>(left), static_cast<float>(0x1F0 - (bottom + h)), static_cast<float>(left + w),
+                          static_cast<float>(0x1F0 - bottom), kind, 2};
+        if (made.x1 > 0 && made.x0 < 320 && made.y1 > 0 && made.y0 < 224 && made.x1 > made.x0 && made.y1 > made.y0) {
+            out.push_back(made);
+        }
+    }
+    void PushList(const Board &b, uint32_t object, uint32_t record, int ox, int oy, HitBox::Kind kind, std::vector<HitBox> &out) {
+        for (uint32_t at = record + 0x12, n = 0; n < 16 && RomWord(b, at) != -0x8000; at += 8, n++) {
+            PushAt(b, object, ox, oy, RomWord(b, at), RomWord(b, at + 2), RomWord(b, at + 4), RomWord(b, at + 6), kind, out);
+        }
+    }
+    bool IsPlayers(const Board &b, uint32_t object);
+    void PushHurt(const Board &b, uint32_t object, std::vector<HitBox> &out) {
+        const uint32_t record = Long(b, object + 0x50);
+        if (IsRom(record)) {
+            PushList(b, object, record, SWord(b, object + 0x44), SWord(b, object + 0x48),
+                     IsPlayers(b, object) ? HitBox::Ship : HitBox::Body, out);
+        }
+    }
+
+    // The attacks tested in each of the last frames, where they were then, by the frame's number as the board counts it
+    // after it (one run again, by run-ahead or online, is tested anew)
+    struct Tested {
+        uint64_t frame = 0;
+        std::vector<HitBox> boxes;
+    } g_tested[4];
+    void NothingTested(const Board &b) {
+        Tested &t = g_tested[(b.frame + 1) % std::size(g_tested)];
+        t.frame = b.frame + 1;
+        t.boxes.clear();
+    }
+    bool TestAttack(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        const uint32_t record = c.a[0];
+        if (!IsRom(record)) {
+            return false;
+        }
+        PushList(b, c.a[6], record, SWord(b, c.a[6] + 0x3C), SWord(b, c.a[6] + 0x40),
+                 (Rom(b, record + 3) & 1) ? HitBox::Bullet : HitBox::Shot, g_tested[(b.frame + 1) % std::size(g_tested)].boxes);
+        return false;
+    }
+    void ReadBoxes(const Board &b, std::vector<HitBox> &out) {
+        if (!InStage(b)) {
+            return;
+        }
+        // (both lists: the one being made this frame and the one tested against; each thing once, at its place now)
+        std::vector<uint32_t> seen;
+        for (const uint32_t list : kTargetLists) {
+            for (uint32_t slot = 0; slot < 64; slot++) {
+                const uint32_t object = Long(b, list + 0xD0 + slot * 4);
+                if (object >> 16 == 0x10 && std::find(seen.begin(), seen.end(), object) == seen.end()) {
+                    seen.push_back(object);
+                    PushHurt(b, object, out);
+                }
+            }
+        }
+        const Tested &t = g_tested[b.frame % std::size(g_tested)];
+        if (t.frame == b.frame) {
+            out.insert(out.end(), t.boxes.begin(), t.boxes.end());
+        }
+    }
+    bool IsPlayers(const Board &b, uint32_t object) {
+        (void)b;
+        return object == kSoldier[0] || object == kSoldier[1];
+    }
+
     bool FirstMission(M68K &c) {
         Board &b = static_cast<Board &>(c.bus);
         const int want = runngun::TargetStage(b);
@@ -176,6 +265,7 @@ namespace {
                 AddHook(kFirstMissionPc, "first mission", FirstMission);
                 AddHook(kNewLifePc, "new life", NewLife);
                 AddHook(kHurtPc, "soldier hurt", Hurt);
+                AddHook(kTestAttackPc, "attack tested", TestAttack);
             }
         };
         f.stage = CurrentStage;
@@ -189,6 +279,8 @@ namespace {
         f.infiniteLives = InfiniteLives;
         f.infiniteBombs = InfiniteGrenades;
         f.infiniteTime = InfiniteTime;
+        f.boxes = ReadBoxes;
+        f.boxKinds = (1u << HitBox::Ship) | (1u << HitBox::Bullet) | (1u << HitBox::Body) | (1u << HitBox::Shot);
         f.score = Score;
         return f;
     }
@@ -206,6 +298,15 @@ const Game &ThisGame() {
             }
         };
         say("infinite_bombs", "Infinite grenades", "Grenades are refilled as they are used.");
+        say("hit_box_ship", "Player", "Where a soldier can be hit.");
+        say("hit_box_bullet", "Enemy attacks", "Enemy fire, blasts and blades, on the frames they can hit.");
+        say("hit_box_body", "Enemies", "Enemies and whatever else your shots can hit.");
+        say("hit_box_shot", "Player attacks", "Your shots, grenades, blasts and knife, as the game tests them.");
+        static const auto before = g.beforeFrame;
+        g.beforeFrame = [](Board &b, const std::vector<int> &values) {
+            NothingTested(b);
+            before(b, values);
+        };
         // (its sound program plays music for commands 20 to 30, as Metal Slug X's: to be checked)
         g.soundtrack = {Soundtrack::Driver::Nazca, 0x0084, 0, 0, 0x31, 0x06, 0};
         g.songs = GameSongs();
