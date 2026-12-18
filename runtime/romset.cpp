@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Tommy McLeroy. Part of neogecomp.
 #include "romset.h"
 #include "romset_source.h"
+#include "ips.h"
 
 #include "../machine/neogeo.h"
 
@@ -114,7 +115,31 @@ bool LoadSet(const std::string &where, const GameConfig &config, NeoGeo &board, 
         if (!source.Open(place)) {
             continue;
         }
-        source.OpenParents(place, where, parents);
+        // (a hack the player has as IPS patches, game.cfg's `patch_set`: its folder or zip is looked in beside the set's)
+        const std::string patchSet = value("patch_set");
+        source.OpenParents(place, where, patchSet.empty() ? parents : parents + " " + patchSet);
+        // game.cfg's `patch`: "romfile:romcrc=ipsfile:ipscrc" for each file the hack changes. A file the cartridge loads
+        // is changed as it is read (never written back)
+        std::string patchMissing;
+        const std::string patches = value("patch");
+        auto patched = [&](uint32_t romCrc, std::vector<uint8_t> &data) {
+            std::istringstream list(patches);
+            std::string one;
+            while (list >> one) {
+                const size_t eq = one.find('=');
+                std::string romName, ipsName;
+                uint32_t crc = 0, ipsCrc = 0;
+                if (eq == std::string::npos || !ParseFile(one.substr(0, eq), romName, crc) || !ParseFile(one.substr(eq + 1), ipsName, ipsCrc) || crc != romCrc) {
+                    continue;
+                }
+                std::vector<uint8_t> ips;
+                if (!source.FindAny(ipsCrc, ips) || !ApplyIps(data, ips)) {
+                    patchMissing = ipsName;
+                    return false;
+                }
+            }
+            return true;
+        };
         if (first.empty()) {
             first = missing;
         }
@@ -127,8 +152,8 @@ bool LoadSet(const std::string &where, const GameConfig &config, NeoGeo &board, 
         std::vector<uint8_t> data;
         for (int i = 0; i < layout->count && missing.empty(); i++) {
             const CartLoad &e = cart_loads[layout->first + i];
-            if (!source.FindAny(e.crc, data) || e.src + e.len > data.size()) {
-                missing = e.file;
+            if (!source.FindAny(e.crc, data) || !patched(e.crc, data) || e.src + e.len > data.size()) {
+                missing = patchMissing.empty() ? e.file : patchMissing;
                 break;
             }
             const uint8_t *d = data.data() + e.src;
@@ -174,8 +199,8 @@ bool LoadSet(const std::string &where, const GameConfig &config, NeoGeo &board, 
         auto one = [&](const char *key, std::vector<uint8_t> &into) {
             std::string name;
             uint32_t crc = 0;
-            if (!ParseFile(value(key), name, crc) || !source.FindAny(crc, into)) {
-                missing = name.empty() ? key : name;
+            if (!ParseFile(value(key), name, crc) || !source.FindAny(crc, into) || !patched(crc, into)) {
+                missing = !patchMissing.empty() ? patchMissing : name.empty() ? key : name;
                 return false;
             }
             return true;
@@ -227,7 +252,11 @@ bool LoadSet(const std::string &where, const GameConfig &config, NeoGeo &board, 
         return true;
     }
     missing = first.empty() ? missing : first;
+    const std::string patchSet = value("patch_set");
     error = missing.empty() ? "no " + set + " set in " + where : "the " + set + " set in " + where + " has no " + missing + " with the checksum expected" + ParentsNeeded(parents);
+    if (!patchSet.empty()) {
+        error += " (the hack's patch files go in a " + patchSet + ".zip, .7z or folder beside the set)";
+    }
     return false;
 }
 
