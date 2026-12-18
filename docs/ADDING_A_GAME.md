@@ -134,6 +134,26 @@ toolkit for every game (no game names or addresses there) and say so in the PR.
   `releases/romsets.xml` (`cmc`, `pcm`, `p_wait`, `rom_wait`). Write down which. Read them to learn the hardware; do
   not copy their code.
 
+## 1a. A mod of a game: a hack's patch the player has
+
+A hack of a game (`games/kof94te`, Matt Greer's Team Edit Edition of KOF '94, is the first) is a game of its own here, with its
+own `games/<id>/` folder, program and `mod_of = <the game>` in game.cfg (the launcher keeps it with that game, and adds
+`mod_author` and `mod_url`). Its patch is never in this repository: the player has it, as IPS files in a folder, `.zip` or
+`.7z` named `patch_set` beside the game's set, and the program applies them as the set is loaded (`runtime/ips.h`), each to
+the file it changes, so no patched file is ever made or kept. game.cfg:
+
+```
+rom_set = kof94                 the set the patch is made for (the cartridge loads as that set does)
+patch_set = kof94te             where the patch's files are looked for, beside the set
+patch = <file>:<crc>=<ips>:<crc> ...   each file the patch changes (its checksum in the set) = the patch file and its checksum
+rom_how = ...                   what the launcher tells the player about the patch's files
+```
+
+The patch's files are found by checksum, as the set's are, so a patch of another version is not taken for this one.
+Everything else is as for any game: find again the addresses the hack moved, check each feature, and run the core
+comparison on the patched set (`--dump-set` writes it). A hack's code may be timing-sensitive: check it with the
+cartridge's wait states first (`kof94te` does not run with KOF '94's `rom_wait`).
+
 ## 2. game.cfg
 
 Make `games/<id>/game.cfg` from the nearest game's. `<id>` is the set's name. Every key the others have:

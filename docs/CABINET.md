@@ -86,6 +86,7 @@ the in-game menu.
 | Strikers 1945 Plus | `s1945p` |
 | Super Dodge Ball | `sdodgeb` |
 | The King of Fighters '94 | `kof94` |
+| The King of Fighters '94: Team Edit Edition | `kof94te` |
 | The King of Fighters '95 | `kof95` |
 | The King of Fighters '96 | `kof96` |
 | The King of Fighters '97 | `kof97` |

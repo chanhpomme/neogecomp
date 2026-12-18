@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **The King of Fighters '94: Team Edit Edition** (`kof94te`), Matt Greer's hack of KOF '94 that adds custom teams, kept with KOF '94 in
+  the launcher, with the full training mode, hit boxes, replays and online play. You bring the hack's IPS patch files
+  (version 1.2.4, in a `kof94te` folder or zip beside your `kof94` set): they are applied as the set loads, and nothing of
+  the hack is shipped
 - **Pulstar** (`pulstar`), with the shoot-'em-up feature set: Start at stage (all nine, with Begin at the stage) and
   Straight to the boss, Hit boxes (the ship, enemy bullets, enemies and player shots), Cheats (invincibility, infinite
   ships and Full charge, the cannon's gauge filled), a custom soundtrack (its 18 songs) and online co-op
