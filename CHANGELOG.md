@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **Metal Slug X** (`mslugx`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
+  (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
+  Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op. Its
+  cartridge's protection chip is answered as the board's does, so the game's own program runs unchanged
+
 ## 0.3.0-beta.1
 
 Seven more games, thirty-two in all: The King of Fighters '99, 2000, 2001 and 2003 and The Last Blade with the full

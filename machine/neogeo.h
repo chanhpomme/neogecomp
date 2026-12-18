@@ -62,7 +62,7 @@ public:
     bool backupChanged = false;
 
     // A cartridge's protection or banking that is not the plain one (machine/neogeo_cart.cpp; none: plain)
-    enum class Cart : uint8_t { Plain, Sma, Kof98, Pvc };
+    enum class Cart : uint8_t { Plain, Sma, Kof98, Pvc, Mslugx };
     Cart cart = Cart::Plain;
     // (an SMA cartridge's: which game's chip it is, for its registers' places and its bank table, neogeo_cart.cpp)
     enum class Sma : uint8_t { Garou, Kof99, Kof2000 };
@@ -254,6 +254,11 @@ public:
         uint8_t ram[0x2000];
         uint16_t greenBlue, shadowRed, packed;
     } pvc{};
+    // Metal Slug X's protection chip (its PROGEOP board's PLD at 2FFFE0-2FFFEF, neogeo_cart.cpp; kept in a save state only
+    // with that cartridge): the command the game has written, and the chip's own count of the bits it has given
+    struct Mslugx {
+        uint16_t command, counter;
+    } mslugx{};
 
 private:
     std::vector<uint32_t> m_picture;
@@ -308,6 +313,7 @@ private:
     // (machine/neogeo_cart.cpp: SMA cartridges' reads and writes at 2xxxxx, KOF '98's writes; false: not theirs)
     bool CartRead(uint32_t address, uint16_t &value);
     bool CartWrite(uint32_t address, uint16_t value);
+    bool MslugxRead(uint32_t address, uint16_t &value);
     // (KOF '98's overlay put into the program's words at 000100, which translated code reads directly)
     void CartOverlay();
     // (the NEO-PVC at the reset: its RAM filled, its bank the first)
@@ -316,7 +322,7 @@ private:
 
 public:
     // (machine/neogeo_cart.cpp: decrypts a cartridge's ROMs at load: "" plain, "cmc42", "cmc50", "garou", "kof99", "kof2000", "kof98", "matrim", "kof2002",
-    // "samsh5sp", "kof2003";
+    // "samsh5sp", "kof2003", "mslugx" (no decryption: the protection chip Metal Slug X reads, answered by MslugxRead);
     // spriteCheck: game.cfg's sprite_check, the CRC-32 of a slice of the decrypted sprites by which the sprite key is
     // found; sampleCheck: its sample_check, two CRC-32s of the samples as heard, by which the NEO-PCM2's values are. False: not known, or no key found)
     bool Protect(const std::string &kind, const std::string &spriteCheck = "", const std::string &sampleCheck = "");

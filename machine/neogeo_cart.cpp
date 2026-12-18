@@ -543,6 +543,14 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         cart = Cart::Plain;
         return true;
     }
+    if (kind == "mslugx") {
+        // (Metal Slug X: a plain program, banked at 2FFFF0 as any, with a protection chip beside it: MslugxRead)
+        if (program.size() < 0x100000) {
+            return false;
+        }
+        cart = Cart::Mslugx;
+        return true;
+    }
     if (kind == "kof98" && program.size() >= 0x600000) {
         Kof98Decrypt68k(program);
         overlaidRom[0] = Pw(program, 0x100 / 2);
@@ -771,6 +779,9 @@ void NeoGeo::PvcWrite(uint32_t a, uint16_t value, bool high, bool low) {
 }
 
 bool NeoGeo::CartRead(uint32_t a, uint16_t &value) {
+    if (cart == Cart::Mslugx) {
+        return MslugxRead(a, value);
+    }
     if (cart == Cart::Pvc) {
         if (a < kPvcRam) {
             return false;
@@ -823,7 +834,51 @@ bool NeoGeo::CartRead(uint32_t a, uint16_t &value) {
     return false;
 }
 
+// Metal Slug X's protection (its PROGEOP board: an Altera EPM7128 PLD answering at 2FFFE0-2FFFEF, the bank at 2FFFF0 as
+// on any banked board). What it does is known from the game's checks and MAME's ng_mslugx_prot (its behaviour, not its
+// code): a write at 2FFFE0 begins a command, the words written at 2FFFE2 and 2FFFE4 are ORed into it, one at 2FFFEA
+// clears it and the chip's count. A read gives a bit of the game's own table at 0DEDD2 (bit 7-n&7 of byte n>>3, n 12
+// bits), the game testing that it is the one it looked up itself: command 1 the chip's count's bit, the count then
+// stepping on; command FFF (every check in play, ~160 of them) the bit for the game's own count at 10F00A, less one (the
+// game steps it before it asks, and moves it on at random besides: the chip learns it from the bus, as the game writes
+// it). The MiSTer core has no such chip: its Darksoft-pack program has the checks taken out. Without it the game stops
+// at its copy warning
+bool NeoGeo::MslugxRead(uint32_t a, uint16_t &value) {
+    if (a < 0x2FFFE0 || a >= 0x2FFFF0) {
+        return false;
+    }
+    const auto bit = [this](uint32_t n) -> uint16_t {
+        const uint32_t at = 0xDEDD2 + ((n >> 3) & 0xFFF);
+        return at < program.size() ? static_cast<uint16_t>((program[at] >> (~n & 7)) & 1) : 0;
+    };
+    value = 0;
+    if (sideRun) {
+        // (the check build's translated code on the side, beside the interpreter's run of the same instructions: the
+        // count steps only in the interpreter's, and the side run's block, which may have written 10F00A to its list
+        // alone, is not compared)
+        sideReadUnsure = true;
+    }
+    if (mslugx.command == 0x0001) {
+        value = bit(sideRun ? mslugx.counter : mslugx.counter++);
+    } else if (mslugx.command == 0x0FFF) {
+        value = bit(static_cast<uint32_t>(ram[0xF00A] << 8 | ram[0xF00B]) - 1u);
+    }
+    return true;
+}
+
 bool NeoGeo::CartWrite(uint32_t a, uint16_t value) {
+    if (cart == Cart::Mslugx) {
+        if (a < 0x2FFFE0 || a >= 0x2FFFF0) {
+            return false;
+        }
+            switch (a & 0xE) {
+        case 0x0: mslugx.command = 0; break;
+        case 0x2: case 0x4: mslugx.command |= value; break;
+        case 0xA: mslugx.command = 0; mslugx.counter = 0; break;
+        default: break;
+        }
+        return true;
+    }
     if (cart == Cart::Pvc) {
         PvcWrite(a, value, true, true);
         return true;

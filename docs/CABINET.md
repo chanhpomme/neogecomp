@@ -69,6 +69,7 @@ the in-game menu.
 | Magical Drop III | `magdrop3` |
 | Metal Slug | `mslug` |
 | Metal Slug 2 | `mslug2` |
+| Metal Slug X | `mslugx` |
 | Neo Drift Out: New Technology | `neodrift` |
 | Neo Turf Masters | `turfmast` |
 | Power Instinct Matrimelee | `matrim` |

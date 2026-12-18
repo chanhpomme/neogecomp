@@ -72,7 +72,16 @@ Fight runs from power-on against the core:
 | Magical Drop III | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 4,632 of 6,000 frames' work RAM the same, none differing for more than 9 frames in a row (below) |
 | Twinkle Star Sprites | 6,000 frames | in step to the end, every picture compared the same (30): 5,947 of 5,992 frames' work RAM the same, none differing for more than 3 frames in a row |
 | Metal Slug 2 | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 5,888 of 5,992 frames' work RAM the same, none differing for more than 1 frame in a row |
+| Metal Slug X | 6,000 frames | every picture compared the same (30); in step to frame 3,731 (3,435 of 3,723 frames' work RAM the same, none differing for more than 3 frames in a row, outside the 68000's stack, the register saves at 101000-10109F and the protection's counters at 10F00A-10F00D), then parted (below). The core has no Metal Slug X chip: the simulator was given one with the port's rules |
 | Blazing Star | 5,000 frames | in step to the end, every picture compared the same (25): outside the 68000's stack, 4,890 of 4,992 frames' work RAM the same, none differing for more than 5 frames in a row |
+
+Metal Slug X runs its protection on the time a frame leaves spare: its wait for the next frame steps a counter
+(10F00C) once a pass and adds the raster line read then into another (10F00A), and the checks in the game's code run
+only as the first carries over. The port finishes some frames' work about one pass (some 60 cycles) sooner than the
+core, so from frame 307 its counters differ, its checks fall in other frames, and in the slowdown of an explosion
+(frame 3,732) it takes a step two frames later than the core; from there the work RAM parts (the pictures compared
+still the same). This is the 68000's timing within a frame, the same that leaves the hiccups below, made visible by
+the game; it is open.
 
 "In step" means the two runs never part: the same random numbers, the same fight, the same rounds, from power-on to
 the end of the run. Nothing builds up and nothing drifts.
