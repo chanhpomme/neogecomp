@@ -22,9 +22,14 @@ for g in $GAMES; do
     [ -z "$ONLINE_ONLY$CUT_ONLY" ] || break
     [ -x $BUILDS/$g/$g ] || { echo "$g: not built"; continue; }
     out=work/$g/match
+    # (Super Dodge Ball only takes Start on its title screens, and a match lasts several thousand frames: Start pressed all the way
+    # from the first title on, both players, then their characters picked)
+    start=$START
+    [ $g != sdodgeb ] || start=$(awk 'BEGIN { for (f = 1900; f < 4300; f += 97) printf " --system %d:5:0x10 --system %d:5:0x20", f, f + 40
+        for (f = 4300; f < 5200; f += 60) printf " --press %d:5:0x10 --press %d:5:0x10:2", f, f + 20 }')
     rm -rf $out
     mkdir -p $out
-    NEOGECOMP_HIDDEN_WINDOW=1 NEOGECOMP_REPORT_STATE=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames $FRAMES $START $MOVES > $out/record.log 2>&1 || true
+    NEOGECOMP_HIDDEN_WINDOW=1 NEOGECOMP_REPORT_STATE=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames $FRAMES $start $MOVES > $out/record.log 2>&1 || true
     file=$(ls $out/replays/*.ngr 2>/dev/null | head -1)
     if [ -z "$file" ]; then
         echo "$g: FAIL: no match kept ($(grep '^replay:' $out/record.log | tr '\n' ' ')) ($out/record.log)"; fail=1; continue
@@ -58,16 +63,19 @@ if [ -n "$CUT" ]; then
         out=work/$g/match-cut
         rm -rf $out
         mkdir -p $out
-        play=$(awk -v n=$CUT_FRAMES -v pl=$PLAYERS 'BEGIN { srand(7)
+        first=4100
+        [ $g != sdodgeb ] || first=1900 # (its first title screen: see above)
+        play=$(awk -v n=$CUT_FRAMES -v pl=$PLAYERS -v first=$first 'BEGIN { srand(7)
             for (p = 1; p <= pl; p++) { f = 4200 + 100 * p; while (f < n) { k = 2 + int(rand() * 8); printf " --press %d:%d:%d:%d", f, k, 2 ^ int(rand() * 8), p; f += k + 1 + int(rand() * 3) } }
-            for (f = 4100; f < n; f += 300) { printf " --system %d:5:0x10", f; if (pl == 2) printf " --system %d:5:0x20", f + 20 } }')
+            for (f = first; f < n; f += 300) { printf " --system %d:5:0x10", f; if (pl == 2) printf " --system %d:5:0x20", f + 20 } }')
         NEOGECOMP_TEST_KO=$ko NEOGECOMP_HIDDEN_WINDOW=1 $BUILDS/$g/$g --roms "$ROMS" --saves $out --mute --frames $CUT_FRAMES $play > $out/record.log 2>&1 || true
         kept=$(grep -c '^replay: kept' $out/record.log || true)
         rounds=$(grep '^replay: kept' $out/record.log | sed 's/.*, \([0-9]*\) rounds,.*/\1/' | tr '\n' ' ')
         over=$(for r in $rounds; do [ $r -le $most ] || echo $r; done)
+        # (Super Dodge Ball is a sports game: NEOGECOMP_TEST_KO does nothing there, whoever wins is made-up play's doing)
         # (1P: matches player 1 won, each followed by the next opponent's: the cut that waits on no continue)
         won=$(grep '^replay: kept' $out/record.log | grep -c 'P1 won' || true)
-        if [ $kept -lt 3 ] || [ -n "$over" ] || { [ $PLAYERS = 1 ] && [ $won -lt 2 ]; }; then
+        if [ $kept -lt 3 ] || [ -n "$over" ] || { [ $PLAYERS = 1 ] && [ $won -lt 2 ] && [ $g != sdodgeb ]; }; then
             echo "$g cut: FAIL: $kept kept, $won won by player 1, rounds: $rounds(at most $most each) ($out/record.log)"; fail=1; continue
         fi
         file=$(ls $out/replays/*.ngr | sed -n 2p)
