@@ -3,8 +3,9 @@
 ## Unreleased
 
 - **Super Dodge Ball** (`sdodgeb`, Kunio no Nekketsu Toukyuu Densetsu), with the arcade sports features: Start at court
-  (seven courts, with Begin at the stage), infinite time, life and POW always full, scoring readouts (each team's life,
-  the POW gauges and the clock), match replays (Coin takes over either team, the computer's too) and online play
+  (seven courts, with Begin at the stage), infinite time, life and POW always full, hit boxes (where the game measures
+  each fighter from, and the ball's reach on the floor), scoring readouts (each team's life, the POW gauges and the
+  clock), match replays (Coin takes over either team, the computer's too) and online play
 - **Metal Slug X** (`mslugx`), with start at mission and start in the mission at its checkpoints or boss, hit boxes
   (every test the game makes), the cheats (invincibility, first weapon, infinite ammo, grenades and cannon shells, the
   Slug's armour, lives and time, call the Slug with D), score attack, a custom soundtrack and online co-op. Its
