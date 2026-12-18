@@ -83,6 +83,7 @@ the in-game menu.
 | Shock Troopers | `shocktro` |
 | Street Hoop | `strhoop` |
 | Strikers 1945 Plus | `s1945p` |
+| Super Dodge Ball | `sdodgeb` |
 | The King of Fighters '94 | `kof94` |
 | The King of Fighters '95 | `kof95` |
 | The King of Fighters '96 | `kof96` |
