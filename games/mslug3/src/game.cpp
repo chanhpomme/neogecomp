@@ -1,14 +1,212 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Tommy McLeroy. Part of neogecomp.
-// Metal Slug 3: its addresses (all of them here, none in the toolkit).
-#include "../../../runtime/arcade.h"
+// Metal Slug 3: its addresses (all of them here, none in the toolkit), filled into runngun::Facts (runtime/runngun.h).
+// The engine is Metal Slug X's (games/mslugx) with its work RAM laid out anew: the same objects (0xB0 bytes each), a5 at
+// 108000, the same developers' switches at 10F000. Each address was found from the game's own code and RAM as it runs.
+#include "../../../runtime/native68k.h"
+#include "../../../runtime/runngun.h"
 #include "songs.h"
+
+#include <algorithm>
+#include <iterator>
 
 namespace neogecomp {
 
+namespace {
+    using runngun::Byte;
+    using runngun::Long;
+    using runngun::SetByte;
+    using runngun::SetWord;
+    using runngun::SWord;
+    using runngun::Word;
+
+    // The mission (a byte, 0-4: Missions 1 to 4 and the Final Mission; 0ED9F4 sets it from D0) and the clock (BCD)
+    constexpr uint32_t kMission = 0x10ED7A, kClock = 0x10ED78, kScore1 = 0x10ED18;
+    // The mission's object (0ED56C its routine while the mission is played: the clock runs there; 0ED452 the banner)
+    constexpr uint32_t kMissionObject = 0x10039C, kPlaying = 0x0ED56C;
+    constexpr uint32_t kBiosMode = 0x10FDAF, kBiosPlayer1 = 0x10FDB6, kBiosPlayer2 = 0x10FDB7;
+    // Each player's state (lives at +0x7F), soldier (+0x80 its arms, below) and arms (+3 the weapon, +5 grenades, +0xA
+    // shots, FFFF the pistol's; 0216E6 gives a new life the pistol and ten grenades)
+    constexpr uint32_t kStatus[2] = {0x10023C, 0x1002EC}, kSoldier[2] = {0x1004FC, 0x1005AC}, kArms[2] = {0x10EAF0, 0x10EAFE};
+    constexpr int kMissions = 5, kFullClock = 0x60, kFullGrenades = 10, kFullLives = 2;
+
+    // 0ECEBE: a new game's first mission is about to be set from D0 (moveq #0 before it)
+    constexpr uint32_t kFirstMissionPc = 0x0ECEBE;
+    // 021728: a soldier coming in has been given what a life begins with (A4 his arms, A0 the soldier)
+    constexpr uint32_t kNewLifePc = 0x021728;
+    // The weapons, 10 bytes each by number (021C2E, as 021D68 gives one picked up): +1 its kind, +2 a byte the arms keep,
+    // +4 the shots it comes with
+    constexpr uint32_t kWeaponTable = 0x021C2E;
+    // The weapons a player may begin with, by the game's numbers (Facts::weapons in the same order: 2-6 Metal Slug 2's
+    // five, 12-15 Metal Slug X's four, 16 this game's Thunder Cloud (seen fired: a cloud above that strikes ahead); 7-11 the
+    // first five again, 0 and 1 the pistols; 17 a dark cloud that strikes the soldier himself, not offered)
+    constexpr int kWeaponNumbers[] = {2, 3, 4, 5, 6, 12, 13, 14, 15, 16};
+    // 026040: a soldier touched by an attack is hurt unless the developers' switch (10F000 bit 7) says not (02605E)
+    constexpr uint32_t kHurtPc = 0x026040, kNotHurtPc = 0x02605E;
+
+    bool Playing(const Board &b, int side) {
+        return Byte(b, side ? kBiosPlayer2 : kBiosPlayer1) == 1;
+    }
+    bool InGame(const Board &b) {
+        const uint8_t one = Byte(b, kBiosPlayer1), two = Byte(b, kBiosPlayer2);
+        return b.l.cartVectors && b.frame >= 1000 && Byte(b, kBiosMode) == 2 && (one == 1 || one == 2 || two == 1 || two == 2);
+    }
+    bool InStage(const Board &b) {
+        return InGame(b) && Byte(b, kMission) < kMissions && Long(b, kMissionObject) == kPlaying;
+    }
+    int CurrentStage(const Board &b) {
+        return InStage(b) ? Byte(b, kMission) : -1;
+    }
+
+    // A byte of the cartridge as the 68000 sees it now (the banks at 200000)
+    uint8_t Rom(const Board &b, uint32_t address) {
+        const size_t at = address >= 0x200000 && address < 0x300000 ? b.l.bankBase + (address & 0xFFFFF) : address;
+        return address < 0x100000 || (address >= 0x200000 && address < 0x300000) ? (at < b.program.size() ? b.program[at] : 0xFF) : 0xFF;
+    }
+    int RomWord(const Board &b, uint32_t address) {
+        return static_cast<int16_t>(Rom(b, address) << 8 | Rom(b, address + 1));
+    }
+
+    bool FirstMission(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        const int want = runngun::TargetStage(b);
+        if (want >= 0 && want < kMissions && Byte(b, kBiosMode) == 2) {
+            c.d[0] = (c.d[0] & 0xFFFF0000u) | static_cast<uint32_t>(want);
+        }
+        return false;
+    }
+
+    // ---- Loadout ----
+    // As 021D68 gives a weapon picked up, without its sound
+    void GiveWeapon(Board &b, int side, int weapon) {
+        const uint32_t arms = kArms[side], entry = kWeaponTable + static_cast<uint32_t>(weapon) * 10;
+        SetByte(b, arms + 3, static_cast<uint8_t>(weapon));
+        SetByte(b, arms + 2, Rom(b, entry + 2));
+        SetByte(b, arms + 1, 0);
+        SetWord(b, arms + 0xA, static_cast<uint16_t>(RomWord(b, entry + 4)));
+        SetByte(b, kSoldier[side] + 0x94, 0);
+    }
+    bool NewLife(M68K &c) {
+        Board &b = static_cast<Board &>(c.bus);
+        const int pick = runngun::StartWeapon(b);
+        const int side = c.a[0] == kSoldier[1] ? 1 : c.a[0] == kSoldier[0] ? 0 : -1;
+        if (pick >= 0 && pick < static_cast<int>(std::size(kWeaponNumbers)) && Byte(b, kBiosMode) == 2 && side >= 0) {
+            GiveWeapon(b, side, kWeaponNumbers[pick]);
+        }
+        return false;
+    }
+    void InfiniteAmmo(Board &b) {
+        if (!InStage(b)) {
+            return;
+        }
+        for (int side = 0; side < 2; side++) {
+            const int weapon = Byte(b, kArms[side] + 3);
+            const uint32_t shots = kArms[side] + 0xA;
+            if (!Playing(b, side) || weapon < 2 || weapon > 16 || Word(b, shots) == 0xFFFF) {
+                continue;
+            }
+            const int full = RomWord(b, kWeaponTable + static_cast<uint32_t>(weapon) * 10 + 4);
+            if (full > 0 && SWord(b, shots) < full) {
+                SetWord(b, shots, static_cast<uint16_t>(full));
+            }
+        }
+    }
+
+    // ---- Cheats ----
+    bool Hurt(M68K &c) {
+        if (!runngun::Protected(static_cast<Board &>(c.bus))) {
+            return false;
+        }
+        c.pc = kNotHurtPc;
+        return true;
+    }
+    void Invincible(Board &, bool) {
+        // (the hook at kHurtPc reads runngun::Protected each time: nothing kept in RAM)
+    }
+    void InfiniteLives(Board &b) {
+        for (int side = 0; side < 2; side++) {
+            if (InStage(b) && Playing(b, side) && Byte(b, kStatus[side] + 0x7F) < kFullLives) {
+                SetByte(b, kStatus[side] + 0x7F, kFullLives);
+            }
+        }
+    }
+    void InfiniteGrenades(Board &b) {
+        if (!InStage(b)) {
+            return;
+        }
+        for (int side = 0; side < 2; side++) {
+            if (Playing(b, side) && Byte(b, kArms[side] + 5) < kFullGrenades) {
+                SetByte(b, kArms[side] + 5, kFullGrenades);
+            }
+        }
+    }
+    void InfiniteTime(Board &b) {
+        if (InStage(b) && Byte(b, kClock) > 0 && Byte(b, kClock) < kFullClock) {
+            SetByte(b, kClock, kFullClock);
+        }
+    }
+
+    // From power-on to a mission's beginning, or (stage -1, Score attack) to player 1's game begun: a coin and Start at
+    // the title, then A through the soldier select
+    int UnseenTo(Board &b, int stage, bool /*toBoss*/) {
+        if (b.frame >= 4000 || (stage < 0 ? b.frame >= 1100 && InGame(b) : InStage(b))) {
+            return -1;
+        }
+        if (b.frame < 1100) {
+            return 0;
+        }
+        const uint64_t t = (b.frame - 1100) % 60;
+        if (!InGame(b)) {
+            return t < 4 && (b.dips & 0x40u) && (stage >= 0 || b.frame < 1160) ? kUnseenCoin : t >= 30 && t < 34 ? kUnseenStart : 0;
+        }
+        return t % 30 < 4 ? static_cast<int>(kInButton1) : 0;
+    }
+
+    uint32_t Score(const Board &b) {
+        return InGame(b) ? runngun::FromBcd(Long(b, kScore1)) : 0;
+    }
+
+    runngun::Facts Facts() {
+        runngun::Facts f;
+        f.stages = {"Mission 1", "Mission 2", "Mission 3", "Mission 4", "Final Mission"};
+        f.start = [](Board &) {
+            static bool added = false;
+            if (!added) {
+                added = true;
+                AddHook(kFirstMissionPc, "first mission", FirstMission);
+                AddHook(kNewLifePc, "new life", NewLife);
+                AddHook(kHurtPc, "soldier hurt", Hurt);
+            }
+        };
+        f.stage = CurrentStage;
+        f.inStage = InStage;
+        f.inGame = InGame;
+        f.unseenTo = UnseenTo;
+        f.weapons = {"Shotgun", "Rocket Launcher", "Flame Shot", "Heavy Machine Gun", "Laser Gun", "Enemy Chaser",
+                     "Iron Lizard", "Drop Shot", "Super Grenade", "Thunder Cloud"};
+        f.infiniteAmmo = InfiniteAmmo;
+        f.invincible = Invincible;
+        f.infiniteLives = InfiniteLives;
+        f.infiniteBombs = InfiniteGrenades;
+        f.infiniteTime = InfiniteTime;
+        f.score = Score;
+        return f;
+    }
+} // namespace
+
 const Game &ThisGame() {
     static const Game game = [] {
-        Game g = arcade::PlainGame();
+        Game g = runngun::MakeGame(Facts());
+        const auto say = [&g](const char *name, const char *title, const char *description) {
+            for (recomp::FeatureInfo &info : g.features) {
+                if (info.name == name) {
+                    info.title = title;
+                    info.description = description;
+                }
+            }
+        };
+        say("infinite_bombs", "Infinite grenades", "Grenades are refilled as they are used.");
+        // (its sound program plays music for commands 20 to 30, as Metal Slug X's: to be checked)
         g.soundtrack = {Soundtrack::Driver::Nazca, 0x0084, 0, 0, 0x31, 0x06, 0};
         g.songs = GameSongs();
         return g;
