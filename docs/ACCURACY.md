@@ -73,6 +73,7 @@ Fight runs from power-on against the core:
 | Twinkle Star Sprites | 6,000 frames | in step to the end, every picture compared the same (30): 5,947 of 5,992 frames' work RAM the same, none differing for more than 3 frames in a row |
 | Metal Slug 2 | 6,000 frames | in step to the end, every picture compared the same (30): outside the 68000's stack, 5,888 of 5,992 frames' work RAM the same, none differing for more than 1 frame in a row |
 | Metal Slug X | 6,000 frames | every picture compared the same (30); in step to frame 3,731 (3,435 of 3,723 frames' work RAM the same, none differing for more than 3 frames in a row, outside the 68000's stack, the register saves at 101000-10109F and the protection's counters at 10F00A-10F00D), then parted (below). The core has no Metal Slug X chip: the simulator was given one with the port's rules |
+| Super Dodge Ball | 4,000 frames | in step to the end (3,987 of 4,000 frames' work RAM the same, none differing for more than a few frames in a row, outside the BIOS's variables from 10F000 up); the pictures were not compared |
 | Blazing Star | 5,000 frames | in step to the end, every picture compared the same (25): outside the 68000's stack, 4,890 of 4,992 frames' work RAM the same, none differing for more than 5 frames in a row |
 
 Metal Slug X runs its protection on the time a frame leaves spare: its wait for the next frame steps a counter
