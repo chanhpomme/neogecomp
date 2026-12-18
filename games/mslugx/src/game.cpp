@@ -78,6 +78,115 @@ namespace {
         return static_cast<int16_t>(Rom(b, address) << 8 | Rom(b, address + 1));
     }
 
+    bool IsRom(uint32_t address) {
+        return (address >= 0x400 && address < 0x100000) || (address >= 0x200000 && address < 0x300000);
+    }
+
+    // ---- Hit boxes ----
+    // The collision test (0049E8, an attacker A6 testing a box of its own, A0): the box is x, y, width, height from where the
+    // object is (+0x3C, +0x40: the picture's x, and y upwards from 0x1F0 its top), turned by +0x15's bits 0 and 1; +0xA a
+    // list of the kinds it can hit (a long each, its high word the kind: 0 the players, else all else; negative the end).
+    // What can be hit is in one of two tables (0x1063E4, 0x106596; the byte at 0x1063E2 says which is being tested
+    // against, 0046F4 swaps them each frame): up to 64 things, a long each from +0, their number at +0x100, then masks of
+    // the slots by column, row and kind (004C24 puts a thing in from its hurt boxes). A thing's hurt boxes are a list at
+    // +0x50: from +2 8 bytes each as the attack's, a word of 0x8000 the end
+    constexpr uint32_t kTestAttackPc = 0x0049E8;
+    // An item is taken when its box (A0, x, y, width and height from where it is, never turned) meets a soldier's (the same
+    // as where the soldier is hit, kept at 0x10C5EC): 08C0CC, past the item's own reasons not to (08C0E6)
+    constexpr uint32_t kTestPickupPc = 0x08C0E6;
+    constexpr uint32_t kTargetTables[2] = {0x1063E4, 0x106596};
+
+    void PushAt(const Board &b, uint32_t object, int x, int y, int w, int h, HitBox::Kind kind, std::vector<HitBox> &out) {
+        const uint8_t turned = Byte(b, object + 0x15);
+        if (turned & 1) {
+            x = -(x + w);
+        }
+        if (turned & 2) {
+            y = -(y + h);
+        }
+        const int left = SWord(b, object + 0x3C) + x, bottom = SWord(b, object + 0x40) + y;
+        const HitBox made{static_cast<float>(left), static_cast<float>(0x1F0 - (bottom + h)), static_cast<float>(left + w),
+                          static_cast<float>(0x1F0 - bottom), kind, 2};
+        if (made.x1 > 0 && made.x0 < 320 && made.y1 > 0 && made.y0 < 224 && made.x1 > made.x0 && made.y1 > made.y0) {
+            out.push_back(made);
+        }
+    }
+    void PushHurt(const Board &b, uint32_t object, std::vector<HitBox> &out) {
+        const uint32_t list = Long(b, object + 0x50);
+        if (!IsRom(list)) {
+            return;
+        }
+        // (a soldier, or the vehicle one rides, is the player's: its address's low word kept for the rider)
+        const auto low = static_cast<uint16_t>(object);
+        const bool player = object == kSoldier[0] || object == kSoldier[1] || (low && (Word(b, kVehicle[0]) == low || Word(b, kVehicle[1]) == low));
+        const HitBox::Kind kind = player ? HitBox::Ship : HitBox::Body;
+        for (uint32_t at = list + 2, n = 0; n < 16 && RomWord(b, at) != -0x8000; at += 8, n++) {
+            PushAt(b, object, RomWord(b, at), RomWord(b, at + 2), RomWord(b, at + 4), RomWord(b, at + 6), kind, out);
+        }
+    }
+
+    // The attacks tested in each of the last frames, where they were then, by the frame's number as the board counts it
+    // after it (one run again, by run-ahead or online, is tested anew)
+    struct Tested {
+        uint64_t frame = 0;
+        std::vector<HitBox> boxes;
+    } g_tested[4];
+    void NothingTested(const Board &b) {
+        Tested &t = g_tested[(b.frame + 1) % std::size(g_tested)];
+        t.frame = b.frame + 1;
+        t.boxes.clear();
+    }
+    bool TestAttack(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        const uint32_t box = c.a[0];
+        if (!IsRom(box)) {
+            return false;
+        }
+        bool players = false;
+        for (uint32_t at = box + 0xA, n = 0; n < 8 && RomWord(b, at) >= 0; at += 4, n++) {
+            players |= RomWord(b, at) == 0;
+        }
+        PushAt(b, c.a[6], RomWord(b, box), RomWord(b, box + 2), RomWord(b, box + 4), RomWord(b, box + 6),
+               players ? HitBox::Bullet : HitBox::Shot, g_tested[(b.frame + 1) % std::size(g_tested)].boxes);
+        return false;
+    }
+    bool TestPickup(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        const uint32_t box = c.a[0];
+        if (IsRom(box)) {
+            std::vector<HitBox> &into = g_tested[(b.frame + 1) % std::size(g_tested)].boxes;
+            const int x = RomWord(b, box), y = RomWord(b, box + 2), w = RomWord(b, box + 4), h = RomWord(b, box + 6);
+            const int left = SWord(b, c.a[6] + 0x3C) + x, bottom = SWord(b, c.a[6] + 0x40) + y;
+            const HitBox made{static_cast<float>(left), static_cast<float>(0x1F0 - (bottom + h)), static_cast<float>(left + w),
+                              static_cast<float>(0x1F0 - bottom), HitBox::Pickup, 2};
+            if (made.x1 > 0 && made.x0 < 320 && made.y1 > 0 && made.y0 < 224) {
+                into.push_back(made);
+            }
+        }
+        return false;
+    }
+    void ReadBoxes(const Board &b, std::vector<HitBox> &out) {
+        if (!InStage(b)) {
+            return;
+        }
+        // (both tables: the one being made this frame and the one tested against; each thing once, at its place now)
+        std::vector<uint32_t> seen;
+        for (const uint32_t table : kTargetTables) {
+            const int count = std::min<int>(Word(b, table + 0x100), 64);
+            for (int slot = 0; slot < count; slot++) {
+                const uint32_t object = Long(b, table + static_cast<uint32_t>(slot) * 4);
+                if (object >> 16 == 0x10 && std::find(seen.begin(), seen.end(), object) == seen.end()) {
+                    seen.push_back(object);
+                    PushHurt(b, object, out);
+                }
+            }
+        }
+        const Tested &t = g_tested[b.frame % std::size(g_tested)];
+        if (t.frame == b.frame) {
+            out.insert(out.end(), t.boxes.begin(), t.boxes.end());
+        }
+    }
+
     bool FirstMission(M68K &c) {
         Board &b = static_cast<Board &>(c.bus);
         const int want = runngun::TargetStage(b);
@@ -204,6 +313,8 @@ namespace {
                 added = true;
                 AddHook(kFirstMissionPc, "first mission", FirstMission);
                 AddHook(kNewLifePc, "new life", NewLife);
+                AddHook(kTestAttackPc, "attack tested", TestAttack);
+                AddHook(kTestPickupPc, "item tested", TestPickup);
             }
         };
         f.stage = CurrentStage;
@@ -218,6 +329,9 @@ namespace {
         f.infiniteLives = InfiniteLives;
         f.infiniteBombs = InfiniteGrenades;
         f.infiniteTime = InfiniteTime;
+        f.boxes = ReadBoxes;
+        f.boxKinds = (1u << HitBox::Ship) | (1u << HitBox::Bullet) | (1u << HitBox::Body) | (1u << HitBox::Shot) |
+                     (1u << HitBox::Pickup);
         f.score = Score;
         return f;
     }
@@ -236,6 +350,16 @@ const Game &ThisGame() {
         };
         say("infinite_health", "Infinite vehicle armour", "No vehicle breaks down: its armour is full again after every hit.");
         say("infinite_bombs", "Infinite grenades", "Grenades, and a vehicle's cannon shells, are refilled as they are used.");
+        say("hit_box_ship", "Player", "Where a soldier, and a vehicle, can be hit.");
+        say("hit_box_bullet", "Enemy attacks", "Enemy fire, blasts and blades, on the frames they can hit.");
+        say("hit_box_body", "Enemies", "Enemies and whatever else your shots can hit.");
+        say("hit_box_shot", "Player attacks", "Your shots, grenades, blasts and knife, as the game tests them.");
+        say("hit_box_pickup", "Pickups", "Where an item is taken: it meets the soldier's box.");
+        static const auto before = g.beforeFrame;
+        g.beforeFrame = [](Board &b, const std::vector<int> &values) {
+            NothingTested(b);
+            before(b, values);
+        };
         return g;
     }();
     return game;
