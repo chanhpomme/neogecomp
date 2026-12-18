@@ -702,8 +702,8 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
     }
     if (kind == "mslug5") {
         // Metal Slug 5 (MAME src/devices/bus/neogeo/pvc.cpp): the NEO-PVC's program, the NEO-PCM2's samples (their values
-        // found here), and the CMC50's sprites and Z80 program, its fix tiles banked as Garou's (MAME's
-        // fixed_layer_bank_type 1, the core's cmc 1)
+        // found here), and the CMC50's sprites and Z80 program. Its fix tiles are not banked: the core's romsets.xml names
+        // no cmc for the set, and with Garou's banking (MAME's) 6,000 frames of play are pictured alike)
         if (program.size() < 0x800000 || sprites.size() != 0x4000000 || adpcmA.size() < 0x1000000 || m1.size() < 0x10000) {
             return false;
         }
@@ -720,7 +720,7 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         }
         CmcGfxDecrypt(kCmc50, sprites, key);
         CmcFixFromSprites(sprites, fix, 0x80000);
-        video.fixBankType = 1;
+        video.fixBankType = 0;
         Cmc50M1Decrypt(m1);
         cart = Cart::Pvc;
         PvcReset();
