@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **Rage of the Dragons** (`rotd`), with the full training mode (you choose both fighters of both pairs), hit boxes
+  (projectiles and the partner's too), the frame meter, replays, a custom soundtrack (its songs by name) and online play
+  with spectating. Its CMC50 (sprites and sound program) and NEO-PCM2 (samples) are undone at load from the player's set
 - **SNK vs. Capcom: SVC Chaos** (`svc`), with the full training mode, hit boxes (projectiles and throws too), the frame
   meter, replays, a custom soundtrack (its 32 songs) and online play with spectating. Its NEO-PVC (program), CMC50
   (sprites and sound program) and NEO-PCM2 (samples) are undone at load from the player's set

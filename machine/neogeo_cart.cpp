@@ -710,17 +710,20 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         cart = Cart::Plain;
         return true;
     }
-    if (kind == "mslug4") {
+    if (kind == "mslug4" || kind == "rotd") {
         // Metal Slug 4 (MAME's mslug4): a plain program; SNK's CMC50 (sprites and the Z80's program encrypted, the fix
         // tiles the sprites' last 512 KB, banked a line at a time as Garou's: the core's romsets.xml cmc 1, MAME's
-        // fixed_layer_bank_type 1) and the NEO-PCM2 of 1999 (the samples' halves changed over: Pcm2SnkSolve)
+        // fixed_layer_bank_type 1) and the NEO-PCM2 of 1999 (the samples' halves changed over: Pcm2SnkSolve).
+        // Rage of the Dragons (MAME's rotd) is the same but for its fix tiles: the sprites' last 128 KB, not banked (the
+        // core's romsets.xml names no cmc)
+        const bool rotd = kind == "rotd";
         const int key = CmcSolveKey(kCmc50, sprites, check, checkFromEnd);
         if (key < 0 || m1.size() < 0x10000 || !Pcm2SnkSolve(adpcmA, static_cast<uint32_t>(std::strtoul(sampleCheck.c_str(), nullptr, 16)))) {
             return false;
         }
         CmcGfxDecrypt(kCmc50, sprites, key);
-        CmcFixFromSprites(sprites, fix, 0x80000);
-        video.fixBankType = 1;
+        CmcFixFromSprites(sprites, fix, rotd ? 0x20000 : 0x80000);
+        video.fixBankType = rotd ? 0 : 1;
         Cmc50M1Decrypt(m1);
         cart = Cart::Plain;
         return true;

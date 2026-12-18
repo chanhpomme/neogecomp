@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the forty-five games](docs/screenshots/titles.png)
+![The title screens of the forty-six games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All forty-five games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All forty-six games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in the Metal Slugs), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -54,6 +54,7 @@ more.
 | **The King of Fighters 2002** | 2002 | Eolith, Playmore | `kof2002` |
 | **The King of Fighters 2003** | 2003 | SNK Playmore | `kof2003` |
 | **SNK vs. Capcom: SVC Chaos** | 2003 | Playmore, Capcom | `svc` |
+| **Rage of the Dragons** | 2002 | Evoga, Noise Factory, Playmore | `rotd` |
 | **The Last Blade** | 1997 | SNK | `lastblad` |
 | **The Last Blade 2** | 1998 | SNK | `lastbld2` |
 | **Garou: Mark of the Wolves** | 1999 | SNK | `garou` |
@@ -204,7 +205,7 @@ While playing, Esc or `F1` opens the in-game menu (on a gamepad: Start and Selec
   beside it: the MVS board's own ROMs (its BIOS `sp-s2.sp1`, `sfix.sfix`, `sm1.sm1` and `000-lo.lo`), which every game
   runs on, as the real board does. Dump them from your own cartridges and board. The launcher checks every file and
   says which is missing or different.
-- Some cartridges are encrypted or protected (Garou, KOF '98, KOF '99, KOF 2000, KOF 2001, KOF 2002, KOF 2003, SVC Chaos, Matrimelee); the program undoes that as the
+- Some cartridges are encrypted or protected (Garou, KOF '98, KOF '99, KOF 2000, KOF 2001, KOF 2002, KOF 2003, SVC Chaos, Matrimelee, Rage of the Dragons); the program undoes that as the
   set loads, from the set itself.
 - KOF '94: Team Edit Edition is a hack, played from your own `kof94` set and the hack's IPS patch files (Matt Greer's, version
   1.2.4: `kof94.055-p1.p1.ips` and five more) in a `kof94te` folder, zip or 7z beside it. They are applied as the set loads:
