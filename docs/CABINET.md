@@ -61,6 +61,7 @@ the in-game menu.
 
 | Game | Id |
 | --- | --- |
+| Andro Dunos | `androdun` |
 | Art of Fighting 3 | `aof3` |
 | Blazing Star | `blazstar` |
 | Breakers Revenge | `breakrev` |
