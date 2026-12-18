@@ -28,9 +28,9 @@ more.
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
 
-![The title screens of the thirty-four games](docs/screenshots/titles.png)
+![The title screens of the thirty-five games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All thirty-four games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All thirty-five games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in the Metal Slugs), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -72,6 +72,7 @@ more.
 | **Metal Slug** | 1996 | Nazca, SNK | `mslug` |
 | **Metal Slug 2** | 1998 | SNK | `mslug2` |
 | **Metal Slug X** | 1999 | SNK | `mslugx` |
+| **Metal Slug 3** | 2000 | SNK | `mslug3` |
 | **Windjammers** | 1994 | Data East | `wjammers` |
 | **Street Hoop** | 1994 | Data East | `strhoop` |
 | **Magical Drop III** | 1997 | Data East | `magdrop3` |
