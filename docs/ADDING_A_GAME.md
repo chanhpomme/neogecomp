@@ -168,6 +168,7 @@ rom_set            the MAME set
 rom_parent         neogeo
 rom_name           libretro's name for it (its No-Intro-style "Name (NGM-xxxx)(NGH-xxxx)"), as in the others
 released           the date (YYYY-MM-DD where known, else the year)
+added              the day the game goes into main (YYYY-MM-DD): the launcher's Date added sort, the newest first
 cover              the boxart's name in libretro-thumbnails' "SNK - Neo Geo" (usually rom_name); tools/check_covers.sh
 hardware           neogeo
 title_frame        Start: Straight to the title: the frame from power-on to run unseen to (step 6)
@@ -180,10 +181,12 @@ And only where the cartridge needs them:
 
 ```
 cart               the chips undone at load: "cmc50" (the CMC50 alone: KOF 2001), "garou" (SMA + CMC42),
-                   "kof99" (SMA + CMC42), "kof2000" (SMA + CMC50), "kof98", "matrim", "kof2002", "samsh5sp" (CMC50 + PCM2), "kof2003" (PVC + CMC50 + PCM2),
+                   "kof99" (SMA + CMC42), "mslug3" (SMA + CMC42), "kof2000" (SMA + CMC50), "kof98", "matrim", "kof2002", "samsh5sp" (CMC50 + PCM2), "kof2003" (PVC + CMC50 + PCM2),
                    "mslugx" (its protection chip, answered as the game reads it)
 sprite_check       for CMC sprites: the CRC-32 of the decrypted 4 KB slice 64 KB before the sprites' end. The key
-                   itself is never stored: it is found at load by trying all 256 (machine/neogeo_cart.cpp CmcSolveKey)
+                   itself is never stored: it is found at load by trying all 256 (machine/neogeo_cart.cpp CmcSolveKey).
+                   Where that slice is blank (two keys alike), CRC@place takes the slice that far from the end in hex
+                   (Metal Slug 3: 20000, the fix font)
 port_wait = 1      the cartridge's PWAIT, only where romsets.xml gives p_wait and the core comparison agrees
 rom_wait = 1       the cartridge's ROMWAIT (rom_wait there): a cycle on each word read at 000000-0FFFFF, the code's own
                    words too. The translator counts it into the code it makes: translate again after changing it
