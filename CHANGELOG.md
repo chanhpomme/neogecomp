@@ -4,6 +4,10 @@
 
 - **Sort by Date added** in the launcher (Library > Filter & Sort, and the sidebar's Sort): the newest games first.
   The launcher also takes recomp-common's latest (Big Picture shows the chosen game playing).
+- **Metal Slug 5** (`mslug5`), with the same features as Metal Slug 4: start at mission, its checkpoints or boss, hit
+  boxes, the cheats, call the Slug with D, score attack, online co-op, and a custom soundtrack that also replaces the
+  missions' recorded music. Its NEO-PVC (program), CMC50 (sprites and sound program) and NEO-PCM2 (samples) are undone
+  at load from the player's set
 - **Metal Slug 4** (`mslug4`), with start at mission and start in the mission at its checkpoints or boss (parts of
   the mission, set up as the game sets them up), hit boxes (every test the game makes, the pickups too), the cheats
   (invincibility, first weapon, infinite ammo, grenades and cannon shells, the vehicle's armour, lives and time, call
