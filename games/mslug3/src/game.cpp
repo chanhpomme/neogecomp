@@ -79,6 +79,10 @@ namespace {
     // 64. A thing's own record is at its +0x50, its boxes from +0x12 the same way, from where it was (+0x44, +0x48: 01A90A)
     constexpr uint32_t kTestAttackPc = 0x01A9E8;
     constexpr uint32_t kTargetLists[2] = {0x10E398, 0x10E56A};
+    // An item is taken when its box (from the table at 06C3F8 by its +0x84: x, y, width and height from where it is, +0x44
+    // and +0x48, turned by +0x15) meets a soldier's (kept at 0x10EC6E and 0x10EC76, 0x8000 none): 06C088, each soldier
+    // in turn. The box is looked up at 06BBC2 (A0 after it); one picture of it a frame is enough
+    constexpr uint32_t kTestPickupPc = 0x06BBC6;
 
     void PushAt(const Board &b, uint32_t object, int ox, int oy, int x, int y, int w, int h, HitBox::Kind kind,
                 std::vector<HitBox> &out) {
@@ -131,6 +135,20 @@ namespace {
                  (Rom(b, record + 3) & 1) ? HitBox::Bullet : HitBox::Shot, g_tested[(b.frame + 1) % std::size(g_tested)].boxes);
         return false;
     }
+    uint32_t g_lastPickup = 0;
+    uint64_t g_lastPickupFrame = 0;
+    bool TestPickup(M68K &c) {
+        const Board &b = static_cast<Board &>(c.bus);
+        if (!IsRom(c.a[0]) || (g_lastPickup == c.a[6] && g_lastPickupFrame == b.frame)) {
+            return false;
+        }
+        g_lastPickup = c.a[6];
+        g_lastPickupFrame = b.frame;
+        const uint32_t box = c.a[0];
+        PushAt(b, c.a[6], SWord(b, c.a[6] + 0x44), SWord(b, c.a[6] + 0x48), RomWord(b, box), RomWord(b, box + 2),
+               RomWord(b, box + 4), RomWord(b, box + 6), HitBox::Pickup, g_tested[(b.frame + 1) % std::size(g_tested)].boxes);
+        return false;
+    }
     void ReadBoxes(const Board &b, std::vector<HitBox> &out) {
         if (!InStage(b)) {
             return;
@@ -149,6 +167,15 @@ namespace {
         const Tested &t = g_tested[b.frame % std::size(g_tested)];
         if (t.frame == b.frame) {
             out.insert(out.end(), t.boxes.begin(), t.boxes.end());
+        }
+        // (items test every other frame: the last frame's stay up for this one, or they would flicker)
+        const Tested &last = g_tested[(b.frame + std::size(g_tested) - 1) % std::size(g_tested)];
+        if (last.frame + 1 == b.frame) {
+            for (const HitBox &h : last.boxes) {
+                if (h.kind == HitBox::Pickup) {
+                    out.push_back(h);
+                }
+            }
         }
     }
     bool IsPlayers(const Board &b, uint32_t object) {
@@ -266,6 +293,7 @@ namespace {
                 AddHook(kNewLifePc, "new life", NewLife);
                 AddHook(kHurtPc, "soldier hurt", Hurt);
                 AddHook(kTestAttackPc, "attack tested", TestAttack);
+                AddHook(kTestPickupPc, "item tested", TestPickup);
             }
         };
         f.stage = CurrentStage;
@@ -280,7 +308,8 @@ namespace {
         f.infiniteBombs = InfiniteGrenades;
         f.infiniteTime = InfiniteTime;
         f.boxes = ReadBoxes;
-        f.boxKinds = (1u << HitBox::Ship) | (1u << HitBox::Bullet) | (1u << HitBox::Body) | (1u << HitBox::Shot);
+        f.boxKinds = (1u << HitBox::Ship) | (1u << HitBox::Bullet) | (1u << HitBox::Body) | (1u << HitBox::Shot) |
+                     (1u << HitBox::Pickup);
         f.score = Score;
         return f;
     }
@@ -302,6 +331,7 @@ const Game &ThisGame() {
         say("hit_box_bullet", "Enemy attacks", "Enemy fire, blasts and blades, on the frames they can hit.");
         say("hit_box_body", "Enemies", "Enemies and whatever else your shots can hit.");
         say("hit_box_shot", "Player attacks", "Your shots, grenades, blasts and knife, as the game tests them.");
+        say("hit_box_pickup", "Pickups", "Where an item is taken: it meets the soldier's box.");
         static const auto before = g.beforeFrame;
         g.beforeFrame = [](Board &b, const std::vector<int> &values) {
             NothingTested(b);
