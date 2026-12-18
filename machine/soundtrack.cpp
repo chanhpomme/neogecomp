@@ -12,7 +12,7 @@ namespace neogecomp {
 
 void Soundtrack::FindMusic(const std::vector<uint8_t> &m1, const Config &config) {
     m_config = config;
-    m_music.assign(256, false);
+    m_music.assign(0x200, false);
     m_nothing = 0xFF;
     m_songs.clear();
     if (m1.empty() || config.driver == Driver::None) {
@@ -34,6 +34,10 @@ void Soundtrack::FindMusic(const std::vector<uint8_t> &m1, const Config &config)
             if (at < m1.size() && m1[at] == 0 && m_nothing == 0xFF) {
                 m_nothing = static_cast<uint8_t>(cmd);
             }
+        }
+        for (uint32_t sample = config.sampleFrom; config.sampleCmd && sample < config.sampleBelow; sample++) {
+            m_music[0x100 + sample] = true;
+            m_songs.push_back(static_cast<uint16_t>(0x100 + sample));
         }
         break;
     case Driver::Range:
@@ -121,7 +125,10 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
                     Replaced(song) ? "music (file)" : "music", song);
         }
         if (!Replaced(song)) {
-            state.song = -1; // (the board's own)
+            // (the board's own; but a sampled piece plays on beside a song, as Metal Slug 5's Mission 1 does)
+            if (!(song < 0x100 && state.song >= 0x100)) {
+                state.song = -1;
+            }
             return code;
         }
         m_lastStart = frame;
@@ -155,6 +162,17 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
             stopMusic();
             return code;
         }
+        if (state.pending > 0 && state.prefix == m_config.sampleCmd && m_config.sampleCmd != 0) {
+            state.pending = 0;
+            state.prefix = 0;
+            if (code >= m_config.sampleFrom && code < m_config.sampleBelow) {
+                return startSong(static_cast<uint16_t>(0x100 + code), m_config.sampleSilent);
+            }
+            if (code >= m_config.sampleStop && code < m_config.sampleFrom && state.song >= 0x100) {
+                stopMusic();
+            }
+            return code;
+        }
         if (state.pending > 0) {
             state.pending--;
             if (state.prefix == m_config.fadeCmd && m_config.fadeCmd != 0 && state.song >= 0) {
@@ -176,7 +194,10 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
         }
         // (06, which the games send as a round begins, leaves the music playing)
         if (code == 0x04 || code == 0x05 || code == m_config.stopCmd) {
-            stopMusic();
+            // (the stop command ends the songs, not a sampled piece: Metal Slug 5 sends it just after starting one)
+            if (!(code == m_config.stopCmd && state.song >= 0x100)) {
+                stopMusic();
+            }
             return code;
         }
         if (code < 0x20 && (m_config.twoParamCmds >> code & 1u)) {
@@ -186,6 +207,11 @@ uint8_t Soundtrack::Request(uint8_t code, uint64_t frame) {
         }
         // SNK Ver 1.x / MAKOTO 3.0 control commands that consume a following parameter byte
         if (code == m_config.fadeCmd && m_config.fadeCmd != 0) {
+            state.pending = 1;
+            state.prefix = code;
+            return code;
+        }
+        if (code == m_config.sampleCmd && m_config.sampleCmd != 0) {
             state.pending = 1;
             state.prefix = code;
             return code;
