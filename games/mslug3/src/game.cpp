@@ -384,16 +384,18 @@ namespace {
 
     // From power-on to a mission's beginning, or (stage -1, Score attack) to player 1's game begun: a coin and Start at
     // the title, then A through the soldier select
+    // (a game begins with the How to play, which A passes)
+    constexpr uint64_t kUnseenFrom = 1100;
     int UnseenTo(Board &b, int stage, bool /*toBoss*/) {
-        if (b.frame >= 4000 || (stage < 0 ? b.frame >= 1100 && InGame(b) : InStage(b))) {
+        if (b.frame >= 4000 || (stage < 0 ? b.frame >= kUnseenFrom && InGame(b) : InStage(b))) {
             return -1;
         }
-        if (b.frame < 1100) {
+        if (b.frame < kUnseenFrom) {
             return 0;
         }
-        const uint64_t t = (b.frame - 1100) % 60;
+        const uint64_t t = (b.frame - kUnseenFrom) % 60;
         if (!InGame(b)) {
-            return t < 4 && (b.dips & 0x40u) && (stage >= 0 || b.frame < 1160) ? kUnseenCoin : t >= 30 && t < 34 ? kUnseenStart : 0;
+            return t < 4 && (b.dips & 0x40u) && (stage >= 0 || b.frame < kUnseenFrom + 60) ? kUnseenCoin : t >= 30 && t < 34 ? kUnseenStart : 0;
         }
         return t % 30 < 4 ? static_cast<int>(kInButton1) : 0;
     }
