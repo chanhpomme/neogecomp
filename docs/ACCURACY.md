@@ -64,6 +64,7 @@ Fight runs from power-on against the core:
 | The Last Blade 2 | 6,000 frames | in step to the end: 5,548 of 5,992 frames' work RAM the same, none differing for more than 3 frames in a row |
 | Garou: Mark of the Wolves | 6,000 frames | in step to the end |
 | Waku Waku 7 | 6,000 frames | in step to the end |
+| Breakers | 5,000 frames | in step to the end, every picture compared the same (16): 4,986 of 4,992 frames' work RAM the same, none differing for more than 2 frames in a row |
 | Breakers Revenge | 6,000 frames | in step to the end |
 | Power Instinct Matrimelee | fight run | checked against the core's run; its figures are still to be written up here |
 | Samurai Shodown II | 6,000 frames | in step to the end, every picture compared the same: 5,691 of 5,992 frames' work RAM the same, none differing for more than 7 frames in a row (the stack and counters a frame apart) |
