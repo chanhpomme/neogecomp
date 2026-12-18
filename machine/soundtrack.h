@@ -39,11 +39,18 @@ public:
         uint32_t table = 0;       // M1 offset of the command-type table (SnkTable), or pointer/table address (Nazca, DataEast), or the 4-byte-per-entry table of the commands after 0xFC (Adk)
         uint32_t tableBase = 0;   // first command in table (0x20 for SNK Ver 1.x, 0x00 for MAKOTO 3.0)
         uint16_t musicFrom = 0;   // Range: first BGM command (inclusive)
-        uint16_t musicBelow = 0;  // Range, Nazca (0: 0x80): past last BGM command (exclusive)
+        uint16_t musicBelow = 0;  // Range, Nazca (0: 0x80), SnkTable (0: 0x100): past last BGM command (exclusive)
         uint8_t stopCmd = 0x20;   // command that stops BGM on the board
         uint8_t fadeCmd = 0x0A;   // SnkTable: 2-byte fade-out command (0: none)
         uint32_t paramCmds = 0;   // SnkTable: the commands below 0x20 a byte follows, a bit each (1u << command): that byte asks for no music
+        uint8_t afterStopCmd = 0;  // Range: a command sent after stopCmd in the same frame (Pulstar: its reset, 03, is followed by 07; 0: none)
+        uint8_t prefixFrom = 0;    // Range: commands from this one up (but 0xFF) are followed by a parameter byte, which is no song (0: none); 02 and FF then reset (Super Dodge Ball)
+        uint8_t noopCmd = 0;       // Range: a command the driver does nothing for, for --only-song (0: 0xFF)
         uint32_t twoParamCmds = 0; // SnkTable: the same, for those two bytes follow
+        // SnkTable: a command whose byte after it plays a sample (Metal Slug 5's 19), the samples from sampleFrom up to
+        // sampleBelow being pieces of music: song 0x100 + the byte. Replaced, the board is sent sampleSilent instead, a
+        // sample its program plays nothing for; the samples from sampleStop up to sampleFrom are the silences that end it
+        uint8_t sampleCmd = 0, sampleFrom = 0, sampleBelow = 0, sampleSilent = 0, sampleStop = 0;
     };
 
     // Inspect the cartridge's decrypted M1 ROM and build the list of music song numbers.

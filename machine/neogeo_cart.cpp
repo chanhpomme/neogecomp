@@ -200,6 +200,31 @@ namespace {
         }
     }
 
+    // The NEO-PCM2 as SNK first wired it (MAME's prot_pcm2.cpp neo_pcm2_snk_1999): the two halves of each `span` bytes
+    // of the samples changed over (an address line turned), nothing XORed. The span is found at load (Pcm2SnkSolve)
+    void Pcm2SnkUnscramble(std::vector<uint8_t> &ym, uint32_t span) {
+        for (size_t i = 0; i + span <= ym.size(); i += span) {
+            std::swap_ranges(ym.begin() + static_cast<ptrdiff_t>(i), ym.begin() + static_cast<ptrdiff_t>(i + span / 2),
+                             ym.begin() + static_cast<ptrdiff_t>(i + span / 2));
+        }
+    }
+    // The span (4, 8, 16 or 32 bytes) by which the samples' first 64 KB have the CRC-32 `check` (game.cfg's sample_check),
+    // the samples unscrambled with it. False: none has
+    bool Pcm2SnkSolve(std::vector<uint8_t> &ym, uint32_t check) {
+        if (ym.size() < 0x10000) {
+            return false;
+        }
+        for (uint32_t span = 4; span <= 32; span *= 2) {
+            std::vector<uint8_t> first(ym.begin(), ym.begin() + 0x10000);
+            Pcm2SnkUnscramble(first, span);
+            if (static_cast<uint32_t>(crc32(0, first.data(), static_cast<uInt>(first.size()))) == check) {
+                Pcm2SnkUnscramble(ym, span);
+                return true;
+            }
+        }
+        return false;
+    }
+
     // A game's NEO-PCM2 values found from the player's own set and never stored, the samples unscrambled with them. Trying
     // every value is out of reach, but the samples give most of it away, as some ADPCM bytes are far commoner than others:
     //  - the XORed byte is chosen by the low 3 bits of the sample's address, one of which is bit 16 of the place in the ROM
@@ -352,15 +377,16 @@ namespace {
     // ---- NEO-PVC (KOF 2003's program) ----
     // The program is XORed with 32 bytes over and over, one set for its first MB and another for the 7 MB after. They are
     // found from the player's own set and never stored: the commonest byte of a program is the FF of its empty places, so
-    // at each of the 32 places the commonest byte is FF XORed with that place's
-    void PvcUnmask(std::vector<uint8_t> &p, uint32_t from, uint32_t to) {
+    // at each of the 32 places the commonest byte is FF XORed with that place's (or 00, where the program's commonest
+    // byte is its 00s: Metal Slug 5's first MB)
+    void PvcUnmask(std::vector<uint8_t> &p, uint32_t from, uint32_t to, uint8_t commonest = 0xFF) {
         constexpr uint32_t kPlaces = 32;
         for (uint32_t place = 0; place < kPlaces; place++) {
             uint32_t counts[256] = {};
             for (uint32_t i = from + place; i < to; i += kPlaces) {
                 counts[p[i]]++;
             }
-            const uint8_t mask = static_cast<uint8_t>((std::max_element(counts, counts + 256) - counts) ^ 0xFF);
+            const uint8_t mask = static_cast<uint8_t>((std::max_element(counts, counts + 256) - counts) ^ commonest);
             for (uint32_t i = from + place; i < to; i += kPlaces) {
                 p[i] ^= mask;
             }
@@ -388,6 +414,28 @@ namespace {
         for (uint32_t i = 0x100000; i < 0x900000; i += 0x100) {
             const uint32_t from = (i & 0xF00000) | ((i & 0xF00) ^ 0x800) | Bitswap(i >> 12 & 0xFF, {4, 5, 6, 7, 1, 0, 3, 2}) << 12;
             std::memcpy(&p[i >= 0x800000 ? i - 0x700000 : i + 0x100000], &src[from], 0x100);
+        }
+    }
+
+    // Metal Slug 5's (MAME src/devices/bus/neogeo/prot_pvc.cpp, mslug5_decrypt_68k): KOF 2003's kind of scramble on
+    // an 8 MB program, with other data lines and address lines, and no ninth MB
+    void Mslug5Decrypt68k(std::vector<uint8_t> &p) {
+        PvcUnmask(p, 0, 0x100000, 0x00);
+        PvcUnmask(p, 0x100000, 0x800000);
+        for (uint32_t i = 0x100000; i < 0x800000; i += 4) {
+            const uint32_t pair = Bitswap(static_cast<uint32_t>(p[i] | p[i + 3] << 8), {15, 14, 13, 12, 10, 11, 8, 9, 6, 7, 4, 5, 3, 2, 1, 0});
+            p[i] = static_cast<uint8_t>(pair);
+            p[i + 3] = static_cast<uint8_t>(pair >> 8);
+        }
+        // (the first MB in 64 KB parts, the rest in blocks of 256 bytes within each MB; and the last MB comes first
+        // after the fixed one)
+        const std::vector<uint8_t> src(p.begin(), p.begin() + 0x800000);
+        for (uint32_t i = 0; i < 16; i++) {
+            std::memcpy(&p[i << 16], &src[Bitswap(i, {1, 0, 3, 2}) << 16], 0x10000);
+        }
+        for (uint32_t i = 0x100000; i < 0x800000; i += 0x100) {
+            const uint32_t from = (i & 0xF00000) | ((i & 0xF00) ^ 0x700) | Bitswap(i >> 12 & 0xFF, {5, 4, 7, 6, 1, 0, 3, 2}) << 12;
+            std::memcpy(&p[i >= 0x700000 ? i - 0x600000 : i + 0x100000], &src[from], 0x100);
         }
     }
 
@@ -635,6 +683,47 @@ bool NeoGeo::Protect(const std::string &kind, const std::string &spriteCheck, co
         video.fixBankType = 0;
         Cmc50M1Decrypt(m1);
         cart = Cart::Plain;
+        return true;
+    }
+    if (kind == "mslug4") {
+        // Metal Slug 4 (MAME's mslug4): a plain program; SNK's CMC50 (sprites and the Z80's program encrypted, the fix
+        // tiles the sprites' last 512 KB, banked a line at a time as Garou's: the core's romsets.xml cmc 1, MAME's
+        // fixed_layer_bank_type 1) and the NEO-PCM2 of 1999 (the samples' halves changed over: Pcm2SnkSolve)
+        const int key = CmcSolveKey(kCmc50, sprites, check, checkFromEnd);
+        if (key < 0 || m1.size() < 0x10000 || !Pcm2SnkSolve(adpcmA, static_cast<uint32_t>(std::strtoul(sampleCheck.c_str(), nullptr, 16)))) {
+            return false;
+        }
+        CmcGfxDecrypt(kCmc50, sprites, key);
+        CmcFixFromSprites(sprites, fix, 0x80000);
+        video.fixBankType = 1;
+        Cmc50M1Decrypt(m1);
+        cart = Cart::Plain;
+        return true;
+    }
+    if (kind == "mslug5") {
+        // Metal Slug 5 (MAME src/devices/bus/neogeo/pvc.cpp): the NEO-PVC's program, the NEO-PCM2's samples (their values
+        // found here), and the CMC50's sprites and Z80 program. Its fix tiles are not banked: the core's romsets.xml names
+        // no cmc for the set, and with Garou's banking (MAME's) 6,000 frames of play are pictured alike)
+        if (program.size() < 0x800000 || sprites.size() != 0x4000000 || adpcmA.size() < 0x1000000 || m1.size() < 0x10000) {
+            return false;
+        }
+        Mslug5Decrypt68k(program);
+        if (std::memcmp(&program[0x100], "NEO-GEO", 7) != 0) { // (every cartridge's header: the XORs found are right)
+            return false;
+        }
+        const int key = CmcSolveKey(kCmc50, sprites, check, checkFromEnd);
+        const size_t second = sampleCheck.find(',');
+        if (key < 0 || second == std::string::npos ||
+            !Pcm2Solve(adpcmA, static_cast<uint32_t>(std::strtoul(sampleCheck.c_str(), nullptr, 16)),
+                       static_cast<uint32_t>(std::strtoul(sampleCheck.c_str() + second + 1, nullptr, 16)))) {
+            return false;
+        }
+        CmcGfxDecrypt(kCmc50, sprites, key);
+        CmcFixFromSprites(sprites, fix, 0x80000);
+        video.fixBankType = 0;
+        Cmc50M1Decrypt(m1);
+        cart = Cart::Pvc;
+        PvcReset();
         return true;
     }
     if (kind == "samsh5sp") {
