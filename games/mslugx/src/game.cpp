@@ -24,7 +24,6 @@
 #include "songs.h"
 
 #include <algorithm>
-#include <cstdlib>
 #include <cstring>
 #include <iterator>
 
@@ -590,10 +589,12 @@ const Game &ThisGame() {
         say("hit_box_pickup", "Pickups", "Where an item is taken: it meets the soldier's box.");
         static const auto before = g.beforeFrame;
         g.beforeFrame = [](Board &b, const std::vector<int> &values) {
-            if (getenv("MSXTRACE") && InStage(b) && b.frame % 10 == 0) fprintf(stderr, "T %llu m %d part %d x %d y %d cmd %02X way %d\n", (unsigned long long)b.frame, Word(b, kMission), Word(b, 0x10C2FA), Word(b, 0x10E99E), Word(b, 0x10E9A2), Rom(b, Long(b, 0x101414 + 0x6E)), Word(b, 0x10E9B6));
             NothingTested(b);
             before(b, values);
         };
+        // (its sound program plays music for commands 20 to 30: 0x31 is its limit, at 2279 in its M1)
+        g.soundtrack = {Soundtrack::Driver::Nazca, 0x0084, 0, 0, 0x31, 0x06, 0};
+        g.songs = GameSongs();
         return g;
     }();
     return game;
