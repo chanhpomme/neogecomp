@@ -39,7 +39,7 @@ public:
         uint32_t table = 0;       // M1 offset of the command-type table (SnkTable), or pointer/table address (Nazca, DataEast), or the 4-byte-per-entry table of the commands after 0xFC (Adk)
         uint32_t tableBase = 0;   // first command in table (0x20 for SNK Ver 1.x, 0x00 for MAKOTO 3.0)
         uint16_t musicFrom = 0;   // Range: first BGM command (inclusive)
-        uint16_t musicBelow = 0;  // Range, Nazca (0: 0x80): past last BGM command (exclusive)
+        uint16_t musicBelow = 0;  // Range, Nazca (0: 0x80), SnkTable (0: 0x100): past last BGM command (exclusive)
         uint8_t stopCmd = 0x20;   // command that stops BGM on the board
         uint8_t fadeCmd = 0x0A;   // SnkTable: 2-byte fade-out command (0: none)
         uint32_t paramCmds = 0;   // SnkTable: the commands below 0x20 a byte follows, a bit each (1u << command): that byte asks for no music
