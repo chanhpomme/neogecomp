@@ -111,10 +111,13 @@ namespace {
             const uint32_t at = kPicks + static_cast<uint32_t>(p) * kPickSpace;
             return fight::Byte(b, at) == 0xFF && fight::Byte(b, at + 4) == 0xFF;
         };
-        // (+7A: 1 while the computer plays the fighter; its partner's too)
+        // (+7A: 1 while the computer plays the fighter; its partner's too. +CE: the controls it reads, a block nothing
+        // writes for the computer's: 029CC0)
         f.givenToPerson = [](Board &b, int p) {
             fight::SetByte(b, Block(p) + 0x7A, 0);
             fight::SetByte(b, p ? kPartner2 + 0x7A : kPartner1 + 0x7A, 0);
+            fight::SetWord(b, Block(p) + 0xCE, 0x10);
+            fight::SetWord(b, Block(p) + 0xD0, p ? 0x00CC : 0x00C8);
         };
         // (from GO until a fighter is knocked out or the time is up)
         f.fighting = [](const Board &b) {
