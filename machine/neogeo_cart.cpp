@@ -852,8 +852,14 @@ bool NeoGeo::MslugxRead(uint32_t a, uint16_t &value) {
         return at < program.size() ? static_cast<uint16_t>((program[at] >> (~n & 7)) & 1) : 0;
     };
     value = 0;
+    if (sideRun) {
+        // (the check build's translated code on the side, beside the interpreter's run of the same instructions: the
+        // count steps only in the interpreter's, and the side run's block, which may have written 10F00A to its list
+        // alone, is not compared)
+        sideReadUnsure = true;
+    }
     if (mslugx.command == 0x0001) {
-        value = bit(mslugx.counter++);
+        value = bit(sideRun ? mslugx.counter : mslugx.counter++);
     } else if (mslugx.command == 0x0FFF) {
         value = bit(static_cast<uint32_t>(ram[0xF00A] << 8 | ram[0xF00B]) - 1u);
     }
