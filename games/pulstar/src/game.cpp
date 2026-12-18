@@ -31,6 +31,8 @@
 #include "../../../runtime/native68k.h"
 #include "../../../runtime/shmup.h"
 
+#include "songs.h"
+
 #include <algorithm>
 #include <iterator>
 
@@ -73,7 +75,7 @@ namespace {
     }
     // The stage's boss: the one of its type that comes into the picture, or anything of a life no other has (stages 4, 6, 7
     // and 9; found by playing each unharmed until its stage was over, and by what was there last)
-    constexpr uint16_t kBosses[kStages] = {0x0106, 0x0306, 0x0204, 0x041A, 0x0503, 0x0607, 0x0701, 0x0A12, 0x0801};
+    constexpr uint16_t kBosses[kStages] = {0x010B, 0x0310, 0x0204, 0x0419, 0x0504, 0x0607, 0x0701, 0x0A13, 0x0801};
     constexpr uint16_t kBossLife = 4000;
     bool BossOn(const Board &b) {
         const int stage = Stage(b);
@@ -232,7 +234,16 @@ namespace {
 } // namespace
 
 const Game &ThisGame() {
-    static const Game game = shmup::MakeGame(Facts());
+    static const Game game = [] {
+        Game g = shmup::MakeGame(Facts());
+        // (SNK's driver, but its songs are commands 0x80 to 0x91 of its type 4 (0x20 to 0x35 are not music: they dim the
+        // sound); a song is stopped by the reset the game itself sends before each (03, then 07, in the same frame))
+        g.soundtrack = {Soundtrack::Driver::Range, 0, 0, 0x80, 0x92, 0x03, 0};
+        g.soundtrack.afterStopCmd = 0x07;
+        g.soundtrack.noopCmd = 0x2A;
+        g.songs = GameSongs();
+        return g;
+    }();
     return game;
 }
 
