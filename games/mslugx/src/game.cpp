@@ -24,7 +24,6 @@
 #include "songs.h"
 
 #include <algorithm>
-#include <cstring>
 #include <iterator>
 
 namespace neogecomp {
@@ -344,8 +343,8 @@ namespace {
     // ---- A vehicle on call ----
     // The game drops a Slug in from above itself (0657A8: the Slug's first routine 092A32 made, at +0x28 / +0x2C (16.16) x
     // in the world and y upwards, 0x1FF high, to fall to the ground and stand empty, to be jumped into). Called, a soldier
-    // standing (0C1FA6, the routine's start) goes there that frame, and the Slug made (0657CE, A0) falls above him. While riding, a player's
-    // word at 0x10C608 / 0x10C62C is the vehicle's (its address's low word)
+    // standing (0C1FA6, the routine's start) goes there that frame, and the Slug made (0657CE, A0) falls above him. While
+    // riding, a player's word at 0x10C608 / 0x10C62C is the vehicle's (its address's low word)
     constexpr uint32_t kStandingPc = 0x0C1FA6, kDropSlugPc = 0x0657A8, kSlugDroppedPc = 0x0657CE;
     constexpr uint32_t kSlugCode = 0x092A32, kSlugCodeEnd = 0x094E78; // (the Slug's routines)
     constexpr int kCalledWord = 32;  // (Board::featureWords: 1 for each side whose call waits)
