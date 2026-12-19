@@ -27,10 +27,14 @@ more.
 
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
+[`dat/neogecomp.dat`](dat/neogecomp.dat) (also included in every release download) lists every set and the files each
+game reads, with their sizes and checksums: use a ROM manager (**clrmamepro**, **ROMVault**) to check your sets or
+rebuild them from what you have. See [MAME's guide to ROM sets](https://docs.mamedev.org/usingmame/aboutromsets.html)
+for how split, merged and non-merged sets work and why files may be missing.
 
-![The title screens of the forty-seven games](docs/screenshots/titles.png)
+![The title screens of the forty-eight games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All forty-seven games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All forty-eight games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in the Metal Slugs), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -89,6 +93,7 @@ more.
 | **Super Sidekicks 2** | 1994 | SNK | `ssideki2` |
 | **Super Sidekicks 3** | 1995 | SNK | `ssideki3` |
 | **The Ultimate 11** | 1996 | SNK | `ssideki4` |
+| **Goal! Goal! Goal!** | 1995 | Visco | `goalx3` |
 | **MANY MORE TO COME** | 19XX | SNK | `xxxxxx` |
 
 Obviously very fighting game heavy at the moment. Neo Turf Masters and Neo Drift Out have no training mode yet, and Neo
@@ -205,12 +210,14 @@ While playing, Esc or `F1` opens the in-game menu (on a gamepad: Start and Selec
 - Each game's MAME ROM set (the names above), as a zip, a 7z or a folder of its files, and MAME's **`neogeo`** set
   beside it: the MVS board's own ROMs (its BIOS `sp-s2.sp1`, `sfix.sfix`, `sm1.sm1` and `000-lo.lo`), which every game
   runs on, as the real board does. Dump them from your own cartridges and board. The launcher checks every file and
-  says which is missing or different.
+  says which is missing or different. [`dat/neogecomp.dat`](dat/neogecomp.dat) (also included in every release download)
+  lists every set and its files' sizes and checksums for a ROM manager (**clrmamepro**, **ROMVault**) to check or
+  rebuild your sets; see [MAME's guide to ROM sets](https://docs.mamedev.org/usingmame/aboutromsets.html) for how
+  split, merged and non-merged sets work and why files may be missing.
 - Some cartridges are encrypted or protected (Garou, KOF '98, KOF '99, KOF 2000, KOF 2001, KOF 2002, KOF 2003, SVC Chaos, Matrimelee, Rage of the Dragons); the program undoes that as the
   set loads, from the set itself.
-- KOF '94: Team Edit Edition is a hack, played from your own `kof94` set and the hack's IPS patch files (Matt Greer's, version
-  1.2.4: `kof94.055-p1.p1.ips` and five more) in a `kof94te` folder, zip or 7z beside it. They are applied as the set loads:
-  nothing is patched on disk, and none of it is shipped here.
+- KOF '94: Team Edit Edition is a hack, played from its version 1.4.2 as FBNeo has it: FBNeo's `kof94te` set (the one with
+  KOF '95 style portraits) beside your `kof94` set. None of it is shipped here.
 - macOS 13 or later (Apple silicon or Intel), Linux x86_64 (SteamOS included) or Windows 10 or 11, 64-bit.
 - A gamepad or stick is recommended (four buttons).
 

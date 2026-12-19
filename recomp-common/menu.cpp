@@ -370,10 +370,11 @@ std::string Menu::Step(size_t feature, int direction) {
         to = now;
         if (f.slider) { // (a slider: Left to the later choices, Right back to the first, no further than the ends)
             to = std::clamp(now + (direction < 0 ? 1 : -1), 0, choices - 1);
-        } else
-        do { // (around, to the next one offered)
-            to = ((to + (direction < 0 ? -1 : 1)) % choices + choices) % choices;
-        } while (to != now && to != 0 && m_config.offered && !m_config.offered(feature, to));
+        } else {
+            do { // (around, to the next one offered)
+                to = ((to + (direction < 0 ? -1 : 1)) % choices + choices) % choices;
+            } while (to != now && to != 0 && m_config.offered && !m_config.offered(feature, to));
+        }
     }
     m_config.setValue(feature, to);
     const int now = m_config.value ? m_config.value(feature) : to;

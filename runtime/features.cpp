@@ -202,6 +202,13 @@ namespace {
              "square, which shows the picture a little wider than the cabinet did. With Whole pixels, the picture's long "
              "side is a whole multiple of the board's pixels and the short side is made to the 4:3 shape.",
              0, {"As the cabinet (4:3)", "Square pixels"}},
+            // (overscan: the Neo Geo's outer 8 pixels on each side are CRT horizontal overscan, where games like Metal
+            // Slug 5 wrap scrolling background strips; cropping to 304 x 224 matches an arcade monitor, MAME and MiSTer)
+            {"overscan", "Display", "Overscan",
+             "The Neo Geo draws 320 x 224 pixels, with 8 pixels on each side meant for a CRT's edges (304 x 224 on show). "
+             "Games such as Metal Slug 5 wrap scrolling tiles in those outer 8 pixels, where they flicker black. "
+             "Cropped: hides the 8-pixel side margins, as an arcade monitor, MAME and MiSTer do. Full: shows all 320 x 224.",
+             0, {"Cropped (304x224)", "Full (320x224)"}},
             // (renderer: read once as the game starts, port/main.cpp; --software is Software whatever this says)
             {"renderer", "Display", "Renderer",
              "How the board's picture is drawn. GPU: by the graphics chip. Software: by the processor, as the board's own "

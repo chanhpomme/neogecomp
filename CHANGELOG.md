@@ -6,9 +6,10 @@
   and 3 join player 1's team against the computer with their Start, each playing a fighter of their own; a pass to the
   computer's fighter goes to the other player, a ball it catches to the nearest, Start switches to it, and a knocked-out
   player plays their outfielder when the ball comes to it. A third controller is read for player 3 (game.cfg's
-  `players = 3`). Player 2's fighter wears the game's own 2P mark (a challenger's), player 3's a 3P mark drawn like it, and a join is said on
-  the picture at once (from the team select it plays from the round's start). Off by default: the cartridge is played as it is. Its hit boxes are now on the fighters' feet (the
-  game's own sprite placing, which they had upside down)
+  `players = 3`). Player 2's fighter wears the game's own 2P mark (a challenger's), player 3's a 3P mark drawn like it, and a
+  join is said on the picture at once (from the team select it plays from the round's start). Off by default: the
+  cartridge is played as it is. Its hit boxes are now on the fighters' feet (the game's own sprite placing, which they
+  had upside down)
 - **Volume**, a slider on every game's Sound page and on the launcher's game page (100% down to 0% in fives, heard at
   once): even steps of loudness, linear in decibels over 50 dB with a fade to silence over the last tenth, as
   cps2recomp's. On the game's sound and the custom soundtrack; Mute still silences it
@@ -18,7 +19,26 @@
   it was, Backspace takes its key away, and Usual layout puts the player's back. The launcher's Controllers page's rules
   hold, and each change is written to settings.ini and played with at once (`port/controls_tab.h`, after cps2recomp's
   Controls tab). Set up buttons and autofire are on this tab now; Tab opens the menu again as soon as no action has it
+- Goal! Goal! Goal! with opponent selection, infinite time, hit boxes and match replays.
+- **The King of Fighters '94: Team Edit Edition** is now the hack's version 1.4.2, played from FBNeo's `kof94te` set (KOF '95
+  style portraits) beside your `kof94` set: choose the `kof94te` zip, 7z or folder in the launcher. It took only the IPS
+  patches of version 1.2.4 before, so FBNeo's set was turned down; those patches are no longer used. Save states and
+  replays made with 1.2.4 do not load in it. It also runs with the cartridge's own wait states now, as KOF '94
+  does, which 1.2.4 could not
+- **Timing:** the waits of a cartridge's second program ROM (200000-2FFFFF) are counted for the code run from it, not only
+  for what is read there: KOF '94: Team Edit Edition, whose own code is there, keeps step with the MiSTer core
 
+## 0.4.0-beta.1
+
+Fifteen more games, forty-seven in all: Breakers, Rage of the Dragons, SNK vs. Capcom: SVC Chaos and The King of
+Fighters '94: Team Edit Edition with the full training mode, Metal Slug X, 3, 4 and 5, Pulstar and Andro Dunos, Super
+Dodge Ball, and Super Sidekicks 1, 2, 3 and The Ultimate 11. Display > Overscan now crops the Neo Geo's 8-pixel CRT
+side margins (304 x 224) by default, and the launcher adds Sort by Date added.
+
+- **Overscan** (Display page): crops the Neo Geo's 8-pixel left and right CRT overscan margins by default (`304 x 224`,
+  as on an arcade monitor, MAME and MiSTer), removing the black bars between side art and the picture in games like
+  Metal Slug and Andro Dunos, fixing Metal Slug 5's flickering edge columns, and giving every game its true 4:3 shape;
+  switch to **Full (320x224)** to show the outer margins (and Arcade monitor CRT output always sends the full signal)
 - **Breakers** (`breakers`), with the full training mode, hit boxes (projectiles too), the frame meter, replays, a
   custom soundtrack (its 23 songs) and online play with spectating
 - **Rage of the Dragons** (`rotd`), with the full training mode (you choose both fighters of both pairs), hit boxes
