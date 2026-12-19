@@ -146,7 +146,14 @@ namespace {
 } // namespace
 
 const Game &ThisGame() {
-    static const Game game = sports::MakeGame(MakeFacts());
+    static const Game game = [] {
+        Game g = sports::MakeGame(MakeFacts());
+        // The sound driver indexes its type table with the entire command byte
+        // at 0188. Type 2 selects music (019A), 20 is the stop command.
+        // 29 to 2B follow the crowd during play. Keep these with the effects.
+        g.soundtrack = {Soundtrack::Driver::SnkTable, 0x5018, 0, 0, 0x29, 0x20, 0};
+        return g;
+    }();
     return game;
 }
 } // namespace neogecomp
