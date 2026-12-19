@@ -215,9 +215,8 @@ While playing, Esc or `F1` opens the in-game menu (on a gamepad: Start and Selec
   split, merged and non-merged sets work and why files may be missing.
 - Some cartridges are encrypted or protected (Garou, KOF '98, KOF '99, KOF 2000, KOF 2001, KOF 2002, KOF 2003, SVC Chaos, Matrimelee, Rage of the Dragons); the program undoes that as the
   set loads, from the set itself.
-- KOF '94: Team Edit Edition is a hack, played from your own `kof94` set and the hack's IPS patch files (Matt Greer's, version
-  1.2.4: `kof94.055-p1.p1.ips` and five more) in a `kof94te` folder, zip or 7z beside it. They are applied as the set loads:
-  nothing is patched on disk, and none of it is shipped here.
+- KOF '94: Team Edit Edition is a hack, played from its version 1.4.2 as FBNeo has it: FBNeo's `kof94te` set (the one with
+  KOF '95 style portraits) beside your `kof94` set. None of it is shipped here.
 - macOS 13 or later (Apple silicon or Intel), Linux x86_64 (SteamOS included) or Windows 10 or 11, 64-bit.
 - A gamepad or stick is recommended (four buttons).
 

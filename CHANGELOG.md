@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **The King of Fighters '94: Team Edit Edition** is now the hack's version 1.4.2, played from FBNeo's `kof94te` set (KOF '95
+  style portraits) beside your `kof94` set: choose the `kof94te` zip, 7z or folder in the launcher. It took only the IPS
+  patches of version 1.2.4 before, so FBNeo's set was turned down; those patches are no longer used. Save states and
+  replays made with 1.2.4 do not load in it. It also runs with the cartridge's own wait states now, as KOF '94
+  does, which 1.2.4 could not
+
 ## 0.4.0-beta.1
 
 Fifteen more games, forty-seven in all: Breakers, Rage of the Dragons, SNK vs. Capcom: SVC Chaos and The King of

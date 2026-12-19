@@ -5,7 +5,7 @@
 	<header>
 		<name>Neogecomp</name>
 		<description>Neogecomp: the ROM sets its games play, and the files it reads of each</description>
-		<version>0.3.0-beta.1</version>
+		<version>0.4.0-beta.1</version>
 		<author>tmcleroy</author>
 		<homepage>https://github.com/tmcleroy/neogecomp</homepage>
 		<url>https://github.com/tmcleroy/neogecomp</url>
@@ -231,16 +231,24 @@
 		<rom name="055-s1.s1" size="131072" crc="825976c1" sha1="cb6a70bdd95d449d25196ca269b621c362db6743"/>
 		<rom name="055-m1.m1" size="131072" crc="f6e77cf5" sha1="292a3e3a4918ffe72bd1c41acb927b91844e035e"/>
 	</game>
-	<game name="kof94te">
+	<game name="kof94te" cloneof="kof94" romof="kof94">
 		<description>The King of Fighters '94: Team Edit Edition</description>
 		<year>2024</year>
 		<manufacturer>Matt Greer (city41)</manufacturer>
-		<rom name="kof94.055-p1.p1.ips" size="50032" crc="b8aa7399" sha1="ab08b6dcfcdbeb3136e2e6629fde35a867d4ff94"/>
-		<rom name="kof94.055-s1.s1.ips" size="10047" crc="f13e65e8" sha1="44c6cb5f078d55f8c5ebea4e0792b625b8159509"/>
-		<rom name="kof94.055-c1.c1.ips" size="36113" crc="168f480d" sha1="fd9946726ed9fdec5703a5e042b48f6af7c39ce6"/>
-		<rom name="kof94.055-c2.c2.ips" size="32792" crc="76a55495" sha1="c7d35528ad3a7932dafe99004d799dc882e8eaa0"/>
-		<rom name="kof94.055-c7.c7.ips" size="5657" crc="d18eb53a" sha1="eb224fb7a0acd2373c5566069e559f6c7816cce5"/>
-		<rom name="kof94.055-c8.c8.ips" size="5934" crc="d0108496" sha1="6ffcada596d08f55149204772ec6807d4a024a1f"/>
+		<rom name="055-p1te.p1" size="2097152" crc="e4d3e394" sha1="c6f7a5c9ac97b49c627e949a51e952c7d741c3c0"/>
+		<rom name="055-v1.v1" merge="055-v1.v1" size="2097152" crc="8889596d" sha1="c9ce713b720511438dbd3fe3bcc7c246f475c6a2"/>
+		<rom name="055-v2.v2" merge="055-v2.v2" size="2097152" crc="25022b27" sha1="2b040a831c3c92ac6e4719de38009a0d55b64f6b"/>
+		<rom name="055-v3.v3" merge="055-v3.v3" size="2097152" crc="83cf32c0" sha1="34a31a37eb10945b5169e96321bcea06eec33a00"/>
+		<rom name="055-c1te.c1" size="2097152" crc="daf4f5d5" sha1="72be8df4d575a1b0962f0c4d586c4a7ae027820f"/>
+		<rom name="055-c2te.c2" size="2097152" crc="849bdfba" sha1="4a7bdbe9c542a086567a0165e68c8d8c1474ce68"/>
+		<rom name="055-c3.c3" merge="055-c3.c3" size="2097152" crc="54f66254" sha1="c594384bcd8b03beb8c595591505fecc44b185ac"/>
+		<rom name="055-c4.c4" merge="055-c4.c4" size="2097152" crc="0b01765f" sha1="ec1fdcc944611408367bf5023d4ebe7edd9dfa88"/>
+		<rom name="055-c5.c5" merge="055-c5.c5" size="2097152" crc="ee759363" sha1="8a5621c1b1f8267b9b9b6a14ab4944de542e1945"/>
+		<rom name="055-c6.c6" merge="055-c6.c6" size="2097152" crc="498da52c" sha1="1e6e6202ee053a5261db889177ce3a087e078bda"/>
+		<rom name="055-c7te.c7" size="2097152" crc="78bf6367" sha1="223e97637131855faf1c6819057229ed937089ab"/>
+		<rom name="055-c8te.c8" size="2097152" crc="7f680a75" sha1="adc547d23d9f11412871b463202908120bb5bccf"/>
+		<rom name="055-s1te.s1" size="131072" crc="dcd024d2" sha1="1e1699b85353f916fb157f2fde7d8ba26c517bda"/>
+		<rom name="055-m1.m1" merge="055-m1.m1" size="131072" crc="f6e77cf5" sha1="292a3e3a4918ffe72bd1c41acb927b91844e035e"/>
 	</game>
 	<game name="kof95" romof="neogeo">
 		<description>The King of Fighters '95 (NGM-084)</description>
