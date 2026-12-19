@@ -57,6 +57,7 @@
 #include "shading.h"
 #include "sound_filter.h"
 #include "soundtrack.h"
+#include "state_file.h"
 #include "backdrop.h"
 #include "gadgets.h"
 #include "side_art.h"
@@ -2348,12 +2349,16 @@ int main(int argc, char **argv) {
         ar.Bytes(header.data(), header.size());
         hw.BeforeSave();
         board->Serialize(ar);
+        std::vector<uint8_t> packed;
+        if (!PackState(data, packed)) {
+            return false;
+        }
         const std::string path = statePath(slot), temp = path + ".new";
         FILE *f = fopen(temp.c_str(), "wb");
         if (!f) {
             return false;
         }
-        const bool wrote = fwrite(data.data(), 1, data.size(), f) == data.size();
+        const bool wrote = fwrite(packed.data(), 1, packed.size(), f) == packed.size();
         fclose(f);
         if (!wrote || std::rename(temp.c_str(), path.c_str()) != 0) {
             return false;
@@ -2377,7 +2382,7 @@ int main(int argc, char **argv) {
         rewindResumeAt = 0; // (the game jumps: nothing to be ready for)
         aheadForget(); // (frames run ahead are not the state's)
         std::vector<uint8_t> data;
-        if (!ReadWholeFile(statePath(slot), data)) {
+        if (!ReadWholeFile(statePath(slot), data) || !UnpackState(data)) {
             return false;
         }
         Archive ar(data, false);
@@ -3975,7 +3980,7 @@ int main(int argc, char **argv) {
     bool booting = skipBoot();
     if (!startState.empty()) {
         std::vector<uint8_t> data;
-        if (!ReadWholeFile(startState, data)) {
+        if (!ReadWholeFile(startState, data) || !UnpackState(data)) {
             fprintf(stderr, "cannot read %s\n", startState.c_str());
             return 1;
         }
