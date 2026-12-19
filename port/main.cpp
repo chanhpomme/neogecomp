@@ -153,7 +153,7 @@ const char *const kOnlineTrainingRows[] = {"training_clock", "training_health", 
 int MenuRank(const std::string &name) {
     static const char *const kOrder[] = {
         "free_play", "system_mode", "slowdown", "start_in", "run_ahead", "early_frame", "one_frame_less", "autofire_1", "autofire_2", "autofire_3", "autofire_4", "autofire_5", "autofire_6", // Game
-        "shader", "aspect", "scaling", "overlay_opacity", "fps_counter", "input_lag", "speed_readout", "gadgets", "side_art", "side_art_picture", "side_art_size", "side_art_blur", // Display
+        "shader", "aspect", "overscan", "scaling", "overlay_opacity", "fps_counter", "input_lag", "speed_readout", "gadgets", "side_art", "side_art_picture", "side_art_size", "side_art_blur", // Display
         "custom_soundtrack", "sound_filter",                                                          // Sound
         "training_clock", "training_health", "training_power", "training_combo", "training_history", "input_display",
         "training_frame_data", "training_frame_meter", "hit_boxes",                                  // Training: the fighting
@@ -199,9 +199,10 @@ std::vector<recomp::FeatureInfo> ArcadeFeatures() {
 }
 
 // The board's picture turned `degrees` clockwise and drawn `outW` x `outH` (each pixel the nearest board pixel's: the
-// Aspect feature's shape can make the two directions' scales unlike)
-void TurnTo(const uint32_t *in, int degrees, int outW, int outH, std::vector<uint32_t> &out) {
-    const int w = Hw::kWidth, h = Hw::kHeight;
+// Aspect feature's shape can make the two directions' scales unlike). `cropX` pixels are cropped off each horizontal
+// side (the Neo Geo's 8-pixel CRT overscan margins: 304 x 224 visible out of 320 x 224).
+void TurnTo(const uint32_t *in, int degrees, int outW, int outH, std::vector<uint32_t> &out, int cropX = 0) {
+    const int fullW = Hw::kWidth, w = fullW - 2 * cropX, h = Hw::kHeight;
     const int tw = degrees % 180 ? h : w, th = degrees % 180 ? w : h;
     out.resize(static_cast<size_t>(outW) * outH);
     for (int oy = 0; oy < outH; oy++) {
@@ -214,16 +215,17 @@ void TurnTo(const uint32_t *in, int degrees, int outW, int outH, std::vector<uin
             case 270: x = w - 1 - ty; y = tx; break;
             default: break;
             }
-            out[static_cast<size_t>(oy) * outW + ox] = in[static_cast<size_t>(y) * w + x];
+            out[static_cast<size_t>(oy) * outW + ox] = in[static_cast<size_t>(y) * fullW + (x + cropX)];
         }
     }
 }
 
 // ... at `scale` times its size in both directions
-void Turn(const uint32_t *in, int degrees, int scale, std::vector<uint32_t> &out, int &outW, int &outH) {
-    outW = (degrees % 180 ? Hw::kHeight : Hw::kWidth) * scale;
-    outH = (degrees % 180 ? Hw::kWidth : Hw::kHeight) * scale;
-    TurnTo(in, degrees, outW, outH, out);
+void Turn(const uint32_t *in, int degrees, int scale, std::vector<uint32_t> &out, int &outW, int &outH, int cropX = 0) {
+    const int w = Hw::kWidth - 2 * cropX;
+    outW = (degrees % 180 ? Hw::kHeight : w) * scale;
+    outH = (degrees % 180 ? w : Hw::kHeight) * scale;
+    TurnTo(in, degrees, outW, outH, out, cropX);
 }
 
 // The boxes of the frame on show: the board shows a frame's picture some frames after the code that made it ran
@@ -247,9 +249,9 @@ const std::vector<HitBox> &ShownHitBoxes(const Board &board) {
 
 // The game's hit boxes (Game::hitBoxes) drawn on the tools' picture: turned as the picture is, at its scale, each kind
 // in the colour the Hit boxes page gives it (runtime/hit_boxes.h)
-void MarkHitBoxes(port::Hud &hud, const Board &board, int degrees, const std::vector<int> &features) {
+void MarkHitBoxes(port::Hud &hud, const Board &board, int degrees, const std::vector<int> &features, int cropX = 0) {
     const std::vector<HitBox> &boxes = ShownHitBoxes(board);
-    const float w = Hw::kWidth, h = Hw::kHeight;
+    const float w = Hw::kWidth - 2 * cropX, h = Hw::kHeight;
     // (the tools' picture is the picture's shape as shown: its scale across and down may differ, the Aspect feature)
     const float sx = hud.width / (degrees % 180 ? h : w), sy = hud.height / (degrees % 180 ? w : h);
     uint32_t fill[HitBox::kKinds], edge[HitBox::kKinds];
@@ -263,11 +265,12 @@ void MarkHitBoxes(port::Hud &hud, const Board &board, int degrees, const std::ve
             continue;
         }
         // (the box's corners where Turn puts the board's pixels)
-        float x0 = b.x0, y0 = b.y0, x1 = b.x1, y1 = b.y1;
+        const float bx0 = b.x0 - cropX, bx1 = b.x1 - cropX;
+        float x0 = bx0, y0 = b.y0, x1 = bx1, y1 = b.y1;
         switch (degrees) {
-        case 90: x0 = h - b.y1; x1 = h - b.y0; y0 = b.x0; y1 = b.x1; break;
-        case 180: x0 = w - b.x1; x1 = w - b.x0; y0 = h - b.y1; y1 = h - b.y0; break;
-        case 270: x0 = b.y0; x1 = b.y1; y0 = w - b.x1; y1 = w - b.x0; break;
+        case 90: x0 = h - b.y1; x1 = h - b.y0; y0 = bx0; y1 = bx1; break;
+        case 180: x0 = w - bx1; x1 = w - bx0; y0 = h - b.y1; y1 = h - b.y0; break;
+        case 270: x0 = b.y0; x1 = b.y1; y0 = w - bx1; y1 = w - bx0; break;
         default: break;
         }
         int px0 = static_cast<int>(std::floor(x0 * sx)), py0 = static_cast<int>(std::floor(y0 * sy));
@@ -1493,9 +1496,17 @@ int main(int argc, char **argv) {
     // As the cabinet: the 4:3 of the board's monitor (3:4 turned), whatever the board's own pixel count (a PGM's 448 x
     // 224 was drawn across a 4:3 monitor, its pixels narrower than tall); Square pixels: the board's pixels as they are
     const size_t aspectAt = FeatureIndex("aspect");
+    const size_t overscanAt = FeatureIndex("overscan");
+    auto cropNow = [&]() -> int {
+        if (arcadeChoices().mode != recomp::sdl::ArcadeMode::Off) {
+            return 0; // (a real 15 kHz CRT takes the full 320 x 224 signal and hides overscan itself)
+        }
+        return overscanAt < features.size() && features[overscanAt] == 1 ? 0 : 8;
+    };
     auto shapeNow = [&](float &sw, float &sh) {
         const bool sideways = turnNow() % 180 != 0;
-        const float pw = sideways ? Hw::kHeight : Hw::kWidth, ph = sideways ? Hw::kWidth : Hw::kHeight;
+        const float visW = static_cast<float>(Hw::kWidth - 2 * cropNow());
+        const float pw = sideways ? Hw::kHeight : visW, ph = sideways ? visW : Hw::kHeight;
         if (aspectAt < features.size() && features[aspectAt] == 1) {
             sw = pw;
             sh = ph;
@@ -1891,14 +1902,15 @@ int main(int argc, char **argv) {
     };
     // The Screen or Aspect feature changed in the menu: a window (not full screen, not maximised) made the new shape,
     // as tall as it was (or as large as the display allows)
-    int shapeTurn = turnNow(), shapeAspect = aspectAt < features.size() ? features[aspectAt] : 0;
+    int shapeTurn = turnNow(), shapeAspect = aspectAt < features.size() ? features[aspectAt] : 0, shapeCrop = cropNow();
     auto followShape = [&]() {
-        const int turn = turnNow(), aspect = aspectAt < features.size() ? features[aspectAt] : 0;
-        if (turn == shapeTurn && aspect == shapeAspect) {
+        const int turn = turnNow(), aspect = aspectAt < features.size() ? features[aspectAt] : 0, crop = cropNow();
+        if (turn == shapeTurn && aspect == shapeAspect && crop == shapeCrop) {
             return;
         }
         shapeTurn = turn;
         shapeAspect = aspect;
+        shapeCrop = crop;
         if (isFullScreen(window) || (SDL_GetWindowFlags(window) & SDL_WINDOW_MAXIMIZED)) {
             return; // (full screen: the picture placed in it anew, as large as Scaling allows)
         }
@@ -2357,7 +2369,7 @@ int main(int argc, char **argv) {
         readScreen(screen.data());
         int w = 0, h = 0;
         canvasSize(w, h);
-        TurnTo(screen.data(), turnNow(), w, h, turned);
+        TurnTo(screen.data(), turnNow(), w, h, turned, cropNow());
         recomp::slots::Write(path, where, turned.data(), w, h, w, recomp::slots::Pixels::Abgr);
         return true;
     };
@@ -3195,7 +3207,7 @@ int main(int argc, char **argv) {
             frozenH = Hw::kHeight;
         }
         menu.SetCompact(compactMenu());
-        TurnTo(picture.data(), turnNow(), frozenW, frozenH, frozen);
+        TurnTo(picture.data(), turnNow(), frozenW, frozenH, frozen, cropNow());
         standMenu();
         ownMenuRow(); // (the presets there now)
         shaderSettingsRows(); // (the preset drawing now's settings)
@@ -3237,7 +3249,7 @@ int main(int argc, char **argv) {
         readScreen(board.data());
         int w = 0, h = 0;
         canvasSize(w, h);
-        TurnTo(board.data(), turnNow(), w, h, out);
+        TurnTo(board.data(), turnNow(), w, h, out, cropNow());
         const std::string path = folder + name + ".png";
         if (WritePng(path.c_str(), out.data(), static_cast<uint32_t>(w), static_cast<uint32_t>(h))) {
             fprintf(stderr, "screenshot: %s\n", path.c_str());
@@ -3257,7 +3269,7 @@ int main(int argc, char **argv) {
         readScreen(board.data());
         int w = 0, h = 0;
         canvasSize(w, h);
-        TurnTo(board.data(), turnNow(), w, h, out);
+        TurnTo(board.data(), turnNow(), w, h, out, cropNow());
         const std::filesystem::path path = std::filesystem::path(settingsPath).parent_path() / "picture.png";
         if (!WritePng(path.string().c_str(), out.data(), static_cast<uint32_t>(w), static_cast<uint32_t>(h))) {
             fprintf(stderr, "picture: could not write %s\n", path.string().c_str());
@@ -3311,7 +3323,7 @@ int main(int argc, char **argv) {
     auto videoBoardPicture = [&](port::VideoRecorder &to, int frames) {
         int w = 0, h = 0;
         hw.ResolvePicture();
-        Turn(board->PictureData().data(), turnNow(), 1, videoUpright, w, h);
+        Turn(board->PictureData().data(), turnNow(), 1, videoUpright, w, h, cropNow());
         float sw = 0, sh = 0;
         shapeNow(sw, sh);
         to.Picture(videoUpright.data(), w, h, sw / sh, frames);
@@ -5073,14 +5085,15 @@ int main(int argc, char **argv) {
                 // (with words over it, the picture is made their size, in the shape shown)
                 turnedW = hud.width;
                 turnedH = hud.height;
-                TurnTo(picture.data(), turnNow(), turnedW, turnedH, turned);
+                TurnTo(picture.data(), turnNow(), turnedW, turnedH, turned, cropNow());
                 hud.Over(turned.data());
             } else {
-                Turn(picture.data(), turnNow(), 1, turned, turnedW, turnedH);
+                Turn(picture.data(), turnNow(), 1, turned, turnedW, turnedH, cropNow());
             }
         }
     };
     auto presentPicture = [&]() {
+        const int crop = cropNow();
         if (shading) {
             // Through the shader: the board's picture as it sends it, the shader's drawing then stood up (the lines
             // along the game's own, as on the cabinet's turned monitor); or (Scanline direction: Horizontal, or Auto on
@@ -5099,12 +5112,12 @@ int main(int argc, char **argv) {
                 shadePicture = picture;
             }
             shading->ShowLater(
-                [&, stand, turn, reading = shadeReading](int &w, int &h) -> const uint32_t * {
+                [&, stand, turn, crop, reading = shadeReading](int &w, int &h) -> const uint32_t * {
                     if (reading && !hw.EndShadeRead(shadePicture.data())) {
                         return nullptr;
                     }
-                    if (stand) {
-                        Turn(shadePicture.data(), turn, 1, standing, w, h);
+                    if (stand || crop) {
+                        Turn(shadePicture.data(), stand ? turn : 0, 1, standing, w, h, crop);
                         return standing.data();
                     }
                     w = Hw::kWidth;
@@ -5118,7 +5131,7 @@ int main(int argc, char **argv) {
             }
         } else if (useGpu) {
             touchLayer();
-            hw.PresentScreen(turnNow(), place());
+            hw.PresentScreen(turnNow(), place(), crop);
         } else {
             show(turned, turnedW, turnedH);
         }
@@ -6959,7 +6972,7 @@ int main(int argc, char **argv) {
                 hud.Text(0.985f, 0.015f, 1, words);
             }
             if (hitBoxesAt < features.size() && hooked()[hitBoxesAt] != 0 && boxesAllowed() && ThisGame().hitBoxes) {
-                MarkHitBoxes(hud, *board, turnNow(), hooked());
+                MarkHitBoxes(hud, *board, turnNow(), hooked(), cropNow());
             }
             // (the scoring readouts: the game's hidden counters, down the left side (1) or the right (2), under the
             // tools' notes and the FPS)
@@ -7072,7 +7085,7 @@ int main(int argc, char **argv) {
         if (useGpu && !shading && !windowShotNow.empty()) {
             int shotW = 0, shotH = 0;
             canvasSize(shotW, shotH);
-            hw.WindowShot(windowShotNow, turnNow(), shotW, shotH);
+            hw.WindowShot(windowShotNow, turnNow(), shotW, shotH, cropNow());
             windowShotNow.clear();
         }
         // Paced by the screen (full screen at an arcade monitor's mode, Keep the board's pace off, not online; at the

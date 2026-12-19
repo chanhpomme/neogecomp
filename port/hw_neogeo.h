@@ -377,13 +377,13 @@ struct Hw {
     }
     // (GPU only) the window's own drawing of the screen, at three times the picture's size, into a file
     // (`w` x `h`: the picture's shape as shown, port/main.cpp's canvasSize)
-    void WindowShot(const std::string &path, int degrees, int w, int h) {
+    void WindowShot(const std::string &path, int degrees, int w, int h, int cropX = 0) {
         std::vector<uint32_t> out;
-        gpu.ScreenToPixels(degrees / 90, w, h, out);
+        gpu.ScreenToPixels(degrees / 90, w, h, out, cropX);
         WritePng(path.c_str(), out.data(), static_cast<uint32_t>(w), static_cast<uint32_t>(h));
     }
-    void PresentScreen(int degrees, const SDL_FRect &to) {
-        gpu.PresentScreen(degrees / 90, to);
+    void PresentScreen(int degrees, const SDL_FRect &to, int cropX = 0) {
+        gpu.PresentScreen(degrees / 90, to, cropX);
     }
     int Report() {
         if (getenv("NEOGECOMP_REPORT_STATE")) {

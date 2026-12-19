@@ -56,13 +56,13 @@ void GpuNeo::Render(const uint32_t *pixels) {
     SubmitWork(cmd);
 }
 
-void GpuNeo::PresentScreen(int turn, const SDL_FRect &to) {
-    const int32_t params[4] = {turn, 0, 0, 0};
+void GpuNeo::PresentScreen(int turn, const SDL_FRect &to, int cropX) {
+    const int32_t params[4] = {turn, cropX, 0, 0};
     Present(m_screenPipeline, m_screen, params, to, true);
 }
 
-void GpuNeo::ScreenToPixels(int turn, int width, int height, std::vector<uint32_t> &out) {
-    const int32_t params[4] = {turn, 0, 0, 0};
+void GpuNeo::ScreenToPixels(int turn, int width, int height, std::vector<uint32_t> &out, int cropX) {
+    const int32_t params[4] = {turn, cropX, 0, 0};
     PresentToPixels(m_screenPipeline, m_screen, params, width, height, out);
 }
 

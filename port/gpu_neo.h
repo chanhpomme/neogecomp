@@ -19,8 +19,8 @@ public:
     void Shutdown();
     // The board's picture (RGBA, red in the low byte) sent to the GPU
     void Render(const uint32_t *pixels);
-    void PresentScreen(int turn, const SDL_FRect &to);
-    void ScreenToPixels(int turn, int width, int height, std::vector<uint32_t> &out);
+    void PresentScreen(int turn, const SDL_FRect &to, int cropX = 0);
+    void ScreenToPixels(int turn, int width, int height, std::vector<uint32_t> &out, int cropX = 0);
     void ReadScreen(uint32_t *out);
     void StartScreenRead(int which);
     bool EndScreenRead(int which, uint32_t *out);

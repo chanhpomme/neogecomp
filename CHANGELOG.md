@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Overscan** (Display page): crops the Neo Geo's 8-pixel left and right CRT overscan margins by default (`304 x 224`,
+  as on an arcade monitor, MAME and MiSTer), removing the black bars between side art and the picture in games like
+  Metal Slug and Andro Dunos, fixing Metal Slug 5's flickering edge columns, and giving every game its true 4:3 shape;
+  switch to **Full (320x224)** to show the outer margins (and Arcade monitor CRT output always sends the full signal)
 - **Breakers** (`breakers`), with the full training mode, hit boxes (projectiles too), the frame meter, replays, a
   custom soundtrack (its 23 songs) and online play with spectating
 - **Rage of the Dragons** (`rotd`), with the full training mode (you choose both fighters of both pairs), hit boxes
