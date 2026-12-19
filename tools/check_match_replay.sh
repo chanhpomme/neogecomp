@@ -55,7 +55,7 @@ if [ -n "$CUT" ]; then
     for g in $GAMES; do
         [ -x $BUILDS/$g/$g ] || { echo "$g cut: not built"; continue; }
         # (the rounds a file lists are the times Game::playing began: Matrimelee's goes off and on in some moves)
-        case $g in kof*|wakuwak7|kizuna) most=1 ;; matrim) most=6 ;; *) most=3 ;; esac
+        case $g in kof*|wakuwak7|kizuna|goalx3) most=1 ;; matrim) most=6 ;; *) most=3 ;; esac
         # (the side that loses each round in turn, counted from the attract mode's fights too: in the team battles of KOF
         # '99, 2000 and 2001 (teams of three and a striker; 2001's may be one fighter and three strikers) and 2002 player 1
         # loses fewer, or wins too few to cut)
@@ -75,7 +75,7 @@ if [ -n "$CUT" ]; then
         # (Super Dodge Ball is a sports game: NEOGECOMP_TEST_KO does nothing there, whoever wins is made-up play's doing)
         # (1P: matches player 1 won, each followed by the next opponent's: the cut that waits on no continue)
         won=$(grep '^replay: kept' $out/record.log | grep -c 'P1 won' || true)
-        if [ $kept -lt 3 ] || [ -n "$over" ] || { [ $PLAYERS = 1 ] && [ $won -lt 2 ] && [ $g != sdodgeb ] && [ "${g#ssideki}" = "$g" ]; }; then
+        if [ $kept -lt 3 ] || [ -n "$over" ] || { [ $PLAYERS = 1 ] && [ $won -lt 2 ] && [ $g != sdodgeb ] && [ $g != goalx3 ] && [ "${g#ssideki}" = "$g" ]; }; then
             echo "$g cut: FAIL: $kept kept, $won won by player 1, rounds: $rounds(at most $most each) ($out/record.log)"; fail=1; continue
         fi
         file=$(ls $out/replays/*.ngr | sed -n 2p)
