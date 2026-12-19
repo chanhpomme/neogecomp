@@ -15,9 +15,11 @@
 #include "../../runtime/own_shader.h"
 #include "../../runtime/romset.h"
 
+#include <algorithm>
 #include <cctype>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <deque>
 #include <filesystem>
@@ -237,7 +239,9 @@ launcher::Description describe_game(const char *config) {
     // (the Shader's Your own: the player's presets, in the shaders folder every game shares, beside launcher.ini)
     d.own_shaders = {"shader", neogecomp::kYourOwnShader};
 #endif
-    d.bindings = port::MakeBoundTable(2, get("buttons")).table;
+    // (a third player's controls for a game that reads one: game.cfg's `players`, port/main.cpp's Controls)
+    const int players = get("players").empty() ? 2 : std::clamp(std::atoi(get("players").c_str()), 2, 3);
+    d.bindings = port::MakeBoundTable(players, get("buttons")).table;
     d.controls_heading = "WHILE PLAYING";
 #ifdef __ANDROID__
     d.controls = {{"Touch", "The game's buttons on the screen, with Coin, Start and Menu (beside the picture held sideways, under it "

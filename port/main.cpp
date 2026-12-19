@@ -46,6 +46,7 @@
 #include "../runtime/state.h"
 #include "bindings.h"
 #include "build_note.h"
+#include "controls_tab.h"
 #include "crash_log.h"
 #include "host_time.h"
 #include "hud.h"
@@ -154,7 +155,7 @@ int MenuRank(const std::string &name) {
     static const char *const kOrder[] = {
         "free_play", "system_mode", "slowdown", "start_in", "run_ahead", "early_frame", "one_frame_less", "autofire_1", "autofire_2", "autofire_3", "autofire_4", "autofire_5", "autofire_6", // Game
         "shader", "aspect", "scaling", "overlay_opacity", "fps_counter", "input_lag", "speed_readout", "gadgets", "side_art", "side_art_picture", "side_art_size", "side_art_blur", // Display
-        "custom_soundtrack", "sound_filter",                                                          // Sound
+        "volume", "custom_soundtrack", "sound_filter",                                                // Sound
         "training_clock", "training_health", "training_power", "training_combo", "training_history", "input_display",
         "training_frame_data", "training_frame_meter", "hit_boxes",                                  // Training: the fighting
         "dummy_does", "dummy_coin_keys", "dummy_slot", "dummy_record_start", "dummy_replay_start", "dummy_guard", "dummy_reversal",
@@ -298,6 +299,10 @@ const char *const kShaderPresets[] = {
 };
 static_assert(std::size(kShaderPresets) + 2 == kShaderCount, "a preset for every choice but Off and Your own");
 
+// The Controls page, a tab of the menu's: a page for each player's keys and gamepad buttons (port/controls_tab.h), Set up
+// buttons, and autofire (the features of that category: runtime/board_settings.cpp)
+constexpr const char *kControlsPage = "Controls";
+
 // Your own's presets (recomp-common/own_shaders.h): the shaders folder every game shares, in the launcher's folder
 // (named so; the launcher says where in RECOMP_SHADERS), and this game's own, beside its settings.ini
 constexpr const char *kLauncherName = "Neogecomp";
@@ -429,6 +434,9 @@ struct Controls {
     const port::BoundTable *table = nullptr;
     const recomp::Bindings *bindings = nullptr;
     SDL_Gamepad *pads[recomp::kBindMaxPlayers] = {}; // (each player's, given out by the frontend; nullptr: none)
+    // (the players whose controls are read: 2, the board's; 3 for a game.cfg with `players = 3`, the third's in the
+    // switches' high bits, machine/inputs.h's kSysPlayer3)
+    int players = 2;
     port::TouchControls *touch = nullptr; // (a touch screen's: player 1's, beside the keys and player 1's gamepad)
     bool readThisFrame = false;
     bool coinHeld = false, testHeld = false;
@@ -439,6 +447,20 @@ struct Controls {
     static constexpr int kTestPressFrames = 300;
     bool nineService = true; // (9 is the service switch too, unless a control has been given it)
     uint32_t scripted[2] = {0, 0}, scriptedSystem = 0; // (checks: --press and --system)
+    // (checks: --key, keyboard keys held as if pressed, read through the players' bindings as real ones are)
+    bool scriptedKeys[SDL_SCANCODE_COUNT] = {};
+    bool keysScripted = false;
+    mutable bool keysMerged[SDL_SCANCODE_COUNT] = {};
+    const bool *Keys() const {
+        const bool *real = SDL_GetKeyboardState(nullptr);
+        if (!keysScripted) {
+            return real;
+        }
+        for (int k = 0; k < SDL_SCANCODE_COUNT; k++) {
+            keysMerged[k] = real[k] || scriptedKeys[k];
+        }
+        return keysMerged;
+    }
     uint64_t reads = 0;
     // What was pressed to close the menu (the button that chose Load state, say) is not the game's until let go: each
     // player's bits kept back. Only that press: the stick's ways, and a button already held as the menu was last shown
@@ -475,7 +497,7 @@ struct Controls {
     // held or under way (no coin, Start, test or service): only then may run-ahead keep its frames
     bool Sample(uint32_t out[3]) const {
         SDL_PumpEvents();
-        const bool *keys = SDL_GetKeyboardState(nullptr);
+        const bool *keys = Keys();
         if (touch && touch->Shown()) {
             return false; // (the touch screen's controls are read once a frame, a tap lasting some frames: not asked twice)
         }
@@ -483,10 +505,12 @@ struct Controls {
         const uint32_t p2 = port::BoundBits(*table, *bindings, 1, keys, pads[1]) & ~heldOver[1];
         out[0] = (p1 & kBoardBits) | scripted[0];
         out[1] = (p2 & kBoardBits) | scripted[1];
-        out[2] = scriptedSystem;
-        const bool switches = ((p1 | p2) & (port::kStartBit | port::kCoinBit)) || coinHeld || coinFrames > 0 || testFrames > 0 ||
+        const uint32_t p3 = players >= 3 ? port::BoundBits(*table, *bindings, 2, keys, pads[2]) : 0u;
+        out[2] = scriptedSystem | Player3Switches(p3);
+        const bool switches = ((p1 | p2 | p3) & (port::kStartBit | port::kCoinBit)) || coinHeld || coinFrames > 0 || testFrames > 0 ||
                               keys[SDL_SCANCODE_F2] || keys[SDL_SCANCODE_F3] || (nineService && keys[SDL_SCANCODE_9]);
-        return !switches && out[2] == 0;
+        // (the third player's stick and buttons are a player's, not a switch: run-ahead keeps its frames with them held)
+        return !switches && (out[2] & ~kSysPlayer3) == 0;
     }
 
     void Read() {
@@ -510,7 +534,7 @@ struct Controls {
             return;
         }
         SDL_PumpEvents();
-        const bool *keys = SDL_GetKeyboardState(nullptr);
+        const bool *keys = Keys();
         uint32_t p1 = port::BoundBits(*table, *bindings, 0, keys, pads[0]);
         if (touch) {
             touch->Feed(); // (the fingers as they are now, as the keys are: no frame later)
@@ -569,7 +593,14 @@ struct Controls {
         if (keys[SDL_SCANCODE_F3] || (nineService && keys[SDL_SCANCODE_9])) {
             system |= kSysService;
         }
+        if (players >= 3) {
+            system |= Player3Switches(port::BoundBits(*table, *bindings, 2, keys, pads[2]));
+        }
         board->system = system;
+    }
+    // (a third player's controls, as the switches carry them: the stick and buttons, and Start; its Coin is a coin)
+    static uint32_t Player3Switches(uint32_t p3) {
+        return ((p3 & kBoardBits & 0xFFu) << kSysPlayer3Shift) | ((p3 & port::kStartBit) ? kSysStart3 : 0u);
     }
 };
 
@@ -663,6 +694,7 @@ int main(int argc, char **argv) {
         uint64_t from, count;
         uint32_t bits;
         int player;
+        SDL_Scancode key = SDL_SCANCODE_UNKNOWN; // (--key: a keyboard key held, in place of bits)
     };
     std::vector<Held> held;
     // (checks: --drag FRAME:COUNT:X0,Y0:X1,Y1[:HOLD], a finger on the touch screen put down at FRAME at X0,Y0 (the
@@ -776,6 +808,18 @@ int main(int argc, char **argv) {
             int player = 1;
             sscanf(argv[++i], "%llu:%llu:%i:%d", &from, &count, &bits, &player); // (checks: FRAME:COUNT:BITS[:PLAYER])
             held.push_back({from, count, bits, a == "--system" ? -1 : (player == 2 ? 1 : 0)});
+        } else if (a == "--key" && i + 1 < argc) {
+            // (checks: FRAME:COUNT:KEY, the keyboard's key of SDL's name (Z, 1, Up, Return) held those frames, read
+            // through the players' bindings as a key pressed is)
+            const std::string v = argv[++i];
+            const size_t c1 = v.find(':'), c2 = v.find(':', c1 + 1);
+            Held h{strtoull(v.c_str(), nullptr, 0), std::max(1ull, strtoull(v.substr(c1 + 1).c_str(), nullptr, 0)), 0, 0};
+            h.key = SDL_GetScancodeFromName(v.substr(c2 + 1).c_str());
+            if (c1 == std::string::npos || c2 == std::string::npos || h.key == SDL_SCANCODE_UNKNOWN) {
+                fprintf(stderr, "--key %s: FRAME:COUNT:KEY, the key by SDL's name\n", v.c_str());
+                return 1;
+            }
+            held.push_back(h);
         } else if (a == "--drag" && i + 1 < argc) {
             Drag d{};
             unsigned long long from = 0, count = 1, hold = 0;
@@ -785,7 +829,7 @@ int main(int argc, char **argv) {
             d.hold = hold;
             drags.push_back(d);
         } else if (a == "--menu" && i + 1 < argc) {
-            const std::string v = argv[++i]; // FRAME:KEYS:shot.png (u d l r c b n p: the menu's buttons, n and p the tab after and before; w the window shot; 0-9 a finger's tap at that tenth of the way down), for checks
+            const std::string v = argv[++i]; // FRAME:KEYS:shot.png (u d l r c b n p: the menu's buttons, n and p the tab after and before; w the window shot; 0-9 a finger's tap at that tenth of the way down; W E Z G T: a Controls tab row listening given W, Esc, Backspace, a gamepad's South button, its right trigger), for checks
             const size_t c1 = v.find(':'), c2 = v.find(':', c1 + 1);
             menuTests.push_back({strtoull(v.substr(0, c1).c_str(), nullptr, 0), v.substr(c1 + 1, c2 - c1 - 1), v.substr(c2 + 1)});
         } else if (a == "--net-menu" && i + 1 < argc) {
@@ -2029,6 +2073,23 @@ int main(int argc, char **argv) {
     // (the Sound page's Sound filter, port/sound_filter.h: on what is played only, as it is handed to SDL)
     port::SoundFilter soundFilter;
     const size_t soundFilterAt = FeatureIndex("sound_filter");
+    // (the Sound page's Volume: its choices 100% down to 0% in fives, heard as a music player's slider is: even steps of
+    // loudness, not of amplitude. The slider is linear in decibels over 50 dB (the ear hears loudness logarithmically; 50
+    // dB is Discord's tested range, the same idea as Dr Lex's "Programming volume controls"): 100% the board's own level,
+    // 50% 25 dB down, each 5% step 2.5 dB. Over the last tenth the gain also fades in a line to true silence at 0%, which
+    // a curve in decibels never reaches. As cps2recomp's; on the game's sound and the custom soundtrack, Mute apart)
+    const size_t volumeAt = FeatureIndex("volume");
+    auto volumeGain = [&]() {
+        const int percent = volumeAt < features.size() ? 100 - 5 * std::clamp(features[volumeAt], 0, 20) : 100;
+        const float x = static_cast<float>(percent) / 100.0f;
+        if (x <= 0.0f) {
+            return 0.0f;
+        }
+        constexpr float kRangeDb = 50.0f;
+        const float gain = std::pow(10.0f, (x - 1.0f) * kRangeDb / 20.0f);
+        return x < 0.1f ? gain * (x / 0.1f) : gain;
+    };
+    float soundGain = 1.0f; // (the gain the game's sound stream has now)
     // The custom soundtrack (port/soundtrack.h): a stream of its own, at its files' rate, opened when it first plays
     port::SoundtrackPlayer soundtrack;
     const size_t soundtrackAt = FeatureIndex("custom_soundtrack");
@@ -2036,7 +2097,7 @@ int main(int argc, char **argv) {
     int soundtrackValue = -1;
     SDL_AudioStream *music = nullptr;
     SDL_AudioSpec musicSpec{SDL_AUDIO_F32, 2, 0};
-    bool musicSilent = false;
+    float musicGain = 1.0f; // (the soundtrack's loudness now: Volume's, nothing while muted)
     std::vector<float> musicMade;
     auto soundtrackDir = [&]() -> std::string {
         if (!soundtrackFolder.empty()) {
@@ -2109,6 +2170,8 @@ int main(int argc, char **argv) {
         if (audio) {
             SDL_SetAudioStreamFormat(audio, &spec, nullptr);
         } else if ((audio = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr))) {
+            soundGain = volumeGain();
+            SDL_SetAudioStreamGain(audio, soundGain);
             SDL_ResumeAudioStreamDevice(audio);
             if (audioLog) {
                 SDL_AudioSpec device{};
@@ -2490,12 +2553,36 @@ int main(int argc, char **argv) {
                                      "(the mode's own timings, never scaled). Kept for every game on this computer. Only with the "
                                      "CRT output on, on Windows."};
     // (Set up buttons: recomp-common's button_panel.h, drawn over the menu, which stays open; the panel is laid out as an AES
-    // control panel's: the stick, then A B C D in one row)
-    const recomp::MenuCommand buttonSetupRow{"Game", "Set up buttons",
+    // control panel's: the stick, then A B C D in one row; on the Controls tab)
+    const recomp::MenuCommand buttonSetupRow{kControlsPage, "Set up buttons",
                                              "A picture of the control panel: press the button on your own stick or pad you want for "
                                              "each one as it lights up, so the buttons are set by where they are, whatever they are "
                                              "called or labelled. Then try them; Start keeps them. Kept as the launcher's Controllers "
                                              "page keeps them."};
+    // (the players read: the board's two, or a third for a game that has its own use for one: game.cfg's `players`)
+    const int players = config.count("players") ? std::clamp(atoi(config["players"].c_str()), 2, 3) : 2;
+    const port::BoundTable &table = port::MakeBoundTable(players, config.count("buttons") ? config["buttons"] : "");
+    recomp::Bindings bindings = recomp::LoadBindings(settingsPath, table.table); // (Set up buttons and the Controls tab change it)
+    // The Controls tab's player pages (port/controls_tab.h): a row for each action, its key and gamepad button at its right;
+    // one chosen listens for the new one (bindListening: every key and gamepad event is its own until it is answered), and
+    // the menu's buttons held then do nothing until let go (bindSettle). The rows: each player's actions, then his Usual
+    // layout, from bindCommand; a player's gamepad's type names its face buttons (bindPadType: set once the pads are)
+    port::ControlsTab controlsTab(bindings, table, settingsPath);
+    int bindCommand = -1, bindPlayer = 0, bindAction = 0;
+    bool bindListening = false, bindSettle = false;
+    std::function<SDL_GamepadType(int)> bindPadType = [](int) { return SDL_GAMEPAD_TYPE_UNKNOWN; };
+    const auto bindPage = [](int player) { return "Player " + std::to_string(player + 1); };
+    const int bindRows = controlsTab.Actions() + 1;
+    auto bindRowsFill = [&]() {
+        for (int player = 0; player < controlsTab.Players() && bindCommand >= 0; player++) {
+            for (int action = 0; action < controlsTab.Actions(); action++) {
+                recomp::MenuCommand &row = menuConfig.commands[static_cast<size_t>(bindCommand + player * bindRows + action)];
+                const bool now = bindListening && player == bindPlayer && action == bindAction;
+                row.value = now ? recomp::i18n::Tr("press a key or button") : controlsTab.Value(player, action, bindPadType(player));
+                row.lit = now;
+            }
+        }
+    };
 #ifdef __ANDROID__
     const bool hasPictures = false; // (no running this program again on a phone)
 #else
@@ -2505,7 +2592,7 @@ int main(int argc, char **argv) {
     int firstGameCommand = 0, stepCommand = -1, replayCommand = -1, sceneCommand = -1, picturesCommand = -1, crtCommand = -1;
     int videoCommand = -1;
     int buttonSetupCommand = -1;
-    bool buttonSetupAsked = false; // (the Game page's Set up buttons, opened at the loop's next turn)
+    bool buttonSetupAsked = false; // (the Controls tab's Set up buttons, opened at the loop's next turn)
     bool crtPictureAsked = false; // (the Arcade monitor page's CRT picture, opened at the loop's next turn)
     auto setHostRow = [&](bool hosting) {
         hostRowStop = hosting;
@@ -2590,6 +2677,18 @@ int main(int argc, char **argv) {
 #endif
         buttonSetupCommand = static_cast<int>(menuConfig.commands.size());
         menuConfig.commands.push_back(buttonSetupRow);
+        // (then the Controls tab's player pages: each player's actions, then his Usual layout; their values: bindRowsFill)
+        bindCommand = static_cast<int>(menuConfig.commands.size());
+        for (int player = 0; player < controlsTab.Players(); player++) {
+            for (int action = 0; action < controlsTab.Actions(); action++) {
+                menuConfig.commands.push_back({bindPage(player), controlsTab.ActionTitle(action),
+                                               "Choose it, then press its new key or gamepad button (or trigger). Esc: as it was. "
+                                               "Backspace: no key."});
+            }
+            menuConfig.commands.push_back({bindPage(player), "Usual layout",
+                                           "Puts this player's keys and gamepad buttons back as they first were."});
+        }
+        bindRowsFill();
         menu.Configure(menuConfig);
     };
     // The Display page's Your own preset, under the Shader (recomp-common/own_shaders.h): the presets in the shaders
@@ -2657,7 +2756,9 @@ int main(int argc, char **argv) {
                 mc.features.push_back(recomp::MenuFeature{AllFeatures()[shaderAt].category, recomp::shaders::kTitle, "", {}});
             } else {
                 const recomp::FeatureInfo &f = AllFeatures()[i];
-                mc.features.push_back({f.category, f.title, f.description, f.choices});
+                recomp::MenuFeature row{f.category, f.title, f.description, f.choices};
+                row.slider = (f.flags & recomp::kFeatureSlider) != 0; // (Volume: drawn as a slider, 100% at its right)
+                mc.features.push_back(row);
             }
         }
         ownMenuRow();
@@ -2796,8 +2897,18 @@ int main(int argc, char **argv) {
                             "The picture taken apart: each of the board's layers by itself, as pictures with nothing where a layer "
                             "has nothing, for one frame or a few seconds, to open in the scene diorama.",
                             false});
-        // (autofire is changed while playing, as cps2recomp's Rapid fire: the Controls page, the launcher's Controllers page too)
-        mc.pages.push_back({"Controls", "", "The controls: autofire for each of the game's buttons, and Rapid shot's frames."});
+        // (the Controls tab: each player's keys and gamepad buttons, Set up buttons, and autofire, changed while playing as
+        // cps2recomp's Rapid fire is; the launcher's Controllers page has them too)
+        mc.pages.push_back({kControlsPage, "",
+                            "Each player's keys and gamepad buttons, changed here as on the launcher's Controllers page; autofire "
+                            "for each of the game's buttons, and Rapid shot's frames."});
+        for (int player = 0; player < players; player++) {
+            mc.pages.push_back({bindPage(player), kControlsPage,
+                                "Player " + std::to_string(player + 1) +
+                                    "'s key and gamepad button for each action. Choose one, then press the new key or button: Esc "
+                                    "leaves it as it was, Backspace takes its key away.",
+                                false});
+        }
         // (the standard speeds: these boards run faster than real time too, as fast forward does)
         recomp::layout::Speeds(mc, true);
         mc.speedDescription = recomp::layout::kSpeedDescription;
@@ -2844,11 +2955,15 @@ int main(int argc, char **argv) {
             if (tab.name == recomp::layout::kTabCapture) {
                 tab.pages.push_back(kReplaysPage); // (after Scene export: recomp-common's Capture tab has no page of replays by hand)
             }
-            // (the Replays page is a tab of its own, not a row of the Game tab)
+            // (the Replays and Controls pages are tabs of their own, not rows of the Game tab)
             tab.rows.erase(std::remove_if(tab.rows.begin(), tab.rows.end(),
-                                          [](const recomp::MenuRow &row) { return row.kind == recomp::MenuRow::Page && row.title == port::kReplays; }),
+                                          [](const recomp::MenuRow &row) {
+                                              return row.kind == recomp::MenuRow::Page && (row.title == port::kReplays || row.title == kControlsPage);
+                                          }),
                            tab.rows.end());
         }
+        // (Controls, after Game: the players' keys and buttons are the first thing changed after the game's own options)
+        mc.tabs.insert(mc.tabs.empty() ? mc.tabs.end() : mc.tabs.begin() + 1, recomp::MenuTab{kControlsPage, {kControlsPage}});
         if (ThisGame().playing) {
             // (after Training, as cps2recomp's: Keep my matches and the Replay viewer, then the matches kept)
             const auto training = std::find_if(mc.tabs.begin(), mc.tabs.end(),
@@ -2886,12 +3001,15 @@ int main(int argc, char **argv) {
         }
     }
 
-    const port::BoundTable &table = port::MakeBoundTable(2, config.count("buttons") ? config["buttons"] : "");
-    recomp::Bindings bindings = recomp::LoadBindings(settingsPath, table.table); // (Set up buttons changes it)
+    // (the players, their table and bindings: read before the menu's rows, which show them)
     Controls controls;
     controls.table = &table;
     controls.bindings = &bindings;
+    controls.players = players;
     controls.features = &features;
+    bindPadType = [&controls](int player) {
+        return player < recomp::kBindMaxPlayers && controls.pads[player] ? SDL_GetGamepadType(controls.pads[player]) : SDL_GAMEPAD_TYPE_UNKNOWN;
+    };
     // The gamepads: every one connected, each in a seat (a let-go one's seat stays empty for the next), and each
     // player's from them: those the launcher's Controllers page gave a player, then the rest in their seats' order
     // (recomp-common bindings.h: [controllers]); given out again when one comes or goes, not every frame
@@ -2902,11 +3020,11 @@ int main(int argc, char **argv) {
         for (int i = 0; i < 8; i++) {
             count = seats[i] ? i + 1 : count;
         }
-        recomp::AssignPads(padChoices, seats, count, 2, controls.pads);
+        recomp::AssignPads(padChoices, seats, count, players, controls.pads);
     };
     // A key a control has been given (the launcher's Controllers page): it does only that, not a hotkey's work
     auto keyBound = [&](SDL_Scancode key) {
-        for (int p = 0; p < 2; p++) {
+        for (int p = 0; p < players; p++) {
             for (int a = 0; a < table.table.count; a++) {
                 if (bindings.key[p][a] == key) {
                     return true;
@@ -2934,7 +3052,9 @@ int main(int argc, char **argv) {
         }
         return "";
     };
-    const bool tabFree = !keyBound(SDL_SCANCODE_TAB); // (Tab opens the menu too, unless fast forward or another has it)
+    // (Tab opens the menu too, unless fast forward or another has it: asked each time, as Set up buttons and the Controls
+    // tab can give it or take it away while playing)
+    auto tabFree = [&]() { return !keyBound(SDL_SCANCODE_TAB); };
     controls.nineService = !keyBound(SDL_SCANCODE_9);
     controls.touch = &touch;
     auto attach = [&]() {
@@ -3201,6 +3321,7 @@ int main(int argc, char **argv) {
         shaderSettingsRows(); // (the preset drawing now's settings)
         replaySlotRow();
         matchList = matches.List(); // (the matches kept now)
+        bindListening = false; // (a Controls tab row never listens across a close; its rows say the pads there now)
         setHostRow(hostRowStop);
         menu.Configure(menuConfig);
         menuConfigured = true;
@@ -3859,6 +3980,26 @@ int main(int argc, char **argv) {
         case recomp::Menu::Chosen::Command:
             // (the first command: Host a match, or Stop hosting; the second: Begin at the stage; then the game's own,
             // each of which begins a new game its own way: Game::command; then Frame advance)
+            if (bindCommand >= 0 && chosen.id >= bindCommand && chosen.id < bindCommand + controlsTab.Players() * bindRows) {
+                // (a Controls tab row: an action, which listens for its new key or button; or the player's Usual layout)
+                const int player = (chosen.id - bindCommand) / bindRows, row = (chosen.id - bindCommand) % bindRows;
+                const std::string whose = recomp::i18n::Tr("Player " + std::to_string(player + 1));
+                if (row == controlsTab.Actions()) {
+                    controlsTab.Reset(player);
+                    bindRowsFill();
+                    menu.Configure(menuConfig);
+                    menu.Note(recomp::i18n::TrFormat("{}'s keys and buttons are back as they first were.", {whose}));
+                } else {
+                    bindListening = true;
+                    bindPlayer = player;
+                    bindAction = row;
+                    bindRowsFill();
+                    menu.Configure(menuConfig);
+                    menu.Note(recomp::i18n::TrFormat("Press a key or gamepad button for {}'s {}.   Esc or Guide: as it was   Backspace: no key",
+                                                     {whose, recomp::i18n::Tr(controlsTab.ActionTitle(row))}));
+                }
+                return;
+            }
             if (buttonSetupCommand >= 0 && chosen.id == buttonSetupCommand) {
                 buttonSetupAsked = true; // (over the menu, which stays open: back to it after)
                 return;
@@ -3948,6 +4089,31 @@ int main(int argc, char **argv) {
         default: break;
         }
         speed = menu.Speed() < 0 ? recomp::layout::kFull : menu.Speed();
+    };
+    // (an event while a Controls tab row listens: true where it was the row's, none of the menu's or the game's then; the
+    // row answered says what it has now)
+    auto bindListen = [&](const SDL_Event &event) {
+        if (!bindListening || !menu.IsOpen()) {
+            bindListening = false;
+            return false;
+        }
+        bool taken = false;
+        std::string said;
+        const port::ControlsTab::Heard heard = controlsTab.Listen(event, bindPlayer, bindAction, taken, said);
+        if (heard == port::ControlsTab::Heard::Refused) {
+            menu.Note(recomp::i18n::Tr(said) + "   " + recomp::i18n::Tr("Esc: as it was"));
+        } else if (heard != port::ControlsTab::Heard::Nothing) {
+            bindListening = false;
+            bindSettle = true;
+            bindRowsFill();
+            menu.Configure(menuConfig);
+            const std::string whose = recomp::i18n::Tr("Player " + std::to_string(bindPlayer + 1));
+            const std::string what = recomp::i18n::Tr(controlsTab.ActionTitle(bindAction));
+            menu.Note(heard == port::ControlsTab::Heard::Cancelled
+                          ? recomp::i18n::TrFormat("{}'s {}: as it was.", {whose, what})
+                          : recomp::i18n::TrFormat("{}'s {}: {}", {whose, what, controlsTab.Value(bindPlayer, bindAction, bindPadType(bindPlayer), "  ·  ")}));
+        }
+        return taken;
     };
 
     // ---- Straight to the title (the Game page's Start feature, on unless the player says the whole boot): from the
@@ -5261,9 +5427,15 @@ int main(int argc, char **argv) {
     // (the scripted controls, --press and --system, as they are at frame `f`: checks)
     auto scriptAt = [&](uint64_t f) {
         controls.scripted[0] = controls.scripted[1] = controls.scriptedSystem = 0;
+        std::fill(std::begin(controls.scriptedKeys), std::end(controls.scriptedKeys), false);
+        controls.keysScripted = false;
         for (const Held &h : held) {
             if (f >= h.from && f < h.from + h.count) {
-                (h.player < 0 ? controls.scriptedSystem : controls.scripted[h.player]) |= h.bits;
+                if (h.key != SDL_SCANCODE_UNKNOWN) {
+                    controls.scriptedKeys[h.key] = controls.keysScripted = true;
+                } else {
+                    (h.player < 0 ? controls.scriptedSystem : controls.scripted[h.player]) |= h.bits;
+                }
             }
         }
     };
@@ -5655,6 +5827,9 @@ int main(int argc, char **argv) {
             if (buttonSetup.IsOpen() && buttonSetupEvent(e)) {
                 continue; // (Set up buttons: every key and gamepad event its own until it closes)
             }
+            if (bindListening && bindListen(e)) {
+                continue; // (a Controls tab row listening: the key or button pressed is its answer)
+            }
             if (touch.Event(e)) {
                 continue; // (a finger: the touch controls')
             }
@@ -5700,7 +5875,7 @@ int main(int argc, char **argv) {
                 handleChosen(clicked); // (the mouse over the menu: the menu's picture shown into place())
             } else if (matches.playing && !menu.IsOpen() && matchMouse(e)) {
                 // (the mouse on a match replay's bar)
-            } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && recomp::sdl::MenuKey(e.key.scancode, tabFree)) {
+            } else if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat && recomp::sdl::MenuKey(e.key.scancode, tabFree())) {
                 toggleMenu();
             } else if (e.type == SDL_EVENT_KEY_DOWN && menu.IsOpen()) {
                 // (the menu's buttons are asked as held, below)
@@ -5790,6 +5965,11 @@ int main(int argc, char **argv) {
             // (the touch controls' Menu opens it, and closes it)
             if (buttonSetup.IsOpen()) {
                 menuRepeat.Step(menuHeld()); // (the panel has its own buttons: the menu's are not asked, nor its chord)
+            } else if ((bindListening && menu.IsOpen()) || bindSettle) {
+                // (a Controls tab row listening, or what answered it still held: no press of the menu's until let go)
+                const unsigned held = menuHeld();
+                menuRepeat.Step(held);
+                bindSettle = bindSettle && held != 0;
             } else if (touch.TakeMenuPress()) {
                 toggleMenu();
             } else if (chord.Step(controls.pads, 2)) {
@@ -6305,12 +6485,7 @@ int main(int argc, char **argv) {
                 printf("drag %llu: %s\n", static_cast<unsigned long long>(frameCount), steering.c_str());
             }
         }
-        controls.scripted[0] = controls.scripted[1] = controls.scriptedSystem = 0;
-        for (const Held &h : held) {
-            if (frameCount >= h.from && frameCount < h.from + h.count) {
-                (h.player < 0 ? controls.scriptedSystem : controls.scripted[h.player]) |= h.bits;
-            }
-        }
+        scriptAt(frameCount);
         // The training tools' buttons (either player's), each only with its feature on
         // (a training session's Start over is the practice point's Back key, its point kept by the session)
         const bool pointOn = features[FeatureIndex(ToolkitFeature::PracticePoint)] != 0 ||
@@ -7164,6 +7339,11 @@ int main(int argc, char **argv) {
         // its own frame's.
         soundtrackFollow();
         musicMade.clear();
+        // (the Volume as it is now: changed in the menu, heard at once)
+        if (audio && !audioLog && soundGain != volumeGain()) {
+            soundGain = volumeGain();
+            SDL_SetAudioStreamGain(audio, soundGain);
+        }
         const recomp::layout::Speed rate = recomp::layout::SpeedOf(speed);
         const double kAudioWaiting = std::max(0.028, 0.012 + 2.0 * audioFrames / 48000), kAudioMost = std::max(0.11, kAudioWaiting + 0.08);
         const double pace = paused ? 1.0 : static_cast<double>(rate.frames) / rate.ticks;
@@ -7208,9 +7388,9 @@ int main(int argc, char **argv) {
                 }
             }
             if (music && !musicMade.empty()) {
-                if (musicSilent != (muted || audioLog)) {
-                    musicSilent = muted || audioLog;
-                    SDL_SetAudioStreamGain(music, musicSilent ? 0.0f : 1.0f);
+                if (const float gain = muted || audioLog ? 0.0f : volumeGain(); musicGain != gain) {
+                    musicGain = gain;
+                    SDL_SetAudioStreamGain(music, gain);
                 }
                 double waiting = SDL_GetAudioStreamQueued(music) / (8.0 * musicSpec.freq) / pace;
                 if (waiting > kAudioMost) {
@@ -7393,6 +7573,27 @@ int main(int argc, char **argv) {
                     if (!menu.IsOpen()) {
                         break;
                     }
+                    continue;
+                }
+                // (the Controls tab's row listening given W (W), Esc (E), Backspace (Z), a gamepad's South button (G) or its
+                // right trigger (T): whether it took it on stderr, the bindings written to the settings)
+                if (k == 'W' || k == 'E' || k == 'Z' || k == 'G' || k == 'T') {
+                    SDL_Event bind{};
+                    bind.type = SDL_EVENT_KEY_DOWN;
+                    bind.key.scancode = k == 'W' ? SDL_SCANCODE_W : k == 'E' ? SDL_SCANCODE_ESCAPE : SDL_SCANCODE_BACKSPACE;
+                    if (k == 'G') {
+                        bind = {};
+                        bind.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+                        bind.gbutton.button = SDL_GAMEPAD_BUTTON_SOUTH;
+                    } else if (k == 'T') {
+                        bind = {};
+                        bind.type = SDL_EVENT_GAMEPAD_AXIS_MOTION;
+                        bind.gaxis.axis = SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+                        bind.gaxis.value = 32767;
+                    }
+                    fprintf(stderr, "controls: %s\n", bindListen(bind) ? "taken" : "not listening");
+                    bindSettle = false; // (nothing held: the test's next press is the menu's)
+                    drawMenu();
                     continue;
                 }
                 // (h: a hotkey for the option chosen, k: F4 given as the key it asked for, g: the menu closed and F4 pressed in

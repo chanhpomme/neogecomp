@@ -16,7 +16,19 @@
 //   0x105FD2, 0x105FDA (u16) : each side's POW gauge, full at 0x0FFF (the game sets bit 15 when it is ready)
 //   0x1010DE, 0x1010DC (u16) : rounds won by the left, the right side (0x001D86, 0x001D44); 0x1010E0 how many win the match
 //   0x10651C (u16)  : the court, 0 to 6 (0x001A276 sets the scroll from it, 0x001392 loads its sprites)
-//   0x10554C + 2 n  : each fighter's character in its low byte (same n); bit 13 = on the court; n = 8 is the ball
+//   0x10554C + 2 n  : each fighter's character in its low byte (same n); bit 13 = on the court (a fighter knocked out plays
+//                     on from the outfield, behind the other team, off it: it catches and throws from there); bit 10 =
+//                     controlled by a person (0x01928C sets it on each side's controlled fighter; the per-fighter loop at
+//                     0x03EAC6 runs the computer's control, 0x045330, for the others); n = 8 is the ball, its bits 8 to
+//                     11 the fighter holding it (8 nobody)
+//   0x1055AC + 2 n  : each side's controlled fighter (its offset, 2 n), kept in each of the side's fighters' words
+//                     (0x01928C: the ball's holder on that side, else the side's first standing, 0x1055BC + 2 n);
+//                     code asks "am I the controlled one" by comparing it with its own offset
+//   0x1055CC + 2 n  : each fighter's controls, as the BIOS keeps a player's (held << 8 | pressed this frame): 0x018B84
+//                     copies player 1's into the left side's controlled fighter's, player 2's into the right's, where a
+//                     person plays the side; the computer's control writes its own fighters'
+//   0x10564C        : the ball's state (0x10563C + 2 n, n = 8): 1 held, 2 thrown, 3 passed (B), 4 being caught, 7 and
+//                     0x0D loose; 0x10557C + 16, the fighter it is thrown or passed at
 //   0x1059FC, 0x105A2C, 0x105A5C + 2 n : across the court (0x38 to 0x247), down it (0x28 to 0xBF), height
 //   0x1059EC + 2 n  : how far from the ball on the court's floor (0x039832, from the two distances at 0x105F0C, 0x105F1C)
 //   0x1062F4, 0x106304, 0x106300, 0x106308 (u16) : the picture's scale (0x100 = 1), left, and the court's top and the
@@ -28,46 +40,21 @@
 #include "../../../runtime/native68k.h"
 #include "../../../runtime/sports.h"
 
+#include "coop.h"
+#include "ram.h"
 #include "songs.h"
 
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace neogecomp {
 
 namespace {
-    using sports::Byte;
-    using sports::SetByte;
-    using sports::SetWord;
-    using sports::SWord;
-    using sports::Word;
+    using namespace sdodgeb;
 
-    constexpr uint32_t kState = 0x106562, kStep = 0x106564, kRoundOn = 0x1022FC;
-    constexpr uint32_t kClock = 0x1065AB, kClockFrames = 0x1065AA;
-    constexpr uint32_t kSideState = 0x1067D3, kSideBefore = 0x1067D5;
-    constexpr uint32_t kHp = 0x105CBC, kPow = 0x105FD2, kCharacters = 0x10554C;
-    constexpr uint32_t kWinsLeft = 0x1010DE, kWinsRight = 0x1010DC;
-    constexpr uint32_t kCourt = 0x10651C;
-    constexpr uint32_t kAnimations = 0x10563C, kAcross = 0x1059FC, kDown = 0x105A2C;
-    constexpr uint32_t kBall = 8;
-    constexpr uint32_t kBiosMode = 0x10FDAF, kBiosPlayers = 0x10FDB6;
-    constexpr uint16_t kStateTeamSelect = 0x0A, kStateRound = 7;
     constexpr uint16_t kPowFull = 0x0FFF;
     constexpr int kCourts = 7;
-    constexpr uint32_t kSlots[6] = {0, 1, 2, 4, 5, 6};
-
-    // (bit 15 is set from a state's first frame on)
-    uint16_t State(const Board &b) {
-        return Word(b, kState) & 0x7FFF;
-    }
-
-    // A person's game (the BIOS's mode 2; 1 is the attract show), the BIOS done with its RAM test
-    bool InGame(const Board &b) {
-        return b.l.cartVectors && b.frame >= 600 && Byte(b, kBiosMode) == 2;
-    }
-
-    bool InRound(const Board &b) {
-        return InGame(b) && State(b) == kStateRound && Word(b, kRoundOn) != 0;
-    }
 
     bool Playing(Board &b) {
         const uint8_t clock = Byte(b, kClock);
@@ -142,7 +129,7 @@ namespace {
         }
         const uint32_t s = static_cast<uint32_t>(side);
         SetByte(b, kBiosPlayers + s, 1);
-        SetByte(b, side == 0 ? kSideState : kSideBefore, Byte(b, side == 0 ? kSideState : kSideBefore) | 1);
+        SetByte(b, side == 0 ? kSideLeft : kSideRight, Byte(b, side == 0 ? kSideLeft : kSideRight) | 1);
     }
 
     void InfiniteTime(Board &b) {
@@ -167,18 +154,6 @@ namespace {
                 }
             }
         }
-    }
-
-    // Where a thing on the court's floor is on the 320 x 224 picture: across by the picture's scale less its left (the
-    // ground shadow's place, 0x001CA0 to 0x001CDC), down by the scale about the middle of the court (found by measuring the
-    // picture's fighters at two scales)
-    struct Spot {
-        float x, y;
-    };
-    Spot Place(const Board &b, uint32_t n) {
-        const float zoom = static_cast<float>(Word(b, 0x1062F4)) / 256.0f;
-        const float across = static_cast<float>(Word(b, kAcross + 2 * n)), down = static_cast<float>(Word(b, kDown + 2 * n));
-        return {across * zoom - static_cast<float>(SWord(b, 0x106304)), 174.0f + (down - 134.0f) * zoom};
     }
 
     // What the game tests, on the floor: the ball's reach while nobody holds it (a fighter no more than 0x30 from it, and
@@ -231,12 +206,13 @@ namespace {
         sports::Facts f;
         f.stages = {"Sunrise arena", "Fountain plaza", "Night stage", "Disco floor", "Stone garden", "Crystal hall", "Cloud ring"};
         f.stageLabel = "Start at court";
-        f.start = [](Board &) {
+        f.start = [](Board &b) {
             static bool added = false;
             if (!added) {
                 added = true;
                 AddHook(0x001240, "court shown", CourtHook);
             }
+            CoopStart(b);
         };
         f.stage = CurrentCourt;
         f.playing = Playing;
@@ -262,6 +238,11 @@ namespace {
                    "Keeps both teams' POW gauges full, to practise the special throws and stopping them.", FullPow}};
         return f;
     }
+
+    // (the sports toolkit's, run before co-op's own)
+    void (*g_sportsBeforeFrame)(Board &, const std::vector<int> &) = nullptr;
+    void (*g_sportsBeginNow)() = nullptr;
+    size_t g_coopAt = 0;
 } // namespace
 
 const Game &ThisGame() {
@@ -280,6 +261,32 @@ const Game &ThisGame() {
                       {"Right POW (of 4095)", PowRight},
                       {"Clock", ClockSeconds}};
         g.readoutsWhat = "each team's life as the game keeps it (the three fighters' added up), the POW gauges and the clock";
+        // Co-op (coop.cpp): the Game page's Two players, and Start co-op on the Alternative modes page, which begins a new
+        // game run on to the team select (as Begin at the stage does) with player 2 joining it
+        g_coopAt = g.features.size();
+        g.features.push_back(CoopFeature());
+        g_sportsBeforeFrame = g.beforeFrame;
+        g.beforeFrame = [](Board &b, const std::vector<int> &values) {
+            if (g_sportsBeforeFrame) {
+                g_sportsBeforeFrame(b, values);
+            }
+            CoopBeforeFrame(b, g_coopAt < values.size() ? values[g_coopAt] : 0);
+        };
+        g_sportsBeginNow = g.beginNow;
+        g.commands = {{kModesPage, "Start co-op",
+                       "A new game for player 1 with player 2 on the same team, against the computer (Two players set to "
+                       "Co-op): run on to the team select. Player 3 joins with their Start."}};
+        g.command = [](int which) {
+            CoopCommand(which == 0);
+            if (which == 0 && g_sportsBeginNow) {
+                g_sportsBeginNow();
+            }
+        };
+        g.commandValues = [](int which) {
+            return which == 0 ? std::vector<std::pair<std::string, int>>{{"coop", 1}} : std::vector<std::pair<std::string, int>>{};
+        };
+        g.overlay = [](const Board &b, const std::vector<int> &, std::vector<OverlayText> &out) { CoopOverlay(b, out); };
+        g.marks = [](const Board &b, const std::vector<int> &, std::vector<OverlayMark> &out) { CoopMarks(b, out); };
         return g;
     }();
     return game;

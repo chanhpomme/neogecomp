@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **Super Dodge Ball: co-op** (the Game page's Two players set to Co-op, or Alternative modes > Start co-op): players 2
+  and 3 join player 1's team against the computer with their Start, each playing a fighter of their own; a pass to the
+  computer's fighter goes to the other player, a ball it catches to the nearest, Start switches to it, and a knocked-out
+  player plays their outfielder when the ball comes to it. A third controller is read for player 3 (game.cfg's
+  `players = 3`). Player 2's fighter wears the game's own 2P mark (a challenger's), player 3's a 3P mark drawn like it, and a join is said on
+  the picture at once (from the team select it plays from the round's start). Off by default: the cartridge is played as it is. Its hit boxes are now on the fighters' feet (the
+  game's own sprite placing, which they had upside down)
+- **Volume**, a slider on every game's Sound page and on the launcher's game page (100% down to 0% in fives, heard at
+  once): even steps of loudness, linear in decibels over 50 dB with a fade to silence over the last tenth, as
+  cps2recomp's. On the game's sound and the custom soundtrack; Mute still silences it
+- **Controls in the in-game menu**: a Controls tab, after Game, with a page for each player (player 3's too where a
+  game reads one) and a row for each action showing its key and gamepad button in two columns, the face buttons named
+  as your gamepad prints them. Choose a row, then press the new key or button (or trigger): Esc or Guide leaves it as
+  it was, Backspace takes its key away, and Usual layout puts the player's back. The launcher's Controllers page's rules
+  hold, and each change is written to settings.ini and played with at once (`port/controls_tab.h`, after cps2recomp's
+  Controls tab). Set up buttons and autofire are on this tab now; Tab opens the menu again as soon as no action has it
+
 - **Breakers** (`breakers`), with the full training mode, hit boxes (projectiles too), the frame meter, replays, a
   custom soundtrack (its 23 songs) and online play with spectating
 - **Rage of the Dragons** (`rotd`), with the full training mode (you choose both fighters of both pairs), hit boxes

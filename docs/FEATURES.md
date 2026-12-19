@@ -64,7 +64,13 @@ The smaller things the README leaves out:
 - **Replay slots** (the Capture tab): your own play recorded by hand and played back exactly, from now or from power-on,
   in up to 99 slots, beside the matches that are kept by themselves.
 - **Screenshots** with F12, into `screenshots/` beside your saves.
-- **Set up buttons** (the Game page): a picture of an AES control panel lights each button in turn; press the one you
+- **The Controls tab** of the in-game menu (`port/controls_tab.h`): a page for each player (three for a game that reads
+  a third controller) with a row for each action, its key and its gamepad button lined up at the right, the face
+  buttons named as the player's own gamepad prints them. Choose a row, then press the new key or button (or trigger):
+  Esc or Guide leaves it as it was, Backspace takes its key away, and Usual layout puts the player's back. The
+  launcher's Controllers page's rules hold (a gamepad input another of the player's actions had is swapped with it; a
+  key is one player's only), and each change is written to settings.ini and played with at once.
+- **Set up buttons** (the Controls tab): a picture of an AES control panel lights each button in turn; press the one you
   want for it on your own stick, whatever it is labelled. Online it is in the match's menu too.
 - **Autofire** per button and **Rapid shot** (the Controls page).
 - **Screen**: the picture turned for a monitor on its side, and the menu and readouts turned with it (Menu orientation).

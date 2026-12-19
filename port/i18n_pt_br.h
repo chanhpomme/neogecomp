@@ -94,6 +94,24 @@ inline constexpr recomp::i18n::Entry kPortuguese[] = {
     {"A press or a release starts the game's next frame at once, instead of waiting for the board's next one: up to a frame (8 ms on average) taken off the input lag, beside what run-ahead takes. The frames after it keep the board's pace, so the game's speed is the same; the picture before the press is shown for less than a frame. What is pressed together, buttons and directions, is read together, as on the board. Online too, each player's own, where the input delay is 0. With VSync off only (with it on, the frame still waits for the screen).", "Um toque ou soltar um botão inicia imediatamente o próximo frame do jogo, em vez de esperar pelo próximo da placa: até um frame (8 ms em média) a menos de input lag, além do que o run-ahead tira. Os frames seguintes mantêm o ritmo da placa, então a velocidade do jogo é a mesma; a imagem antes do toque fica na tela por menos de um frame. O que é apertado junto, botões e direções, é lido junto, como na placa. Também online, de cada jogador, com um atraso de entrada de 0. Só com VSync desligado (com VSync, o frame ainda espera a tela)."},
     {"One frame less (experimental)", "Um frame a menos (experimental)"},
     {"The board normally draws each frame's picture before vertical blank, so the sprites and tiles the game writes during vertical blank are not shown until the next frame. On, that next picture is made as soon as vertical blank begins, by running the board on unseen and putting it back: a full frame (16.9 ms) less input lag, and the game itself runs identically. It takes about twice the processor time a frame. Online too, each player's own.", "A placa normalmente desenha a imagem de cada frame antes do apagamento vertical, então os sprites e tiles que o jogo escreve durante o apagamento vertical só aparecem no frame seguinte. Ligado, essa próxima imagem é feita assim que começa o apagamento vertical, rodando a placa adiante sem mostrar e voltando-a ao estado anterior: um frame inteiro (16,9 ms) a menos de input lag, e o jogo roda exatamente igual. Usa cerca do dobro do tempo de processador por frame. Também online, de cada jogador."},
+    // (the Controls tab: port/controls_tab.h)
+    {"Controls", "Controles"},
+    {"Each player's keys and gamepad buttons, changed here as on the launcher's Controllers page; autofire for each of the game's buttons, and Rapid shot's frames.", "As teclas e os botões do controle de cada jogador, mudados aqui como na página Controles do launcher; o tiro automático de cada botão do jogo, e os quadros do Rapid shot."},
+    {"Usual layout", "Layout padrão"},
+    {"Puts this player's keys and gamepad buttons back as they first were.", "Volta as teclas e os botões do controle deste jogador ao que eram no início."},
+    {"Choose it, then press its new key or gamepad button (or trigger). Esc: as it was. Backspace: no key.", "Escolha, depois aperte a nova tecla ou botão do controle (ou gatilho). Esc: como estava. Backspace: sem tecla."},
+    {"Player 1's key and gamepad button for each action. Choose one, then press the new key or button: Esc leaves it as it was, Backspace takes its key away.", "A tecla e o botão do controle do jogador 1 para cada ação. Escolha uma, depois aperte a nova tecla ou botão: Esc deixa como estava, Backspace tira a tecla."},
+    {"Player 2's key and gamepad button for each action. Choose one, then press the new key or button: Esc leaves it as it was, Backspace takes its key away.", "A tecla e o botão do controle do jogador 2 para cada ação. Escolha uma, depois aperte a nova tecla ou botão: Esc deixa como estava, Backspace tira a tecla."},
+    {"Player 3's key and gamepad button for each action. Choose one, then press the new key or button: Esc leaves it as it was, Backspace takes its key away.", "A tecla e o botão do controle do jogador 3 para cada ação. Escolha uma, depois aperte a nova tecla ou botão: Esc deixa como estava, Backspace tira a tecla."},
+    {"no key", "sem tecla"},
+    {"no button", "sem botão"},
+    {"press a key or button", "aperte uma tecla ou botão"},
+    {"{}'s keys and buttons are back as they first were.", "As teclas e os botões de {} voltaram a ser como no início."},
+    {"Press a key or gamepad button for {}'s {}.   Esc or Guide: as it was   Backspace: no key", "Aperte uma tecla ou um botão do controle para {2} de {1}.   Esc ou Guide: como estava   Backspace: sem tecla"},
+    {"Esc: as it was", "Esc: como estava"},
+    {"That key opens the menu.", "Essa tecla abre o menu."},
+    {"{}'s {}: as it was.", "{2} de {1}: como estava."},
+    {"{}'s {}: {}", "{2} de {1}: {3}"},
 };
 
 } // namespace port

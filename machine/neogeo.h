@@ -110,6 +110,13 @@ public:
     // features keep with the board's state (kept and put back with it, as run-ahead and rewind need)
     uint32_t systemHeld = 0;
     uint32_t featureWords[64] = {};
+    // Switches a game's tools keep from the board as it reads them (set by afterInputRead before each read: Super Dodge
+    // Ball's co-op takes the Starts for its own). `system` stays as the controls were given, so what records them (replays,
+    // input logs, rewind) keeps them whole
+    uint32_t systemHidden = 0;
+    uint32_t SwitchesRead() const {
+        return (system | systemHeld) & ~systemHidden;
+    }
     // The board's DIP switches, as the switch bank reads (active low: 0xFF all off). Bit 6 low: free play
     uint8_t dips = 0xFF;
     // Called when the game (or the BIOS) reads the players' ports (the frontend polls the host's devices then)

@@ -220,6 +220,13 @@ namespace {
              "with an AES home BIOS (neo-epo.bin, neo-po.bin or aes.rom) from neogeo.zip for console-exclusive menus, versus, "
              "practice and difficulty options; the Coin button acts as Select. Falls back to MVS if no AES BIOS is found.",
              0, {"MVS (arcade)", "AES (home console)"}, {"mvs", "aes"}},
+            // (volume: port/main.cpp's volumeGain, on what is played only; a slider, 100% at its right: the first choice the
+            // usual one. As cps2recomp's: each player's own online, as the Sound page is, and not a replay's)
+            {"volume", "Sound", "Volume",
+             "How loud the game is: its sound and the custom soundtrack, 100% as the board has it, each step an even step of "
+             "loudness. Mute silences it whatever this says.",
+             recomp::kFeatureSlider, {"100%", "95%", "90%", "85%", "80%", "75%", "70%", "65%", "60%", "55%", "50%",
+                                      "45%",  "40%", "35%", "30%", "25%", "20%", "15%", "10%", "5%",  "0%"}},
             // (custom_soundtrack: port/soundtrack.h; on in Enhanced, off in Pure, as cps2recomp's)
             {"custom_soundtrack", "Sound", "Custom soundtrack",
              "Plays your own music files in place of the board's music; the sound effects and voices are "

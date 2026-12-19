@@ -178,7 +178,7 @@ uint16_t NeoGeo::ReadWord(uint32_t a) {
         InputsRead();
         if (a & 0x80) { // (300080: the test switch; bit 6 the MVS's sense line)
             return aes ? static_cast<uint16_t>(0xFF00 | 0x80)
-                       : static_cast<uint16_t>(0xFF00 | 0x40 | (((system | systemHeld) & kTest) ? 0 : 0x80));
+                       : static_cast<uint16_t>(0xFF00 | 0x40 | ((SwitchesRead() & kTest) ? 0 : 0x80));
         }
         return static_cast<uint16_t>((~inputs[0] & 0xFF) << 8 | (aes ? 0xFF : dips));
     case 0x32: {
@@ -189,7 +189,7 @@ uint16_t NeoGeo::ReadWord(uint32_t a) {
             return static_cast<uint16_t>(sound.Answer(bt) << 8);
         }
         rtc.Advance(RtcTime(bt));
-        const uint32_t held = system | systemHeld;
+        const uint32_t held = SwitchesRead();
         uint8_t low = 0x18 | 0x07; // (coins 3 and 4 not fitted; a one- or two-slot board)
         if (held & kCoin1) low &= ~1;
         if (held & kCoin2) low &= ~2;
@@ -203,7 +203,7 @@ uint16_t NeoGeo::ReadWord(uint32_t a) {
         return static_cast<uint16_t>((~inputs[1] & 0xFF) << 8 | 0xFF);
     case 0x38: {
         InputsRead();
-        const uint32_t held = system | systemHeld;
+        const uint32_t held = SwitchesRead();
         uint8_t high = (aes ? 0x00 : 0x80) | 0x70 | 0x0F; // (bit 7: 1 MVS, 0 AES; no memory card; nothing pressed)
         if (held & kStart1) high &= ~0x01;
         if (held & kStart2) high &= ~0x04;

@@ -98,6 +98,12 @@ So does a shooter for two sides (`games/twinspri`), with the shoot-'em-ups' kind
 | Other practice aids, the game's own (**Endless quota**, **Lines wait**, **Super shots always ready**) | `aids` |
 | Hit boxes with customisable colours (`Training mode → Hit boxes`) | `boxes`, `boxKinds` (`runtime/hit_boxes.h`), `boxNames` (the kinds in the sport's own words) |
 
+A team sport can add co-op of its own: the other players on player 1's team, each playing one of its members, as
+Super Dodge Ball's does (`games/sdodgeb/src/coop.cpp`: how the game picks the member a person controls, how co-op says
+which each player has, and `tools/check_coop.py`, its check). Its state goes in `Board::featureWords` (saved with the
+board), its rules read only the board, and a Start it takes for itself is hidden from the game with
+`Board::systemHidden` (set by the game's `afterInputRead`), never cleared in `system`, which replays record.
+
 `givenToPerson` must leave the fighter obeying the pad, not only stop the computer: some games also aim a computer
 fighter's controls at a block of their own (Rage of the Dragons). `check_match_replay.sh` does not cover it: save a state
 in a one-player fight (`neogecomp-headless --save-state`), make the same writes in its work RAM, load it and see player
@@ -197,6 +203,11 @@ sprite_check       for CMC sprites: the CRC-32 of the decrypted 4 KB slice 64 KB
 port_wait = 1      the cartridge's PWAIT, only where romsets.xml gives p_wait and the core comparison agrees
 rom_wait = 1       the cartridge's ROMWAIT (rom_wait there): a cycle on each word read at 000000-0FFFFF, the code's own
                    words too. The translator counts it into the code it makes: translate again after changing it
+players = 3        a third player's controls for a game whose own code drives a third person (Super Dodge Ball's co-op):
+                   the port reads a third controller (the launcher's Controllers page has a Player 3) and gives its
+                   stick and buttons, and its Start, in the switches' high bits (machine/inputs.h's kSysPlayer3,
+                   kSysStart3: nothing of the board reads them, and replays, input logs, rewind and run-ahead keep them).
+                   Not online: only two players' controls go between the machines
 ```
 
 Comment each value the way the others do: what it is and how you know it. The file is read as `key = value`, `#`
