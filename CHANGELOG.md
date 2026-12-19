@@ -8,6 +8,8 @@
   patches of version 1.2.4 before, so FBNeo's set was turned down; those patches are no longer used. Save states and
   replays made with 1.2.4 do not load in it. It also runs with the cartridge's own wait states now, as KOF '94
   does, which 1.2.4 could not
+- **Timing:** the waits of a cartridge's second program ROM (200000-2FFFFF) are counted for the code run from it, not only
+  for what is read there: KOF '94: Team Edit Edition, whose own code is there, keeps step with the MiSTer core
 
 ## 0.4.0-beta.1
 

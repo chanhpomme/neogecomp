@@ -89,6 +89,7 @@ public:
         cpu.accessWait = waits && (portWait || romWait) ? &NeoGeo::CartWait : nullptr;
         cpu.accessWaitBoard = this;
         cpu.romWait = waits ? romWait : 0;
+        cpu.portFetchWait = waits ? portWait : 0;
         // (translated code reads the program directly from romLow up: with a wait on it, through the board)
         cpu.romLow = cpu.romWait ? cpu.romSize : cpu.romSize > 0x80 ? 0x80 : 0;
     }
