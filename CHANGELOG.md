@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 0.4.0-beta.1
+
+Fifteen more games, forty-seven in all: Breakers, Rage of the Dragons, SNK vs. Capcom: SVC Chaos and The King of
+Fighters '94: Team Edit Edition with the full training mode, Metal Slug X, 3, 4 and 5, Pulstar and Andro Dunos, Super
+Dodge Ball, and Super Sidekicks 1, 2, 3 and The Ultimate 11. Display > Overscan now crops the Neo Geo's 8-pixel CRT
+side margins (304 x 224) by default, and the launcher adds Sort by Date added.
+
 - **Overscan** (Display page): crops the Neo Geo's 8-pixel left and right CRT overscan margins by default (`304 x 224`,
   as on an arcade monitor, MAME and MiSTer), removing the black bars between side art and the picture in games like
   Metal Slug and Andro Dunos, fixing Metal Slug 5's flickering edge columns, and giving every game its true 4:3 shape;
