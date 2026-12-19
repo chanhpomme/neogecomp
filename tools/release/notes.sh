@@ -31,6 +31,9 @@ $summary
 
 Unofficial native ports of $games Neo Geo MVS games in one download with one launcher. **No game is included: you need your own ROM sets**
 ([which ones](https://github.com/tmcleroy/neogecomp#what-you-need)).
+Each download includes \`neogecomp.dat\` for this version, for a ROM manager (**clrmamepro**, **ROMVault**) to check
+and rebuild your sets; see [MAME's guide to ROM sets](https://docs.mamedev.org/usingmame/aboutromsets.html) for how
+split, merged and non-merged sets work and why files may be missing.
 
 ## Download
 

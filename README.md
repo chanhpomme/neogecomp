@@ -27,6 +27,10 @@ more.
 
 **No game files are included.** You need your own MAME ROM sets of the games and the `neogeo` BIOS set
 ([what you need](#what-you-need)). This project cannot help you get them.
+[`dat/neogecomp.dat`](dat/neogecomp.dat) (also included in every release download) lists every set and the files each
+game reads, with their sizes and checksums: use a ROM manager (**clrmamepro**, **ROMVault**) to check your sets or
+rebuild them from what you have. See [MAME's guide to ROM sets](https://docs.mamedev.org/usingmame/aboutromsets.html)
+for how split, merged and non-merged sets work and why files may be missing.
 
 ![The title screens of the forty-seven games](docs/screenshots/titles.png)
 
@@ -205,7 +209,10 @@ While playing, Esc or `F1` opens the in-game menu (on a gamepad: Start and Selec
 - Each game's MAME ROM set (the names above), as a zip, a 7z or a folder of its files, and MAME's **`neogeo`** set
   beside it: the MVS board's own ROMs (its BIOS `sp-s2.sp1`, `sfix.sfix`, `sm1.sm1` and `000-lo.lo`), which every game
   runs on, as the real board does. Dump them from your own cartridges and board. The launcher checks every file and
-  says which is missing or different.
+  says which is missing or different. [`dat/neogecomp.dat`](dat/neogecomp.dat) (also included in every release download)
+  lists every set and its files' sizes and checksums for a ROM manager (**clrmamepro**, **ROMVault**) to check or
+  rebuild your sets; see [MAME's guide to ROM sets](https://docs.mamedev.org/usingmame/aboutromsets.html) for how
+  split, merged and non-merged sets work and why files may be missing.
 - Some cartridges are encrypted or protected (Garou, KOF '98, KOF '99, KOF 2000, KOF 2001, KOF 2002, KOF 2003, SVC Chaos, Matrimelee, Rage of the Dragons); the program undoes that as the
   set loads, from the set itself.
 - KOF '94: Team Edit Edition is a hack, played from your own `kof94` set and the hack's IPS patch files (Matt Greer's, version
