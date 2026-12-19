@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Goal! Goal! Goal! with opponent selection, infinite time, hit boxes and match replays.
+
 ## 0.4.0-beta.1
 
 Fifteen more games, forty-seven in all: Breakers, Rage of the Dragons, SNK vs. Capcom: SVC Chaos and The King of

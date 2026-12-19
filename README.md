@@ -32,9 +32,9 @@ game reads, with their sizes and checksums: use a ROM manager (**clrmamepro**, *
 rebuild them from what you have. See [MAME's guide to ROM sets](https://docs.mamedev.org/usingmame/aboutromsets.html)
 for how split, merged and non-merged sets work and why files may be missing.
 
-![The title screens of the forty-seven games](docs/screenshots/titles.png)
+![The title screens of the forty-eight games](docs/screenshots/titles.png)
 
-> **Status: early beta.** All forty-seven games boot and play with sound and online play, the fighting games each with the
+> **Status: early beta.** All forty-eight games boot and play with sound and online play, the fighting games each with the
 > training mode and replays, beat-'em-ups with stage select, cheats and score attack, shoot-'em-ups with hit boxes,
 > stage select (straight to the boss included) and cheats, run-and-guns with hit boxes, stage select (checkpoints and
 > bosses in the Metal Slugs), cheats and score attack, and arcade sports with court select, hit boxes, practice aids and
@@ -93,6 +93,7 @@ for how split, merged and non-merged sets work and why files may be missing.
 | **Super Sidekicks 2** | 1994 | SNK | `ssideki2` |
 | **Super Sidekicks 3** | 1995 | SNK | `ssideki3` |
 | **The Ultimate 11** | 1996 | SNK | `ssideki4` |
+| **Goal! Goal! Goal!** | 1995 | Visco | `goalx3` |
 | **MANY MORE TO COME** | 19XX | SNK | `xxxxxx` |
 
 Obviously very fighting game heavy at the moment. Neo Turf Masters and Neo Drift Out have no training mode yet, and Neo
