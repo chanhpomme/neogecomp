@@ -2273,7 +2273,9 @@ int main(int argc, char **argv) {
     };
     // ---- Save states ----
     auto statePath = [&](int slot) { return (savesFolder.empty() ? std::string(".") : savesFolder) + "/state" + std::to_string(slot) + ".bin"; };
-    const std::string stateHeader = Hw::kStateHeader + gameId;
+    // (a game whose set changed for another version, a hack's: game.cfg's `set_version`, so the old one's states are not its)
+    const std::string setVersion = GameConfigValue("set_version");
+    const std::string stateHeader = Hw::kStateHeader + gameId + (setVersion.empty() ? "" : " " + setVersion);
     matches.identity = {gameId, RECOMP_VERSION, stateHeader};
     matches.folder = savesFolder.empty() ? std::string() : savesFolder + "/replays/";
     auto replayPath = [&](int slot) { return (savesFolder.empty() ? std::string(".") : savesFolder) + "/replay" + std::to_string(slot) + ".bin"; };
