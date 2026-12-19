@@ -196,7 +196,8 @@ sprite_check       for CMC sprites: the CRC-32 of the decrypted 4 KB slice 64 KB
                    itself is never stored: it is found at load by trying all 256 (machine/neogeo_cart.cpp CmcSolveKey).
                    Where that slice is blank (two keys alike), CRC@place takes the slice that far from the end in hex
                    (Metal Slug 3: 20000, the fix font)
-port_wait = 1      the cartridge's PWAIT, only where romsets.xml gives p_wait and the core comparison agrees
+port_wait = 1      the cartridge's PWAIT (a cycle on each word at 200000-2FFFFF, the code's own words too), only where
+                   romsets.xml gives p_wait and the core comparison agrees
 rom_wait = 1       the cartridge's ROMWAIT (rom_wait there): a cycle on each word read at 000000-0FFFFF, the code's own
                    words too. The translator counts it into the code it makes: translate again after changing it
 ```
