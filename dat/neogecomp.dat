@@ -5,7 +5,7 @@
 	<header>
 		<name>Neogecomp</name>
 		<description>Neogecomp: the ROM sets its games play, and the files it reads of each</description>
-		<version>0.3.0-beta.1</version>
+		<version>0.4.0-beta.1</version>
 		<author>tmcleroy</author>
 		<homepage>https://github.com/tmcleroy/neogecomp</homepage>
 		<url>https://github.com/tmcleroy/neogecomp</url>
@@ -113,6 +113,19 @@
 		<rom name="253-c7.c7" size="8388608" crc="c0e995ae" sha1="8675ca787d28246174c313167f82557f021366fc"/>
 		<rom name="253-c8.c8" size="8388608" crc="21a11303" sha1="fd61221ad257c185ef5c1f9694bd6b840b591af3"/>
 		<rom name="253-m1.m1" size="262144" crc="36a806be" sha1="90fb44dc0c3fb57946a0f35716056abb84a0f191"/>
+	</game>
+	<game name="goalx3" romof="neogeo">
+		<description>Goal! Goal! Goal!</description>
+		<year>1995</year>
+		<manufacturer>Visco</manufacturer>
+		<rom name="209-p1.p1" size="2097152" crc="2a019a79" sha1="422a639e74284fef2e53e1b49cf8803b0a7e80c6"/>
+		<rom name="209-v1.v1" size="2097152" crc="ef214212" sha1="3e05ccaa2d06decb18b379b96f900c0e6b39ce70"/>
+		<rom name="209-c1.c1" size="4194304" crc="b49d980e" sha1="722d10074f16fa7f14c71270f43fdab427b85e2b"/>
+		<rom name="209-c2.c2" size="4194304" crc="5649b015" sha1="9c9674f3841e6becd3b8e63bae9b9df45ac9f11e"/>
+		<rom name="209-c3.c3" size="1048576" crc="5f91bace" sha1="3864be27dce6d8f8828d3bf09bfc8116116a2b56"/>
+		<rom name="209-c4.c4" size="1048576" crc="1e9f76f2" sha1="b57fdc226bfe328b8848127fb4292295f1287bf6"/>
+		<rom name="209-s1.s1" size="131072" crc="c0eaad86" sha1="99412093c9707d51817893971e73fb8469cdc9d0"/>
+		<rom name="209-m1.m1" size="131072" crc="cd758325" sha1="b51eac634fc646c07210dff993018ad9ebabd3f9"/>
 	</game>
 	<game name="kizuna" romof="neogeo">
 		<description>Kizuna Encounter - Super Tag Battle / Fu'un Super Tag Battle</description>
