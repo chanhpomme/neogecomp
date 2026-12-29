@@ -1640,6 +1640,10 @@ int Netplay::Waiting(NetGame &game, std::string &error) {
             }
             at = comma + 1;
         }
+        if (settings.solo) {
+            // (the player's own game until now: kept by the port for after the match, before anything of the host's is taken)
+            game.MatchComing();
+        }
         Settle(game, false, host);
         stateSize = in.U32();
         state.assign(in.U32(), 0);

@@ -19,6 +19,9 @@
   it was, Backspace takes its key away, and Usual layout puts the player's back. The launcher's Controllers page's rules
   hold, and each change is written to settings.ini and played with at once (`port/controls_tab.h`, after cps2recomp's
   Controls tab). Set up buttons and autofire are on this tab now; Tab opens the menu again as soon as no action has it
+- **Join a match in the in-game menu** (the Online page, under Host a match): a card for the host's six-letter code, typed,
+  pasted or set with a gamepad. Your own game waits while the match is played and is back exactly as you left it after,
+  with your own options; nothing of the match is written to your saves (`port/join_card.h`, `--net-menu-join` for tests)
 - Goal! Goal! Goal! with opponent selection, infinite time, hit boxes and match replays.
 - **The King of Fighters '94: Team Edit Edition** is now the hack's version 1.4.2, played from FBNeo's `kof94te` set (KOF '95
   style portraits) beside your `kof94` set: choose the `kof94te` zip, 7z or folder in the launcher. It took only the IPS

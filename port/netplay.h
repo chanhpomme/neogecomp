@@ -271,7 +271,7 @@ public:
         std::string set; // (hosting, with invite: the match's set as the Set format's choice says it, "Casual", "FT3"...: the invitation shows it)
         // (an in-game menu's Host a match, as cps2recomp has; not in neogecomp's yet) hosting while the game is the
         // player's own, offline, features and all; when someone comes the match begins from the board's reset with the
-        // match's (NetGame::MatchComing)
+        // match's (NetGame::MatchComing). Joining: its Join a match, likewise as the host's welcome comes
         bool solo = false;
         // (tests: each packet sent late by this many ms, give or take `jitter`, and this many in a hundred lost)
         int fakeLag = 0, fakeJitter = 0, fakeLoss = 0;

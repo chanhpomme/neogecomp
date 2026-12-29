@@ -14,6 +14,8 @@
 #   HOSTEXTRA='...'  more options for the host's copy only (--features autofire_1=1, say: each player's own)
 #   HOSTMENU=1   the host hosts as the in-game menu's Host a match does (at frame 60, playing alone until the other
 #                copy joins; the game then made anew for the match) instead of --host
+#   JOINMENU=1   the other copy joins as the in-game menu's Join a match does (at frame 900 of a game of its own) instead
+#                of --join; the host ends first, and that game must be back as it was
 #   LOG=1        every confirmed frame's controls and hash, each side's, into work/GAME/online/*-controls.txt (where two
 #                games part: the first line that differs)
 # Two game windows open (hidden); each pair is run under the GPU lock other checks take.
@@ -54,14 +56,26 @@ for g in $GAMES; do
     log1=${LOG:+--net-log $out/host-controls.txt}; log2=${LOG:+--net-log $out/join-controls.txt}
     hosting="--host $PORT"; wait=1
     [ -n "$HOSTMENU" ] && hosting="--net-menu-host 60 --net-port $PORT" && wait=3
+    joining="--join 127.0.0.1:$PORT"; upto=$FRAMES
+    [ -n "$JOINMENU" ] && joining="--net-menu-join 900:127.0.0.1:$PORT" && upto=$((FRAMES + 300))
     lockf -k /tmp/neogecomp-gpu.lock sh -c "
         NEOGECOMP_HIDDEN_WINDOW=1 ./build/$g/$g --roms '$set_' --mute --frames $FRAMES $hosting --net-service off --net-delay $DELAY \
             --net-name HOST $fake $log1 $EXTRA $HOSTEXTRA --net-hashes $out/host.txt $a > $out/host.log 2>&1 &
         sleep $wait
-        NEOGECOMP_HIDDEN_WINDOW=1 ./build/$g/$g --roms '$set_' --mute --frames $FRAMES --join 127.0.0.1:$PORT --net-service off \
+        NEOGECOMP_HIDDEN_WINDOW=1 ./build/$g/$g --roms '$set_' --mute --frames $upto $joining --net-service off \
             --net-name GUEST $fake $log2 $EXTRA --net-hashes $out/join.txt $b > $out/join.log 2>&1
         wait"
     lines=$(wc -l < $out/host.txt | tr -d ' ')
+    if [ -n "$JOINMENU" ]; then
+        # (the joiner's own game: its hash as it was kept, and as it came back; and the seconds both sides have)
+        kept=$(sed -n 's/^online: kept at \(.*\)$/\1/p' $out/join.log)
+        back=$(sed -n "s/^online: the player's own game back at \(.*\)$/\1/p" $out/join.log)
+        if [ -z "$kept" ] || [ "$kept" != "$back" ]; then
+            echo "$g: FAIL: the joiner's own game was at ${kept:-(never kept)}, and came back at ${back:-(never)}"
+            fail=1
+        fi
+        head -n $lines $out/join.txt > $out/join-both.txt && mv $out/join-both.txt $out/join.txt
+    fi
     stats=$(grep '^online: frame' $out/join.log | tail -1 | sed 's/^online: //')
     if [ "$lines" -ge $((FRAMES / 60 - 5)) ] && cmp -s $out/host.txt $out/join.txt; then
         echo "$g: ok: $lines hashes alike ($stats)"

@@ -111,6 +111,17 @@ inline constexpr recomp::i18n::Entry kSpanish[] = {
     {"That key opens the menu.", "Esa tecla abre el menú."},
     {"{}'s {}: as it was.", "{2} de {1}: como estaba."},
     {"{}'s {}: {}", "{2} de {1}: {3}"},
+    // (the Online page's Join a match: port/join_card.h)
+    {"Join a match", "Unirse a una partida"},
+    {"Play in a match someone else hosts: type or paste the code they gave you, or set it with a gamepad. Your own game waits meanwhile, and is back just as you left it after the match. If you're hosting, that stops.", "Juega en una partida creada por otra persona: escribe o pega el código que te dio, o ponlo con un mando. Tu juego espera mientras tanto y, tras la partida, sigue tal como lo dejaste. Si estabas alojando una, se detiene."},
+    {"The code the host gave you", "El código que te dio quien aloja"},
+    {"Type or paste it, then Enter.", "Escríbelo o pégalo y pulsa Intro."},
+    {"Gamepad: Up and Down for the letter, Left and Right to move, Start to join.", "Mando: arriba y abajo para la letra, izquierda y derecha para moverte, Start para unirte."},
+    {"Looking for the match", "Buscando la partida"},
+    {"A code has six letters and digits.", "Un código tiene seis letras y números."},
+    {"There's no match code in what you copied.", "No hay ningún código de partida en lo que copiaste."},
+    {"Stop", "Detener"},
+    {"Ends the match for both: your own game comes back as you left it.", "Termina la partida para ambos: tu juego vuelve tal como lo dejaste."},
 };
 
 } // namespace port

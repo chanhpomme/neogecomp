@@ -257,14 +257,15 @@ public:
         std::function<int()> get;
         std::function<void(int)> set;
     };
-    void OpenMenu(Netplay &net, bool hostedFromMenu, bool compact, std::vector<OwnRow> own, std::function<bool()> muted,
+    void OpenMenu(Netplay &net, bool hostedFromMenu, bool joinedFromMenu, bool compact, std::vector<OwnRow> own, std::function<bool()> muted,
                   std::function<void(bool)> setMuted, const recomp::MenuConfig &look) {
         enum { kLeave = 1 };
         recomp::MenuConfig config;
         const bool watching = net.Watching();
-        const char *leave = watching ? "Stop watching" : hostedFromMenu ? "Leave the match (play alone)" : "Leave the match";
+        const char *leave = watching ? "Stop watching" : hostedFromMenu || joinedFromMenu ? "Leave the match (play alone)" : "Leave the match";
         const char *leaveSays = watching          ? "Stops watching the match and goes back."
                                 : hostedFromMenu ? "Ends the match for both: your own game comes back, still hosted."
+                                : joinedFromMenu ? "Ends the match for both: your own game comes back as you left it."
                                                   : "Ends the match for both players.";
         config.bar = {{recomp::MenuRow::Mute}, {recomp::MenuRow::Action, kLeave, leave, leaveSays}};
         config.groups = {{{recomp::MenuRow::Page, 0, kMatchPage}}, {{recomp::MenuRow::Resume}}}; // (not shown when tabbed)

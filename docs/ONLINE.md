@@ -37,6 +37,14 @@ row, now **Stop hosting**, takes the code back. After the match (the match's men
 player leaving), your game goes on alone from where the match was, with your own features again; if the other player left or
 dropped, you're still hosting with the same code.
 
+**Joining from the game**: **Join a match**, under it, opens a card for the code the host gave you: type it, paste it
+(Ctrl+V or Cmd+V; a message with the code in it will do), or set it with a gamepad (Up and Down for the letter, Left and
+Right to move, Start to join). While the host is looked for, Esc or B stops; if it isn't found, the card says why and keeps
+the code to put right. Your own game waits as it is until the host answers, and after the match (you leave it, the other
+player does, or the connection is lost) it's back exactly as you left it, with your own features: nothing of the match,
+which is played on the host's board and settings, is written to your saves. Joining stops your own hosting. To play again
+with the same host, choose the row again: the card still has the code.
+
 From a terminal:
 
 ```sh
@@ -58,7 +66,7 @@ URL|off` (another introduction service, or none: addresses only; `NEOGECOMP_NET_
 (the relay as the last resort, the default; every packet through it, to try it; none), `--net-forward on|off` (the
 router asked to forward a port, the default; not asked), `--features online_first_to=1|2|3` (the host's set: FT3, FT5,
 FT10), `--net-port N` (the UDP port a host uses), `--net-menu-host FRAME` (the menu's Host a match chosen at that frame:
-tests), `--net-rematch` (a rematch asked as soon as a set is won: tests).
+tests), `--net-menu-join FRAME:CODE` or `FRAME:ADDRESS[:PORT]` (joined at that frame as the menu's Join a match does: tests), `--net-rematch` (a rematch asked as soon as a set is won: tests).
 
 ## How it connects
 
@@ -252,7 +260,8 @@ build is turned away. `tools/check_watch.sh ROMS [GAME...]` does it with three c
 and a viewer that joins by address once the match is under way).
 
 `HOSTMENU=1` has the host choose the menu's Host a match a few frames in and play alone until the other copy joins
-it (the menu's way into a match, the game made anew when they come).
+it (the menu's way into a match, the game made anew when they come). `JOINMENU=1` has the other copy join as the menu's
+Join a match does, from a game of its own under way, which must come back after the match with the hash it had.
 
 The game as a match begins (sent from the host to the other player, compressed) is the board's whole state at
 power-on: about 350 KB, less as sent.

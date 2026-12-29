@@ -51,6 +51,7 @@
 #include "host_time.h"
 #include "hud.h"
 #include "i18n.h"
+#include "join_card.h"
 #include "match_replay.h"
 #include "online.h"
 #include "png_write.h"
@@ -86,6 +87,7 @@
 #include <iterator>
 #include <map>
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <thread>
@@ -664,7 +666,7 @@ int main(int argc, char **argv) {
     int windowSizeW = 0, windowSizeH = 0; // (--window-size)
     std::string shaderFile; // (--shader FILE: that preset, whatever the Shader feature says)
     bool fullscreen = false, mute = false, softwareOnly = false, checkVideo = false, rollbackTest = false;
-    uint64_t stopAfter = 0, frameCount = 0, netMenuHostAt = 0, beginNowAt = 0, commandAt = 0, exportAt = 0;
+    uint64_t stopAfter = 0, frameCount = 0, netMenuHostAt = 0, netMenuJoinAt = 0, beginNowAt = 0, commandAt = 0, exportAt = 0;
     int commandAtWhich = 0;
     // (checks: --real-time, a run of --frames paced as play is, with its sound; --speed, the Speed row's place;
     // --step-test FRAME:N, stopped at FRAME and then N frames on one at a time, then on as before)
@@ -713,6 +715,7 @@ int main(int argc, char **argv) {
         std::string keys, shot;
     };
     std::vector<MenuTest> menuTests, netMenuTests;
+    std::string netMenuJoinTo; // (--net-menu-join's code or address)
     // --setup-test FRAME:EVENTS:PREFIX (checks): the menu's Set up buttons opened at that frame and EVENTS (comma-separated)
     // sent to it as a player's would be: kKEY (a key down and up, SDL's name: kZ, kReturn), dKEY (down only: held), bNAME
     // (a gamepad button down and up, SDL's name: a, dpup, leftshoulder, start), shotNAME
@@ -832,7 +835,7 @@ int main(int argc, char **argv) {
             d.hold = hold;
             drags.push_back(d);
         } else if (a == "--menu" && i + 1 < argc) {
-            const std::string v = argv[++i]; // FRAME:KEYS:shot.png (u d l r c b n p: the menu's buttons, n and p the tab after and before; w the window shot; 0-9 a finger's tap at that tenth of the way down; W E Z G T: a Controls tab row listening given W, Esc, Backspace, a gamepad's South button, its right trigger), for checks
+            const std::string v = argv[++i]; // FRAME:KEYS:shot.png (u d l r c b n p: the menu's buttons, n and p the tab after and before; w the window shot; 0-9 a finger's tap at that tenth of the way down; W E Z G T: a Controls tab row listening given W, Esc, Backspace, a gamepad's South button, its right trigger; in Join a match's card, u d l r c b a gamepad's, + its Start, capitals and digits typed, z Backspace, x Esc, = the host's answer waited for), for checks
             const size_t c1 = v.find(':'), c2 = v.find(':', c1 + 1);
             menuTests.push_back({strtoull(v.substr(0, c1).c_str(), nullptr, 0), v.substr(c1 + 1, c2 - c1 - 1), v.substr(c2 + 1)});
         } else if (a == "--net-menu" && i + 1 < argc) {
@@ -849,6 +852,15 @@ int main(int argc, char **argv) {
             shaderFile = argv[++i]; // (a RetroArch shader preset, .slangp)
         } else if (a == "--net-menu-host" && i + 1 < argc) {
             netMenuHostAt = strtoull(argv[++i], nullptr, 0); // (tests: the menu's Host a match chosen at this frame)
+        } else if (a == "--net-menu-join" && i + 1 < argc) {
+            // (tests: FRAME:CODE or FRAME:ADDRESS[:PORT], joined at that frame as the menu's Join a match does)
+            const std::string v = argv[++i];
+            const size_t c1 = v.find(':');
+            if (c1 == std::string::npos || (netMenuJoinAt = strtoull(v.c_str(), nullptr, 0)) == 0) {
+                fprintf(stderr, "--net-menu-join %s: FRAME:CODE or FRAME:ADDRESS[:PORT]\n", v.c_str());
+                return 1;
+            }
+            netMenuJoinTo = v.substr(c1 + 1);
         } else if (a == "--real-time") {
             realTime = true;
         } else if (a == "--speed" && i + 1 < argc) {
@@ -2498,6 +2510,10 @@ int main(int argc, char **argv) {
                                       "save states): the match's code is at the bottom of the picture to give them, and with your "
                                       "name from the launcher's Online page it's in the lobby too. When someone joins, the game "
                                       "starts over for the match, with your board settings and Game page. This row again stops hosting."};
+    const recomp::MenuCommand joinRow{"Online", "Join a match",
+                                      "Play in a match someone else hosts: type or paste the code they gave you, or set it with a "
+                                      "gamepad. Your own game waits meanwhile, and is back just as you left it after the match. "
+                                      "If you're hosting, that stops."};
     const recomp::MenuCommand stopRow{"Online", "Stop hosting",
                                       "Others can no longer join: the match's code stops working. Your game goes on as it is."};
     // (and the Training mode page's Begin at the stage, the second command, where the game has it)
@@ -2605,7 +2621,7 @@ int main(int argc, char **argv) {
     bool hostWanted = false, hostRowStop = false;
     int firstGameCommand = 0, stepCommand = -1, replayCommand = -1, sceneCommand = -1, picturesCommand = -1, crtCommand = -1;
     int videoCommand = -1;
-    int buttonSetupCommand = -1;
+    int buttonSetupCommand = -1, joinCommand = -1;
     bool buttonSetupAsked = false; // (the Controls tab's Set up buttons, opened at the loop's next turn)
     bool crtPictureAsked = false; // (the Arcade monitor page's CRT picture, opened at the loop's next turn)
     auto setHostRow = [&](bool hosting) {
@@ -2691,6 +2707,8 @@ int main(int argc, char **argv) {
 #endif
         buttonSetupCommand = static_cast<int>(menuConfig.commands.size());
         menuConfig.commands.push_back(buttonSetupRow);
+        joinCommand = static_cast<int>(menuConfig.commands.size());
+        menuConfig.commands.push_back(joinRow); // (shown under Host a match: its page's)
         // (then the Controls tab's player pages: each player's actions, then his Usual layout; their values: bindRowsFill)
         bindCommand = static_cast<int>(menuConfig.commands.size());
         for (int player = 0; player < controlsTab.Players(); player++) {
@@ -3305,19 +3323,35 @@ int main(int argc, char **argv) {
             say(upper(menu.SlotLine(menu.Slot())));
         }
     };
-    auto drawSetup = [&]() {
+    auto drawPanel = [&](const auto &panel) {
         if (menuTurnNow() != menuTurn) {
             standMenu();
         }
         if (!menuTurn) {
             shown = frozen;
-            buttonSetup.Draw(shown.data(), frozenW, frozenH, SDL_GetTicks(), compactMenu());
+            panel.Draw(shown.data(), frozenW, frozenH, SDL_GetTicks(), compactMenu());
             return;
         }
         menuOwn = menuUnder;
-        buttonSetup.Draw(menuOwn.data(), menuW, menuH, SDL_GetTicks(), compactMenu());
+        panel.Draw(menuOwn.data(), menuW, menuH, SDL_GetTicks(), compactMenu());
         shown.resize(frozen.size());
         recomp::turn::TurnPixels(menuOwn.data(), menuW, menuH, menuTurn, shown.data());
+    };
+    auto drawSetup = [&]() { drawPanel(buttonSetup); };
+    // Join a match (port/join_card.h; the Online page's row): the card for the host's code, over the menu likewise
+    port::JoinCard joinCard;
+    bool joinSettle = false; // (what chose the row still held: no press of the card's until it is let go)
+    auto openJoin = [&]() {
+        joinCard.Open();
+        joinSettle = true;
+        SDL_StartTextInput(window);
+    };
+    auto closeJoin = [&]() {
+        if (joinCard.IsOpen()) {
+            joinCard.Close();
+        }
+        SDL_StopTextInput(window);
+        menuRepeat.Step(menuHeld()); // (what closed it is not also a press in the menu)
     };
     auto openMenu = [&]() {
         readScreen(picture.data());
@@ -4017,6 +4051,9 @@ int main(int argc, char **argv) {
             if (buttonSetupCommand >= 0 && chosen.id == buttonSetupCommand) {
                 buttonSetupAsked = true; // (over the menu, which stays open: back to it after)
                 return;
+            } else if (joinCommand >= 0 && chosen.id == joinCommand) {
+                openJoin(); // (likewise)
+                return;
             } else if (chosen.id == stepCommand) {
                 stop(!paused);
             } else if (chosen.id == videoCommand) {
@@ -4459,6 +4496,11 @@ int main(int argc, char **argv) {
     std::unique_ptr<port::Netplay> waitingHost;
     port::Netplay::Settings hostSettings;
     bool hostedFromMenu = false;
+    // (joining from it: the host looked for while the player's game stands under the menu; from the host's welcome on it is
+    // `net`, and after the match the player's board is put back as it was: the match's is the host's, its settings and all)
+    std::unique_ptr<port::Netplay> waitingJoin;
+    bool joinedFromMenu = false;
+    std::vector<uint8_t> ownBoard;
     std::vector<int> ownFeatures;
     std::string hostNote;
     uint64_t hostNoteUntil = 0;
@@ -4886,11 +4928,12 @@ int main(int argc, char **argv) {
         hw.ToolsLost();
         return true;
     };
-    // (someone has come to a match hosted from the menu: it begins from the board's reset, as one hosted from the
-    // launcher does)
+    // (someone has come to a match hosted from the menu, or the host of one joined from it has answered: it begins from
+    // the board's reset, as one from the launcher does)
     netGame.coming = [&]() {
-        if (waitingHost) {
-            fprintf(stderr, "online: someone joined: the match starts from the board's reset\n");
+        if (waitingHost || waitingJoin) {
+            fprintf(stderr, waitingHost ? "online: someone joined: the match starts from the board's reset\n"
+                                        : "online: the host answered: the player's own game is kept for after the match\n");
             if (replayRun.playing) {
                 replayStop(false); // (the match is made from the player's board and features, not the replay's)
             }
@@ -4901,11 +4944,25 @@ int main(int argc, char **argv) {
             menu.SetSpeed(recomp::layout::kFull);
             replaying = false;
             attempt.clear();
+            netOptionLog.clear(); // (an earlier match's)
+            netOptionPicks.clear();
             saveScores();
             scoresOff = true;
-            net = std::move(waitingHost); // (Netplay::Waiting goes on, as the match's)
-            hostedFromMenu = true;
-            setHostRow(false);
+            if (waitingHost) {
+                net = std::move(waitingHost); // (Netplay::Waiting goes on, as the match's)
+                hostedFromMenu = true;
+                setHostRow(false);
+            } else {
+                closeJoin();
+                saveKept();
+                aheadForget();
+                netGame.keep(ownBoard);
+                fprintf(stderr, "online: kept at frame %llu (%016llx)\n", static_cast<unsigned long long>(board->frame),
+                        static_cast<unsigned long long>(board->StateHash()));
+                netGuest = true; // (from here the board is the host's: nothing of it written as this player's)
+                net = std::move(waitingJoin);
+                joinedFromMenu = true;
+            }
         }
         resetBoard(true);
     };
@@ -5172,9 +5229,120 @@ int main(int argc, char **argv) {
             fprintf(stderr, "online: hosting from the menu; playing alone until someone joins\n");
         }
     };
+    // The menu's Join a match: the host with this code (or at this address: --net-menu-join) looked for, the card open
+    // meanwhile. Not found, the card says why, and the player's game is as it was
+    auto joinFailed = [&](const std::string &why) {
+        fprintf(stderr, "online: not joined: %s\n", why.c_str());
+        waitingJoin.reset();
+        if (joinCard.IsOpen()) {
+            joinCard.Failed(recomp::i18n::Tr(why));
+        } else {
+            hostNote = "COULDN'T JOIN: " + why.substr(0, why.find('\n'));
+            hostNoteUntil = tick + 300;
+        }
+    };
+    auto joinFromMenu = [&](const std::string &to) {
+        if (net || waitingJoin) {
+            return;
+        }
+        if (waitingHost) {
+            stopHosting();
+        }
+        port::Netplay::Settings settings = online.net;
+        settings.hosting = false;
+        settings.watching = false;
+        settings.solo = true;
+        settings.address = to;
+        settings.name = launcherName();
+        settings.listed = false;
+        settings.spectators = false;
+        settings.renewCode.clear();
+        settings.renewSecret.clear();
+        settings.invite.clear();
+        settings.inviteName.clear();
+        settings.from.clear();
+        settings.set.clear();
+        waitingJoin = std::make_unique<port::Netplay>(settings);
+        waitingJoin->hashFile = netHashes;
+        waitingJoin->controlsLog = netLog;
+        std::string why;
+        if (!waitingJoin->Begin(netGame, why)) {
+            joinFailed(why);
+        }
+    };
+    // (a tick of looking for it. The host's welcome makes it `net` part way through Waiting (netGame.coming), which may
+    // have gone on to the match's beginning or a failure: what it said is kept for the loop's own look at `net`)
+    std::optional<int> joinCame;
+    std::string joinCameWhy;
+    auto joinStep = [&]() {
+        if (!waitingJoin) {
+            return;
+        }
+        std::string why;
+        const int state = waitingJoin->Waiting(netGame, why);
+        if (!waitingJoin) {
+            joinCame = state;
+            joinCameWhy = why;
+        } else if (state < 0) {
+            joinFailed(why);
+        }
+    };
+    auto joinDo = [&](port::JoinCard::Result result) {
+        switch (result) {
+        case port::JoinCard::Result::Join:
+            joinCard.Joining();
+            joinFromMenu(joinCard.Code());
+            break;
+        case port::JoinCard::Result::Stop:
+            waitingJoin.reset();
+            fprintf(stderr, "online: stopped joining\n");
+            break;
+        case port::JoinCard::Result::Closed: closeJoin(); break;
+        case port::JoinCard::Result::None: break;
+        }
+    };
+    // (an event while the card is open: true where it was the card's. A gamepad's directions and confirm come with the
+    // menu's own presses, below; here its Start, which joins, and what opens the menu, which goes back)
+    auto joinEvent = [&](const SDL_Event &ev) {
+        SDL_Event as = ev;
+        switch (ev.type) {
+        case SDL_EVENT_KEY_UP: case SDL_EVENT_GAMEPAD_BUTTON_UP: case SDL_EVENT_GAMEPAD_AXIS_MOTION: case SDL_EVENT_MOUSE_BUTTON_UP:
+            return true;
+        case SDL_EVENT_GAMEPAD_BUTTON_DOWN: {
+            const SDL_GamepadButton button = static_cast<SDL_GamepadButton>(ev.gbutton.button);
+            const bool start = button == SDL_GAMEPAD_BUTTON_START;
+            if (!joinSettle && (start || recomp::sdl::MenuButton(button))) {
+                joinDo(joinCard.Buttons(start ? 0u : recomp::kMenuBack, start));
+            }
+            return true;
+        }
+        case SDL_EVENT_KEY_DOWN: case SDL_EVENT_TEXT_INPUT:
+            if (joinSettle) {
+                return true;
+            }
+            break;
+        case SDL_EVENT_FINGER_DOWN: {
+            // (a finger, as the mouse's button there)
+            int w = 0, h = 0;
+            SDL_GetWindowSize(window, &w, &h);
+            as = {};
+            as.type = SDL_EVENT_MOUSE_BUTTON_DOWN;
+            as.button.button = SDL_BUTTON_LEFT;
+            as.button.x = ev.tfinger.x * static_cast<float>(w);
+            as.button.y = ev.tfinger.y * static_cast<float>(h);
+            break;
+        }
+        case SDL_EVENT_MOUSE_MOTION: case SDL_EVENT_MOUSE_BUTTON_DOWN: case SDL_EVENT_MOUSE_WHEEL: break;
+        default: return false; // (a window's, a gamepad coming or going, quitting: as always)
+        }
+        joinDo(joinCard.Event(as, window, menuPlace()));
+        return true;
+    };
     // After a match hosted from the menu (or the wait for its player given up): the player's game alone again, as the
-    // match left it, with their own features; still hosted with the same code if the other player left or dropped
+    // match left it, with their own features; still hosted with the same code if the other player left or dropped. After one
+    // joined from it: the player's own board, as it was when the host answered
     auto backToSolo = [&](bool stillHosting) {
+        matchFinish(); // (the match, if it was being kept, ends here: before another board is there)
         port::Netplay::Settings settings = hostSettings;
         if (net) {
             if (!net->code.empty()) {
@@ -5190,6 +5358,20 @@ int main(int argc, char **argv) {
         netOn = false;
         netEnded.clear();
         netScreen.menu.Close();
+        if (!ownFeatures.empty()) {
+            features = ownFeatures;
+            ownFeatures.clear();
+        }
+        if (joinedFromMenu && !ownBoard.empty()) {
+            aheadForget();
+            if (!netGame.putBack(ownBoard)) {
+                resetBoard(); // (it always reads: this build wrote it)
+            }
+            booting = false;
+            fprintf(stderr, "online: the player's own game back at frame %llu (%016llx)\n", static_cast<unsigned long long>(board->frame),
+                    static_cast<unsigned long long>(board->StateHash()));
+        }
+        ownBoard.clear();
         netGuest = false;
         if (scoresOff) {
             scoresOff = false;
@@ -5197,11 +5379,7 @@ int main(int argc, char **argv) {
                 scores.PutOver(hw.ScoreRam(scoreBase), scoreBase); // (the player's own table again, not the match's)
             }
         }
-        if (!ownFeatures.empty()) {
-            features = ownFeatures;
-            ownFeatures.clear();
-        }
-        hostedFromMenu = false;
+        hostedFromMenu = joinedFromMenu = false;
         next = std::chrono::steady_clock::now();
         fprintf(stderr, "online: playing alone again%s\n", stillHosting ? ", still hosting" : "");
         if (stillHosting) {
@@ -5459,7 +5637,7 @@ int main(int argc, char **argv) {
         const bool toolsOn = features[FeatureIndex(ToolkitFeature::PracticePoint)] || features[FeatureIndex(ToolkitFeature::Rewind)] ||
                              features[FeatureIndex(ToolkitFeature::FastForward)];
         return aheadKeep && (aheadSet() == 1 || aheadSet() == 2) && !earlyFrameOn() && !checkVideo && !paused && !menu.IsOpen() &&
-               speed == recomp::layout::kFull && !toolsOn && !lag.look && !rollbackTest && !replaying && !net && !waitingHost &&
+               speed == recomp::layout::kFull && !toolsOn && !lag.look && !rollbackTest && !replaying && !net && !waitingHost && !waitingJoin &&
                !replayWanted && !replayRun.recording && !replayRun.playing &&
                !matches.recording && !(featureOn("match_replays") && matchFighting() && !matchWasFighting) && // (a match begins from the board as the game has it)
                !booting && !(ThisGame().unseen && ThisGame().unseen(*board, features) >= 0);
@@ -5767,7 +5945,7 @@ int main(int argc, char **argv) {
                                }
                            }});
         }
-        netScreen.OpenMenu(*net, hostedFromMenu, compactMenu(), std::move(own), menuConfig.muted, menuConfig.setMuted, menuConfig);
+        netScreen.OpenMenu(*net, hostedFromMenu, joinedFromMenu, compactMenu(), std::move(own), menuConfig.muted, menuConfig.setMuted, menuConfig);
     };
     // The mouse pointer hidden while it is still (recomp-common's idle_cursor.h), and kept while something takes the mouse
     recomp::sdl::IdleMouse idleMouse;
@@ -5831,7 +6009,7 @@ int main(int argc, char **argv) {
                     }
                 } else if ((e.type == SDL_EVENT_KEY_DOWN && e.key.scancode == SDL_SCANCODE_ESCAPE) ||
                            (e.type == SDL_EVENT_GAMEPAD_BUTTON_DOWN && e.gbutton.button == SDL_GAMEPAD_BUTTON_EAST)) {
-                    if (hostedFromMenu) {
+                    if (hostedFromMenu || joinedFromMenu) {
                         backToSolo(false);
                     } else {
                         running = false;
@@ -5841,6 +6019,9 @@ int main(int argc, char **argv) {
             }
             if (buttonSetup.IsOpen() && buttonSetupEvent(e)) {
                 continue; // (Set up buttons: every key and gamepad event its own until it closes)
+            }
+            if (joinCard.IsOpen() && joinEvent(e)) {
+                continue; // (Join a match's card: likewise)
             }
             if (bindListening && bindListen(e)) {
                 continue; // (a Controls tab row listening: the key or button pressed is its answer)
@@ -5980,6 +6161,14 @@ int main(int argc, char **argv) {
             // (the touch controls' Menu opens it, and closes it)
             if (buttonSetup.IsOpen()) {
                 menuRepeat.Step(menuHeld()); // (the panel has its own buttons: the menu's are not asked, nor its chord)
+            } else if (joinCard.IsOpen()) {
+                // (the card's: the gamepads' alone, the keyboard's keys being its letters)
+                const unsigned pressed = menuRepeat.Step(recomp::sdl::MenuHeld(nullptr, controls.pads, 2));
+                if (joinSettle) {
+                    joinSettle = menuHeld() != 0;
+                } else if (pressed) {
+                    joinDo(joinCard.Buttons(pressed));
+                }
             } else if ((bindListening && menu.IsOpen()) || bindSettle) {
                 // (a Controls tab row listening, or what answered it still held: no press of the menu's until let go)
                 const unsigned held = menuHeld();
@@ -6052,8 +6241,8 @@ int main(int argc, char **argv) {
             }
             if (netScreen.leaveAsked) {
                 netScreen.leaveAsked = false;
-                if (hostedFromMenu) {
-                    backToSolo(false); // (a match hosted from the menu: the player's game goes on alone)
+                if (hostedFromMenu || joinedFromMenu) {
+                    backToSolo(false); // (a match hosted or joined from the menu: the player's game goes on alone)
                 } else {
                     running = false;
                 }
@@ -6185,6 +6374,12 @@ int main(int argc, char **argv) {
                 stopHosting();
             }
         }
+        // Joining from the menu (or --net-menu-join's frame): the host looked for (netGame.coming, as it answers)
+        if (netMenuJoinAt && frameCount == netMenuJoinAt && !net) {
+            netMenuJoinAt = 0;
+            joinFromMenu(netMenuJoinTo);
+        }
+        joinStep();
         if (net && !netOn && hostedFromMenu && !net->Found() && netEnded.empty()) {
             // (the one who came went quiet before the match began: the player's own game again, still hosted)
             fprintf(stderr, "online: the other player went quiet before the match began; still hosting\n");
@@ -6200,7 +6395,11 @@ int main(int argc, char **argv) {
         if (net && !netOn) {
             // (the wait for the other player; the match begins when Waiting says so)
             std::string why;
-            const int state = netEnded.empty() ? net->Waiting(netGame, why) : 0;
+            const int state = joinCame ? *joinCame : netEnded.empty() ? net->Waiting(netGame, why) : 0;
+            if (joinCame) {
+                why = joinCameWhy;
+                joinCame.reset();
+            }
             if (state == 0 && net->Hosting() && !net->Crossed().empty() && !net->Found()) {
                 // (the invited player had invited this one to the same game at about the same moment: their match joined,
                 // this one let go, so that the two don't both wait for the other)
@@ -6220,9 +6419,9 @@ int main(int argc, char **argv) {
                 netBegin(online.net);
                 continue;
             }
-            if (state < 0 && hostedFromMenu) {
+            if (state < 0 && (hostedFromMenu || joinedFromMenu)) {
                 fprintf(stderr, "online: %s\n", why.c_str());
-                hostNote = "STOPPED HOSTING: " + why;
+                hostNote = (hostedFromMenu ? "STOPPED HOSTING: " : "COULDN'T JOIN: ") + why;
                 hostNoteUntil = tick + 300;
                 backToSolo(false);
                 continue;
@@ -6280,12 +6479,12 @@ int main(int argc, char **argv) {
                     // connection dropped goes back to the host; the two then begin again from the board's reset)
                     fprintf(stderr, "online: %s\n", net->ended.c_str());
                     net->Report(true);
-                    if (hostedFromMenu) {
+                    if (hostedFromMenu || joinedFromMenu) {
                         // (a match hosted from the menu: the player's game goes on alone, still hosted if the other
-                        // player left or dropped)
+                        // player left or dropped. One joined from it: their own game back; the card still has the code)
                         hostNote = net->ended;
                         hostNoteUntil = tick + 300;
-                        backToSolo(net->left || net->lost);
+                        backToSolo(hostedFromMenu && (net->left || net->lost));
                         continue;
                     }
                     const bool again = !stopAfter && !net->Watching() && (net->Hosting() ? net->left || net->lost : net->lost);
@@ -6334,11 +6533,15 @@ int main(int argc, char **argv) {
         if (buttonSetup.IsOpen() && !(net ? netScreen.MenuOpen() : menu.IsOpen())) {
             buttonSetup = recomp::sdl::ButtonSetup(); // (the menu gone from under it: a match begun, say)
         }
+        if (joinCard.IsOpen() && !menu.IsOpen()) {
+            waitingJoin.reset(); // (likewise)
+            closeJoin();
+        }
         // Quit to launcher, a key or button of the Controllers page's (nothing until chosen): quits as the menu's Quit game does
         {
             int keyCount = 0;
             const bool *quitKeys = SDL_GetKeyboardState(&keyCount);
-            if (quitPress.Step(!netScreen.Typing() && !buttonSetup.IsOpen() &&
+            if (quitPress.Step(!netScreen.Typing() && !buttonSetup.IsOpen() && !joinCard.IsOpen() &&
                                recomp::QuitHeld(bindings, table.table, quitKeys, keyCount, controls.pads))) {
                 keepPicture();
                 running = false;
@@ -6369,6 +6572,8 @@ int main(int argc, char **argv) {
             rewindResumeAt = 0; // (the menu's own countdown, if it has one, is the only one after it)
             if (buttonSetup.IsOpen()) {
                 drawSetup();
+            } else if (joinCard.IsOpen()) {
+                drawPanel(joinCard);
             } else {
                 drawMenu();
             }
@@ -7046,7 +7251,7 @@ int main(int argc, char **argv) {
             std::none_of(menuTests.begin(), menuTests.end(), [&](const MenuTest &t) { return t.frame == frameCount; }) &&
             std::none_of(setupTests.begin(), setupTests.end(), [&](const SetupTest &t) { return t.frame == frameCount; })) {
             hw.Sound().clear();
-            if (stopAfter && frameCount >= stopAfter && !waitingHost) {
+            if (stopAfter && frameCount >= stopAfter && !waitingHost && !waitingJoin) {
                 running = false;
             }
             if (frameCount % 15 == 1) {
@@ -7550,12 +7755,43 @@ int main(int argc, char **argv) {
             }
             openMenu();
             int windowShotsTaken = 0;
+            auto drawOpen = [&]() { joinCard.IsOpen() ? drawPanel(joinCard) : drawMenu(); };
             for (char k : test.keys) {
+                if (joinCard.IsOpen() && k != 'w') {
+                    joinSettle = false; // (nothing held)
+                    SDL_Event press{};
+                    const char typed[2] = {k, 0};
+                    if (k == '=') {
+                        for (int wait = 0; wait < 2500 && waitingJoin; wait++) {
+                            joinStep();
+                            SDL_Delay(16);
+                        }
+                    } else if (k == '+') {
+                        press.type = SDL_EVENT_GAMEPAD_BUTTON_DOWN;
+                        press.gbutton.button = SDL_GAMEPAD_BUTTON_START;
+                        joinEvent(press);
+                    } else if (k == 'z' || k == 'x') {
+                        press.type = SDL_EVENT_KEY_DOWN;
+                        press.key.scancode = k == 'z' ? SDL_SCANCODE_BACKSPACE : SDL_SCANCODE_ESCAPE;
+                        joinEvent(press);
+                    } else if (isupper(static_cast<unsigned char>(k)) || isdigit(static_cast<unsigned char>(k))) {
+                        press.type = SDL_EVENT_TEXT_INPUT;
+                        press.text.text = typed;
+                        joinEvent(press);
+                    } else {
+                        joinDo(joinCard.Buttons(k == 'u' ? recomp::kMenuUp : k == 'd' ? recomp::kMenuDown : k == 'l' ? recomp::kMenuLeft
+                                                : k == 'r' ? recomp::kMenuRight : k == 'c' ? recomp::kMenuConfirm : recomp::kMenuBack));
+                    }
+                    if (!menu.IsOpen()) {
+                        break; // (the host answered: the match)
+                    }
+                    continue;
+                }
                 // (w: the window as it is shown with the menu open, beside it what Side art shows then, written beside
                 // the menu's shot as <shot>-window-N.png: --software)
                 if (k == 'w') {
                     windowShotNow = test.shot + "-window-" + std::to_string(++windowShotsTaken) + ".png";
-                    drawMenu();
+                    drawOpen();
                     // (the gadgets beside the picture: port/gadgets.h)
                     if (AnyGadget(features)) {
                         int ow = 0, oh = 0;
@@ -7644,16 +7880,18 @@ int main(int argc, char **argv) {
                 }
             }
             if (menu.IsOpen()) {
-                drawMenu();
+                drawOpen();
             }
             WritePng(test.shot.c_str(), shown.data(), static_cast<uint32_t>(frozenW), static_cast<uint32_t>(frozenH));
-            menu.Close();
+            if (!waitingJoin) { // (a match still being joined: left open, as a player leaves it)
+                menu.Close();
+            }
         }
-        if (stopAfter && frameCount >= stopAfter && !unseen && (!waitingHost || frameCount >= stopAfter + 3600)) {
-            running = false; // (a check's run ends once a game run unseen is where it was going; hosting from the menu,
+        if (stopAfter && frameCount >= stopAfter && !unseen && ((!waitingHost && !waitingJoin) || frameCount >= stopAfter + 3600)) {
+            running = false; // (a check's run ends once a game run unseen is where it was going; hosting or joining from the menu,
                              // once the match has had its frames, or a minute on if nobody came)
         }
-        if ((stopAfter && !realTime && !netOn && !waitingHost) || unseen) {
+        if ((stopAfter && !realTime && !netOn && !waitingHost && !waitingJoin) || unseen) {
             continue; // (checks run as fast as the machine goes, but --real-time's; an online match's at the board's speed)
         }
         if (paced) {
