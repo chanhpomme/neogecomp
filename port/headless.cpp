@@ -8,6 +8,7 @@
 //   --z80 interpreter|native           how the Z80 is run (native, the default: its translated code where it matches)
 //   --shot FRAME:file.png              the picture after that frame
 //   --press FRAME:COUNT:P1:P2:SYSTEM   controls held for COUNT frames from FRAME (hex bits: machine/inputs.h)
+//   --press-file FILE                  a --press value a line (a long script does not fit Windows' command line)
 //   --hash-log FILE                    each frame's state hash, a line a frame
 //   --wav FILE                         the sound, stereo 16-bit
 //   --record-entries FILE              places the game's code reached by computed jumps, added to FILE
@@ -71,6 +72,17 @@ int main(int argc, char **argv) {
         uint32_t p1, p2, system;
     };
     std::vector<Press> presses;
+    auto addPress = [&](const char *v) {
+        Press p{};
+        unsigned long long from = 0, count = 0;
+        if (sscanf(v, "%llu:%llu:%x:%x:%x", &from, &count, &p.p1, &p.p2, &p.system) < 3) {
+            fprintf(stderr, "not FRAME:COUNT:P1[:P2[:SYSTEM]]: %s\n", v);
+            exit(2);
+        }
+        p.from = from;
+        p.count = count;
+        presses.push_back(p);
+    };
     for (int i = 1; i < argc; i++) {
         const std::string a = argv[i];
         auto next = [&]() -> std::string {
@@ -157,15 +169,19 @@ int main(int argc, char **argv) {
             const std::string v = next();
             setFeatures.push_back({v.substr(0, v.find('=')), atoi(v.substr(v.find('=') + 1).c_str())});
         } else if (a == "--press") {
-            Press p{};
-            unsigned long long from = 0, count = 0;
-            if (sscanf(next().c_str(), "%llu:%llu:%x:%x:%x", &from, &count, &p.p1, &p.p2, &p.system) < 3) {
-                fprintf(stderr, "--press FRAME:COUNT:P1[:P2[:SYSTEM]]\n");
+            addPress(next().c_str());
+        } else if (a == "--press-file") {
+            const std::string path = next();
+            FILE *f = fopen(path.c_str(), "r");
+            if (!f) {
+                fprintf(stderr, "cannot read %s\n", path.c_str());
                 return 2;
             }
-            p.from = from;
-            p.count = count;
-            presses.push_back(p);
+            char line[256];
+            while (fgets(line, sizeof(line), f)) {
+                addPress(line);
+            }
+            fclose(f);
         } else {
             fprintf(stderr, "unknown argument %s\n", a.c_str());
             return 2;

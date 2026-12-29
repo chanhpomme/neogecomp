@@ -76,9 +76,21 @@ def check(name, ok, why=""):
 def headless(frames, presses, *more, cpu="native", exe=None, features=True):
     args = [exe or HEADLESS, "--cpu", cpu, "--roms", ROMS, "--frames", str(frames)]
     args += ["--features"] if features else []
-    for p in presses:
-        args += ["--press", p]
-    subprocess.run(args + list(more), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+    # (from a file: made-up play is longer than Windows' command line may be. BASE's build may not know --press-file: the
+    # off part gives an exe, and its shorter play fits)
+    script = os.path.join(OUT, "presses-%d.txt" % os.getpid())
+    if exe:
+        for p in presses:
+            args += ["--press", p]
+    else:
+        with open(script, "w") as f:
+            f.write("".join(p + "\n" for p in presses))
+        args += ["--press-file", script]
+    r = subprocess.run(args + list(more), stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace", check=False)
+    if not exe:
+        os.remove(script)
+    if r.returncode:  # (or an earlier run's files would be read as this one's)
+        sys.exit("coop: %s failed (%d): %s" % (args[0], r.returncode, r.stderr[-500:].strip()))
 
 
 # A one-player game begun: a coin and Start, and A through the screens to the team select and its choice
